@@ -14,6 +14,8 @@ import { StartHere } from '@/app/components/StartHere';
 import { EDIT_PASSCODE_HEADER } from '@/app/lib/edit-passcode';
 import { useRepoUrl } from '@/app/lib/repo';
 import { stopKey, useSeen } from '@/app/lib/seen';
+import ImportMap from './ImportMap';
+import type { MapData } from '@/app/lib/import-map';
 
 type FormState =
   | { open: false }
@@ -114,7 +116,7 @@ function askForPasscode(again: boolean): Promise<string | null> {
 // while any are, so an older copy can't overwrite an optimistic change.
 let pendingWrites = 0;
 
-async function apiFetch(url: string, options: RequestInit): Promise<void> {
+async function apiFetch(url: string, options: RequestInit): Promise<Response> {
   pendingWrites++;
   try {
     let passcode = savedPasscode();
@@ -123,8 +125,18 @@ async function apiFetch(url: string, options: RequestInit): Promise<void> {
       if (passcode) headers.set(EDIT_PASSCODE_HEADER, passcode);
       const res = await fetch(url, { ...options, headers });
       if (res.status !== 401) {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return;
+        if (!res.ok) {
+          if (url === '/api/import' && res.status === 409) {
+            throw new Error('The map is no longer empty. Nothing was imported; refresh to see the current map.');
+          }
+          if (url === '/api/import' && (res.status === 400 || res.status === 500)) {
+            throw new Error(res.status === 400
+              ? 'The file was rejected as invalid. Nothing was imported.'
+              : 'Import failed. Nothing was imported.');
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res;
       }
       passcode = await askForPasscode(passcode !== null);
       if (!passcode) throw new Error('Edit cancelled: this map needs a passcode');
@@ -162,6 +174,22 @@ export default function CognitiveToursApp() {
   // Red "new" halo on what this browser hasn't seen yet (app/lib/seen.ts).
   const { newAtLoad, arrivedAfterLoad, isNewWaypoint, isNewStop, markWaypointsSeen, markStopsSeen } =
     useSeen(waypoints, tours, loadState === 'ready');
+  const importMap = useCallback(async (data: MapData) => {
+    const response = await apiFetch('/api/import', {
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
+    });
+    let imported: BulkDataResponse;
+    try {
+      imported = await response.json() as BulkDataResponse;
+    } catch {
+      throw new Error('The import was saved, but the map could not be refreshed. Reload the page.');
+    }
+    markWaypointsSeen(imported.waypoints.map(w => w.id));
+    markStopsSeen(imported.tours.flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
+    setWaypoints(imported.waypoints);
+    setEdges(imported.edges);
+    setTours(imported.tours);
+  }, [markWaypointsSeen, markStopsSeen]);
   // Waypoints the graph should make room for (app/lib/make-room.ts): ones you
   // create, once per page load the new ones a skill or teammate added, and
   // those that turn up when the map refreshes on your return to the tab.
@@ -1032,6 +1060,8 @@ export default function CognitiveToursApp() {
               onDeleteWaypoint={deleteWaypoint}
               onNodePositionChange={onNodePositionChange}
               onAddWaypointClick={openCreateForm}
+              importControl={waypoints.length === 0 && edges.length === 0 && tours.length === 0
+                ? <ImportMap onImport={importMap} /> : null}
               filterState={filterState}
               newOnlyIds={newOnly ? newWaypointIds : null}
               searchQuery={searchQuery}

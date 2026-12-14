@@ -173,6 +173,7 @@ interface WaypointGraphProps {
   onDeleteWaypoint: (id: string) => void;
   onNodePositionChange: (id: string, position: { x: number; y: number }) => void;
   onAddWaypointClick: () => void;
+  importControl?: React.ReactNode;
   filterState: FilterState;
   /** "New to you only" in the filter panel: show only these waypoints (null: off). */
   newOnlyIds?: Set<string> | null;
@@ -215,6 +216,7 @@ function Graph({
   onDeleteEdge,
   onNodePositionChange,
   onAddWaypointClick,
+  importControl,
   filterState,
   newOnlyIds,
   searchQuery,
@@ -662,6 +664,7 @@ function Graph({
           >
             Add first waypoint
           </button>
+          {importControl}
         </div>
       </div>
     );
