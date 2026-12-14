@@ -97,6 +97,9 @@ markdown exports are not supported.
 before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#import-origin-migration-and-rollback)
 for local SQLite, Turso, verification, and recovery.
 
+For an isolated automated test and a manual import checklist, see
+[Testing JSON import](./docs/RESTORE.md#testing-json-import).
+
 ---
 
 ## Ontology (in progress!)

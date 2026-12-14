@@ -1,0 +1,68 @@
+import { test, expect } from '@playwright/test';
+import { resolve } from 'node:path';
+import type { MapData } from '../app/lib/import-map';
+
+const original = resolve(__dirname, 'fixtures/import-original.json');
+const expanded = resolve(__dirname, 'fixtures/import-expanded.json');
+
+test('imports, merges and skips duplicates through the real application', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('cognitive-tours:start-here-seen', '1'));
+  await page.goto('/');
+
+  const input = page.getByLabel('Import a Cognitive Tours JSON backup');
+  await input.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await expect(page.getByRole('alert').filter({ hasText: 'The file is not valid JSON.' })).toBeVisible();
+  await input.setInputFiles(original);
+  await expect(page.getByText('Waypoints: 2 to add, 0 to skip')).toBeVisible();
+  await expect(page.getByText('Links: 1 to add, 0 to skip')).toBeVisible();
+  await expect(page.getByText('Tours: 1 to add, 0 to skip')).toBeVisible();
+  expect((await (await request.get('/api/data')).json() as MapData).waypoints).toHaveLength(0);
+  await page.getByRole('button', { name: 'Import map' }).click();
+  await expect(page.locator('.react-flow__node', { hasText: 'Import test feature' })).toBeVisible();
+
+  await page.locator('.react-flow__node', { hasText: 'Import test feature' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByPlaceholder('What is this waypoint about?').fill('Edited locally');
+  const saved = page.waitForResponse(response => response.url().includes('/api/waypoints/') &&
+    response.request().method() === 'PUT' && response.ok());
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await saved;
+
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import JSON' });
+  await dialog.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles(expanded);
+  await expect(dialog.getByText('Waypoints: 1 to add, 2 to skip')).toBeVisible();
+  await expect(dialog.getByText('Links: 1 to add, 1 to skip')).toBeVisible();
+  await expect(dialog.getByText('Tours: 1 to add, 1 to skip')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import map' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.react-flow__node', { hasText: 'Import test addition' })).toBeVisible();
+
+  const response = await request.get('/api/data');
+  expect(response.ok()).toBeTruthy();
+  const data = await response.json() as MapData;
+  expect(data.waypoints).toHaveLength(3);
+  expect(data.edges).toHaveLength(2);
+  expect(data.tours).toHaveLength(2);
+  const feature = data.waypoints.find(w => w.origin === 'test-origin-w1');
+  const addition = data.waypoints.find(w => w.origin === 'test-origin-w3');
+  expect(feature?.description).toBe('Edited locally');
+  expect(data.edges.find(e => e.origin === 'test-origin-e2')).toMatchObject({
+    source: feature?.id, target: addition?.id,
+  });
+  expect(data.tours.find(t => t.origin === 'test-origin-t1')).toMatchObject({
+    description: 'Original tour', stops: [{ waypointId: feature?.id, narrative: 'Original narrative' }],
+  });
+  expect(data.tours.find(t => t.origin === 'test-origin-t2')?.stops.map(s => s.waypointId))
+    .toEqual([feature?.id, addition?.id]);
+
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  await dialog.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles(expanded);
+  await expect(dialog.getByText('Waypoints: 0 to add, 3 to skip')).toBeVisible();
+  await expect(dialog.getByText('Links: 0 to add, 2 to skip')).toBeVisible();
+  await expect(dialog.getByText('Tours: 0 to add, 2 to skip')).toBeVisible();
+  await expect(dialog.getByText('Nothing new to import.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Import map' })).toBeDisabled();
+});

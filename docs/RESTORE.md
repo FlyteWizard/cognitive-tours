@@ -308,3 +308,56 @@ the app and checking the map.
   code against a pre-migration database. If no suitable database-level
   recovery point exists, investigate the partial schema before taking further
   action rather than rerunning or dropping columns.
+
+## Testing JSON import
+
+These checks use a disposable local database, not your map or a live site.
+The test runner starts a separate app on `127.0.0.1:3101`, so that port must
+be free. It copies the app to a temporary directory, applies its migrations,
+and removes the temporary project and database when it exits. It does not
+rehearse a Turso migration.
+
+Run the automated browser-to-database test:
+
+```sh
+npx tsx tests/run-import-e2e.ts
+```
+
+If Playwright reports that Chromium is missing, first run
+`npx playwright install chromium`.
+
+For a manual check, start the same isolated app and leave the terminal open:
+
+```sh
+npx tsx tests/run-import-e2e.ts --manual
+```
+
+Open `http://127.0.0.1:3101`; confirm the empty-map screen appears. Use the
+two files in `tests/fixtures/`, **not** a real site's backup:
+
+1. Select `import-original.json`. Confirm the preview says 2 waypoints,
+   1 link and 1 tour to add, and nothing appears on the map until you
+   click **Import map**. Confirm the two waypoints and tour appear.
+2. Select **Import test feature**, click **Edit**, change its description
+   to `Edited locally`, and save.
+3. In **Import JSON**, select `import-expanded.json`. Confirm the preview
+   says 1 waypoint, 1 link and 1 tour to add, and 2 waypoints, 1 link and
+   1 tour to skip. Import, reload, and confirm the new waypoint and tour
+   appear and the original description still says `Edited locally`.
+4. Open **Import test tour** and confirm its original narrative and single
+   stop remain; the source's changes to that existing tour were skipped.
+   Check **Import test new tour** contains both the original feature and
+   the newly imported waypoint.
+5. Return to the full map and select `import-expanded.json` again. Confirm
+   all 3 waypoints, 2 links and 2 tours are skipped and **Import map** is
+   disabled. A malformed JSON file should show an error without changing
+   the map.
+6. To check the older-backup warning, make a copy of the original fixture
+   with all `origin` fields removed, and select it. The preview should
+   warn that older backups are recognized only if the same backup is
+   imported again. Cancel; old backups do not identify copies imported
+   before source tracking, and a changed old backup is treated as new.
+
+Stop the isolated app with Ctrl-C when finished; its map is discarded.
+For checks on a real site, first follow the backup and migration guidance
+above and coordinate with anyone who can edit it.
