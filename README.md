@@ -84,9 +84,13 @@ waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 **Import JSON** accepts the `{ waypoints, edges, tours }` backup format
 returned by `/api/data` (also available from **Download backup**). Choose a
 file, check how many records will be added or skipped, and select **Import
-map**. Previously imported records are skipped without overwriting local edits;
-new records are added beside the map. On an empty map, the import control
-appears below **Add first waypoint**.
+map**. On a populated map, select **Import JSON** in the top bar while
+viewing the full map; on an empty map, the import control appears below
+**Add first waypoint**.
+
+Previously imported records are skipped without overwriting local edits;
+new records are added beside the map. An existing tour is skipped as a whole,
+so changes to it in the backup, including new stops, are not imported.
 
 Backups now include source identities. For older backups without them, only
 the same unchanged backup can be recognized on a later import; copies made
