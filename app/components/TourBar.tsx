@@ -1,37 +1,60 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FilterState, Tour, TourStop, Waypoint, WaypointType } from '@/app/lib/types';
-import { WAYPOINT_TYPES } from '@/app/lib/types';
-import { WAYPOINT_COLORS } from '@/app/lib/waypoint-colors';
-import { WaypointTypeIcon } from '@/app/lib/waypoint-icons';
-import { generateFullMapMarkdown, generateTourMarkdown, tourSlug } from '@/app/lib/tour-markdown';
-import { PROJECT_NAME } from '@/app/lib/project';
-import { useRepoUrl } from '@/app/lib/repo';
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  FilterState,
+  Tour,
+  TourStop,
+  Waypoint,
+  WaypointType,
+} from "@/app/lib/types";
+import { WAYPOINT_TYPES } from "@/app/lib/types";
+import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
+import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
+import {
+  generateFullMapMarkdown,
+  generateTourMarkdown,
+  tourSlug,
+} from "@/app/lib/tour-markdown";
+import { PROJECT_NAME } from "@/app/lib/project";
+import { useRepoUrl } from "@/app/lib/repo";
 
 // Just the border colour from a type's colour classes, for the left border
 // on a stop in the tour editor (the background and text would be too loud
 // on the whole row).
 function typeBorderColor(type: WaypointType): string {
-  return WAYPOINT_COLORS[type].split(' ').filter(c => c.startsWith('border-') && c !== 'border-dotted').join(' ');
+  return WAYPOINT_COLORS[type]
+    .split(" ")
+    .filter((c) => c.startsWith("border-") && c !== "border-dotted")
+    .join(" ");
 }
 
 const FILTER_PRESETS: { label: string; types: WaypointType[] }[] = [
-  { label: 'Intent Layer', types: ['Goal', 'User Need', 'Feature', 'ADR', 'Test', 'AI Instruction'] },
-  { label: 'Technical Layer', types: ['ADR', 'Code Component', 'Test', 'Risk'] },
-  { label: 'Other', types: ['Open Question', 'Deprecated'] },
+  {
+    label: "Intent Layer",
+    types: ["Goal", "User Need", "Feature", "ADR", "Test", "AI Instruction"],
+  },
+  {
+    label: "Technical Layer",
+    types: ["ADR", "Code Component", "Test", "Risk"],
+  },
+  { label: "Other", types: ["Open Question", "Deprecated"] },
 ];
 
 interface TourBarProps {
   tours: Tour[];
   activeTourId: string | null;
   onSelectTour: (id: string | null) => void;
-  onCreateTour: (data: Omit<Tour, 'id'>) => void;
-  onUpdateTour: (id: string, data: Partial<Omit<Tour, 'id'>>) => void;
+  onCreateTour: (data: Omit<Tour, "id">) => void;
+  onUpdateTour: (id: string, data: Partial<Omit<Tour, "id">>) => void;
   onDeleteTour: (id: string) => void;
   waypoints: Waypoint[];
   /** A stop new to this browser with no narrative yet: red halo in Edit tour. */
-  isNewStop?: (tourId: string, waypointId: string, narrative: string | null | undefined) => boolean;
+  isNewStop?: (
+    tourId: string,
+    waypointId: string,
+    narrative: string | null | undefined,
+  ) => boolean;
   /** Clicking into a stop's narrative box counts as seeing it. */
   onStopSeen?: (tourId: string, waypointId: string) => void;
   markdownViewOpen: boolean;
@@ -52,7 +75,7 @@ interface TourBarProps {
 
 interface TourEditorState {
   open: boolean;
-  mode: 'create' | 'edit';
+  mode: "create" | "edit";
   tourId?: string;
   name: string;
   description: string;
@@ -63,12 +86,14 @@ interface TourEditorState {
 }
 
 /** The parts of the editor a user can change, for comparing. */
-function editorSnapshot(e: Pick<TourEditorState, 'name' | 'description' | 'author' | 'stops'>): string {
+function editorSnapshot(
+  e: Pick<TourEditorState, "name" | "description" | "author" | "stops">,
+): string {
   return JSON.stringify({
     name: e.name,
     description: e.description,
     author: e.author,
-    stops: e.stops.map(s => [s.waypointId, s.narrative ?? '']),
+    stops: e.stops.map((s) => [s.waypointId, s.narrative ?? ""]),
   });
 }
 
@@ -96,38 +121,47 @@ export default function TourBar({
 }: TourBarProps) {
   const [editor, setEditor] = useState<TourEditorState>({
     open: false,
-    mode: 'create',
-    name: '',
-    description: '',
-    author: '',
+    mode: "create",
+    name: "",
+    description: "",
+    author: "",
     stops: [],
   });
   // A question asked over the editor: delete the tour, or discard changes.
-  const [confirming, setConfirming] = useState<'delete' | 'discard' | null>(null);
+  const [confirming, setConfirming] = useState<"delete" | "discard" | null>(
+    null,
+  );
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   // Tour editor: which stops' descriptions are expanded (by waypoint id).
   // Closed by default, and closed again whenever the editor closes.
-  const [shownDescriptions, setShownDescriptions] = useState<Set<string>>(new Set());
+  const [shownDescriptions, setShownDescriptions] = useState<Set<string>>(
+    new Set(),
+  );
   const filterPanelRef = useRef<HTMLDivElement>(null);
   // Hidden types, plus one for "New to you only" when it's on.
-  const hiddenCount = WAYPOINT_TYPES.filter(t => !filterState[t]).length + (newOnly ? 1 : 0);
+  const hiddenCount =
+    WAYPOINT_TYPES.filter((t) => !filterState[t]).length + (newOnly ? 1 : 0);
 
   const sortedTours = useMemo(
     () => [...tours].sort((a, b) => a.name.localeCompare(b.name)),
-    [tours]
+    [tours],
   );
 
   useEffect(() => {
     if (!filterPanelOpen) return;
     const handleClickOutside = (e: PointerEvent) => {
-      if (filterPanelRef.current && !filterPanelRef.current.contains(e.target as Node)) {
+      if (
+        filterPanelRef.current &&
+        !filterPanelRef.current.contains(e.target as Node)
+      ) {
         setFilterPanelOpen(false);
       }
     };
     // Capture phase: React Flow's pan/zoom stops mousedown from bubbling, so a
     // bubbling listener never saw clicks on the graph canvas.
-    document.addEventListener('pointerdown', handleClickOutside, true);
-    return () => document.removeEventListener('pointerdown', handleClickOutside, true);
+    document.addEventListener("pointerdown", handleClickOutside, true);
+    return () =>
+      document.removeEventListener("pointerdown", handleClickOutside, true);
   }, [filterPanelOpen]);
 
   useEffect(() => {
@@ -135,59 +169,69 @@ export default function TourBar({
   }, [editor.open, onEditorOpenChange]);
 
   const openCreate = () => {
-    const empty = { name: '', description: '', author: '', stops: [] };
-    setEditor({ open: true, mode: 'create', ...empty, initial: editorSnapshot(empty) });
+    const empty = { name: "", description: "", author: "", stops: [] };
+    setEditor({
+      open: true,
+      mode: "create",
+      ...empty,
+      initial: editorSnapshot(empty),
+    });
   };
 
   const openEdit = () => {
-    const tour = tours.find(t => t.id === activeTourId);
+    const tour = tours.find((t) => t.id === activeTourId);
     if (!tour) return;
     setEditor({
       open: true,
-      mode: 'edit',
+      mode: "edit",
       tourId: tour.id,
       name: tour.name,
       description: tour.description,
-      author: tour.author ?? '',
-      stops: tour.stops.map(s => ({ ...s })),
+      author: tour.author ?? "",
+      stops: tour.stops.map((s) => ({ ...s })),
       initial: editorSnapshot({
         name: tour.name,
         description: tour.description,
-        author: tour.author ?? '',
+        author: tour.author ?? "",
         stops: tour.stops,
       }),
     });
   };
 
   const closeEditor = () => {
-    setEditor(e => ({ ...e, open: false }));
+    setEditor((e) => ({ ...e, open: false }));
     setConfirming(null);
     setShownDescriptions(new Set());
   };
 
-  const editorChanged = editor.open && editorSnapshot(editor) !== editor.initial;
+  const editorChanged =
+    editor.open && editorSnapshot(editor) !== editor.initial;
 
   // Cancel and Escape: close at once if nothing changed, else ask first.
   const requestClose = () => {
-    if (editorChanged) setConfirming('discard');
+    if (editorChanged) setConfirming("discard");
     else closeEditor();
   };
 
-  const editedTour = editor.mode === 'edit' ? tours.find(t => t.id === editor.tourId) : undefined;
-  const narrativeCount = editedTour?.stops.filter(s => s.narrative?.trim()).length ?? 0;
+  const editedTour =
+    editor.mode === "edit"
+      ? tours.find((t) => t.id === editor.tourId)
+      : undefined;
+  const narrativeCount =
+    editedTour?.stops.filter((s) => s.narrative?.trim()).length ?? 0;
 
   useEffect(() => {
     if (!editor.open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.stopPropagation();
         // Escape on a question means "keep editing"; otherwise it's Cancel.
         if (confirming) setConfirming(null);
         else requestClose();
       }
     };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
   });
 
   const saveEditor = () => {
@@ -200,7 +244,7 @@ export default function TourBar({
       updatedAt: new Date().toISOString(),
     };
     if (!data.name) return;
-    if (editor.mode === 'create') {
+    if (editor.mode === "create") {
       onCreateTour(data);
     } else if (editor.tourId) {
       onUpdateTour(editor.tourId, data);
@@ -209,13 +253,13 @@ export default function TourBar({
   };
 
   const addWaypointToTour = (id: string) =>
-    setEditor(e => ({ ...e, stops: [...e.stops, { waypointId: id }] }));
+    setEditor((e) => ({ ...e, stops: [...e.stops, { waypointId: id }] }));
 
   const removeWaypointFromTour = (idx: number) =>
-    setEditor(e => ({ ...e, stops: e.stops.filter((_, i) => i !== idx) }));
+    setEditor((e) => ({ ...e, stops: e.stops.filter((_, i) => i !== idx) }));
 
   const moveWaypoint = (idx: number, dir: -1 | 1) => {
-    setEditor(e => {
+    setEditor((e) => {
       const stops = [...e.stops];
       const target = idx + dir;
       if (target < 0 || target >= stops.length) return e;
@@ -227,12 +271,16 @@ export default function TourBar({
   const { repoUrl } = useRepoUrl();
 
   // e.g. "acme-" on a team site, so downloads from different teams don't collide.
-  const filePrefix = PROJECT_NAME ? `${tourSlug(PROJECT_NAME)}-` : '';
+  const filePrefix = PROJECT_NAME ? `${tourSlug(PROJECT_NAME)}-` : "";
 
-  const downloadFile = (content: string, filename: string, type = 'text/markdown') => {
+  const downloadFile = (
+    content: string,
+    filename: string,
+    type = "text/markdown",
+  ) => {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = filename;
     a.click();
@@ -240,15 +288,21 @@ export default function TourBar({
   };
 
   const handleExport = () => {
-    const tour = tours.find(t => t.id === activeTourId);
+    const tour = tours.find((t) => t.id === activeTourId);
     if (!tour) return;
-    const markdown = generateTourMarkdown(tour, waypoints, { projectName: PROJECT_NAME, repoUrl });
+    const markdown = generateTourMarkdown(tour, waypoints, {
+      projectName: PROJECT_NAME,
+      repoUrl,
+    });
     const filename = `${filePrefix}${tourSlug(tour.name)}-${new Date().toISOString().slice(0, 10)}.md`;
     downloadFile(markdown, filename);
   };
 
   const handleExportFullMap = () => {
-    const markdown = generateFullMapMarkdown(waypoints, { projectName: PROJECT_NAME, repoUrl });
+    const markdown = generateFullMapMarkdown(waypoints, {
+      projectName: PROJECT_NAME,
+      repoUrl,
+    });
     const filename = `${filePrefix}full-map-${new Date().toISOString().slice(0, 10)}.md`;
     downloadFile(markdown, filename);
   };
@@ -256,17 +310,17 @@ export default function TourBar({
   // The raw /api/data response: the shape seed-from-backup.ts restores from.
   // Only ever this site's own data.
   const handleDownloadBackup = async () => {
-    const res = await fetch('/api/data');
+    const res = await fetch("/api/data");
     if (!res.ok) return;
     const json = JSON.stringify(await res.json(), null, 2);
     const filename = `${filePrefix}backup-${new Date().toISOString().slice(0, 10)}.json`;
-    downloadFile(json, filename, 'application/json');
+    downloadFile(json, filename, "application/json");
   };
 
   // Green while a tour is live, so it's visible at a glance.
   const selectClass = activeTourId
-    ? 'text-sm border border-green-600 rounded px-2 py-1 bg-green-50 text-green-800 font-medium'
-    : 'text-sm border border-gray-300 rounded px-2 py-1 bg-white';
+    ? "text-sm border border-green-600 rounded px-2 py-1 bg-green-50 text-green-800 font-medium"
+    : "text-sm border border-gray-300 rounded px-2 py-1 bg-white";
 
   // Shared by both selector variants (tour active / full map) so the
   // "no tour" choice and the tours list read the same everywhere.
@@ -275,8 +329,10 @@ export default function TourBar({
       <option value="">None (show full map)</option>
       {sortedTours.length > 0 ? (
         <optgroup label={`Tours (${sortedTours.length})`}>
-          {sortedTours.map(t => (
-            <option key={t.id} value={t.id}>{t.name}</option>
+          {sortedTours.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
           ))}
         </optgroup>
       ) : (
@@ -288,15 +344,18 @@ export default function TourBar({
   return (
     <>
       <div className="flex items-center gap-3 px-4 h-14 border-b-2 border-gray-200 bg-slate-50 shrink-0">
-        <label htmlFor="tour-select" className="text-sm font-medium text-gray-700">
+        <label
+          htmlFor="tour-select"
+          className="text-sm font-medium text-gray-700"
+        >
           Tour:
         </label>
         {activeTourId ? (
           <select
             id="tour-select"
             className={selectClass}
-            value={activeTourId ?? ''}
-            onChange={e => onSelectTour(e.target.value || null)}
+            value={activeTourId ?? ""}
+            onChange={(e) => onSelectTour(e.target.value || null)}
           >
             {tourOptions}
           </select>
@@ -305,8 +364,8 @@ export default function TourBar({
             <select
               id="tour-select"
               className={selectClass}
-              value={activeTourId ?? ''}
-              onChange={e => onSelectTour(e.target.value || null)}
+              value={activeTourId ?? ""}
+              onChange={(e) => onSelectTour(e.target.value || null)}
             >
               {tourOptions}
             </select>
@@ -322,33 +381,43 @@ export default function TourBar({
         {!markdownViewOpen && (
           <div className="relative" ref={filterPanelRef}>
             <button
-              onClick={() => setFilterPanelOpen(o => !o)}
+              onClick={() => setFilterPanelOpen((o) => !o)}
               className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm hover:bg-gray-50"
             >
-              {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : 'Filter'}
+              {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
             </button>
             {filterPanelOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-[190px] z-10">
+              <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.510">
                 <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
                   <button
-                    onClick={() => WAYPOINT_TYPES.forEach(type => onFilterChange(type, true))}
+                    onClick={() =>
+                      WAYPOINT_TYPES.forEach((type) =>
+                        onFilterChange(type, true),
+                      )
+                    }
                     className="text-xs font-medium text-blue-600 hover:underline"
                   >
                     Select all
                   </button>
                   <button
-                    onClick={() => WAYPOINT_TYPES.forEach(type => onFilterChange(type, false))}
+                    onClick={() =>
+                      WAYPOINT_TYPES.forEach((type) =>
+                        onFilterChange(type, false),
+                      )
+                    }
                     className="text-xs font-medium text-blue-600 hover:underline"
                   >
                     Select none
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
-                  {FILTER_PRESETS.map(preset => (
+                  {FILTER_PRESETS.map((preset) => (
                     <button
                       key={preset.label}
                       onClick={() =>
-                        WAYPOINT_TYPES.forEach(type => onFilterChange(type, preset.types.includes(type)))
+                        WAYPOINT_TYPES.forEach((type) =>
+                          onFilterChange(type, preset.types.includes(type)),
+                        )
                       }
                       className="text-xs font-medium text-gray-600 border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50"
                     >
@@ -356,7 +425,7 @@ export default function TourBar({
                     </button>
                   ))}
                 </div>
-                {WAYPOINT_TYPES.map(type => (
+                {WAYPOINT_TYPES.map((type) => (
                   <label
                     key={type}
                     className="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer"
@@ -364,27 +433,31 @@ export default function TourBar({
                     <input
                       type="checkbox"
                       checked={filterState[type]}
-                      onChange={e => onFilterChange(type, e.target.checked)}
+                      onChange={(e) => onFilterChange(type, e.target.checked)}
                       className="rounded"
                     />
-                    <span className={`inline-block w-2.5 h-2.5 rounded-full border-2 flex-shrink-0 ${WAYPOINT_COLORS[type]}`} />
+                    <span
+                      className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 ${WAYPOINT_COLORS[type]}`}
+                    />
                     <WaypointTypeIcon type={type} />
                     <span>{type}</span>
                   </label>
                 ))}
                 <label
                   className={`flex items-center gap-2 text-sm px-2 pt-1.5 mt-0.5 border-t border-gray-100 ${
-                    newCount === 0 ? 'text-gray-400 cursor-default' : 'cursor-pointer'
+                    newCount === 0
+                      ? "text-gray-400 cursor-default"
+                      : "cursor-pointer"
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={newOnly}
                     disabled={newCount === 0}
-                    onChange={e => onNewOnlyChange(e.target.checked)}
+                    onChange={(e) => onNewOnlyChange(e.target.checked)}
                     className="rounded"
                   />
-                  <span className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-red-500" />
+                  <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-red-500" />
                   <span>New to you only ({newCount})</span>
                 </label>
               </div>
@@ -436,7 +509,7 @@ export default function TourBar({
               onClick={onToggleMarkdownView}
               className="px-2.5 py-1 text-xs font-medium border border-blue-400 bg-blue-50 text-blue-700 rounded hover:bg-blue-100"
             >
-              {markdownViewOpen ? 'Graph View' : 'Markdown View'}
+              {markdownViewOpen ? "Graph View" : "Markdown View"}
             </button>
             {showExitTour && (
               <button
@@ -460,145 +533,221 @@ export default function TourBar({
             </button>
           </div>
         )}
-
-
       </div>
 
       {editor.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             <h2 className="text-base font-semibold px-6 pt-6 pb-4 shrink-0">
-              {editor.mode === 'create' ? 'New Tour' : 'Edit Tour'}
+              {editor.mode === "create" ? "New Tour" : "Edit Tour"}
             </h2>
             <div className="flex flex-col gap-4 px-6 pb-4 overflow-y-auto">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Name *</label>
-              <input
-                className="border border-gray-300 rounded px-3 py-1.5 text-sm"
-                value={editor.name}
-                onChange={e => setEditor(ed => ({ ...ed, name: e.target.value }))}
-                placeholder="Tour name"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Description</label>
-              <input
-                className="border border-gray-300 rounded px-3 py-1.5 text-sm"
-                value={editor.description}
-                onChange={e => setEditor(ed => ({ ...ed, description: e.target.value }))}
-                placeholder="One-line summary"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium" htmlFor="tour-author">Author</label>
-              <input
-                id="tour-author"
-                className="border border-gray-300 rounded px-3 py-1.5 text-sm"
-                value={editor.author}
-                onChange={e => setEditor(ed => ({ ...ed, author: e.target.value }))}
-                placeholder="Your name"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Waypoints (ordered)</label>
-              {editor.stops.length === 0 && (
-                <p className="text-xs text-gray-400">No waypoints added yet.</p>
-              )}
-              <ul className="flex flex-col gap-1">
-                {editor.stops.map((stop, idx) => {
-                  const wp = waypoints.find(w => w.id === stop.waypointId);
-                  const nextStop = editor.stops[idx + 1];
-                  const nextWp = nextStop && waypoints.find(w => w.id === nextStop.waypointId);
-                  const descShown = shownDescriptions.has(stop.waypointId);
-                  const tourId = editor.mode === 'edit' ? editor.tourId : undefined;
-                  const isNew = !!tourId && !!isNewStop?.(tourId, stop.waypointId, stop.narrative);
-                  return (
-                    <li
-                      key={`${stop.waypointId}-${idx}`}
-                      className={`flex flex-col gap-1 text-sm ${isNew ? 'rounded ring-2 ring-red-500 shadow-md shadow-red-500/40 p-1' : ''}`}
-                      data-testid="tour-editor-stop"
-                      data-new={isNew ? 'true' : undefined}
-                    >
-                      <div className={`flex flex-col gap-1 border-l-4 pl-2 ${wp ? typeBorderColor(wp.type) : 'border-gray-200'}`}>
-                        <div className="flex items-center gap-2">
-                          <span className="flex-1 truncate">
-                            <span className="text-gray-400 font-normal">Stop {idx + 1}: </span>
-                            {isNew && (
-                              <span className="mr-1 text-xs font-semibold text-red-600" title="Added since you last looked: write its narrative below">new</span>
-                            )}
-                            {wp?.label ?? stop.waypointId}
-                          </span>
-                          {wp && (
-                            <span className={`shrink-0 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${WAYPOINT_COLORS[wp.type]}`}>
-                              <WaypointTypeIcon type={wp.type} size={12} />
-                              {wp.type}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium">Name *</label>
+                <input
+                  className="border border-gray-300 rounded px-3 py-1.5 text-sm"
+                  value={editor.name}
+                  onChange={(e) =>
+                    setEditor((ed) => ({ ...ed, name: e.target.value }))
+                  }
+                  placeholder="Tour name"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium">Description</label>
+                <input
+                  className="border border-gray-300 rounded px-3 py-1.5 text-sm"
+                  value={editor.description}
+                  onChange={(e) =>
+                    setEditor((ed) => ({ ...ed, description: e.target.value }))
+                  }
+                  placeholder="One-line summary"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium" htmlFor="tour-author">
+                  Author
+                </label>
+                <input
+                  id="tour-author"
+                  className="border border-gray-300 rounded px-3 py-1.5 text-sm"
+                  value={editor.author}
+                  onChange={(e) =>
+                    setEditor((ed) => ({ ...ed, author: e.target.value }))
+                  }
+                  placeholder="Your name"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium">
+                  Waypoints (ordered)
+                </label>
+                {editor.stops.length === 0 && (
+                  <p className="text-xs text-gray-400">
+                    No waypoints added yet.
+                  </p>
+                )}
+                <ul className="flex flex-col gap-1">
+                  {editor.stops.map((stop, idx) => {
+                    const wp = waypoints.find((w) => w.id === stop.waypointId);
+                    const nextStop = editor.stops[idx + 1];
+                    const nextWp =
+                      nextStop &&
+                      waypoints.find((w) => w.id === nextStop.waypointId);
+                    const descShown = shownDescriptions.has(stop.waypointId);
+                    const tourId =
+                      editor.mode === "edit" ? editor.tourId : undefined;
+                    const isNew =
+                      !!tourId &&
+                      !!isNewStop?.(tourId, stop.waypointId, stop.narrative);
+                    return (
+                      <li
+                        key={`${stop.waypointId}-${idx}`}
+                        className={`flex flex-col gap-1 text-sm ${isNew ? "rounded ring-2 ring-red-500 shadow-md shadow-red-500/40 p-1" : ""}`}
+                        data-testid="tour-editor-stop"
+                        data-new={isNew ? "true" : undefined}
+                      >
+                        <div
+                          className={`flex flex-col gap-1 border-l-4 pl-2 ${wp ? typeBorderColor(wp.type) : "border-gray-200"}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="flex-1 truncate">
+                              <span className="text-gray-400 font-normal">
+                                Stop {idx + 1}:{" "}
+                              </span>
+                              {isNew && (
+                                <span
+                                  className="mr-1 text-xs font-semibold text-red-600"
+                                  title="Added since you last looked: write its narrative below"
+                                >
+                                  new
+                                </span>
+                              )}
+                              {wp?.label ?? stop.waypointId}
                             </span>
-                          )}
-                          <button onClick={() => moveWaypoint(idx, -1)} disabled={idx === 0} className="text-gray-400 hover:text-gray-700 disabled:opacity-30">↑</button>
-                          <button onClick={() => moveWaypoint(idx, 1)} disabled={idx === editor.stops.length - 1} className="text-gray-400 hover:text-gray-700 disabled:opacity-30">↓</button>
-                          <button onClick={() => removeWaypointFromTour(idx)} className="text-red-400 hover:text-red-600">✕</button>
-                        </div>
-                        {wp?.description?.trim() && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShownDescriptions(prev => {
-                                const next = new Set(prev);
-                                if (next.has(stop.waypointId)) next.delete(stop.waypointId); else next.add(stop.waypointId);
-                                return next;
-                              })}
-                              className="self-start text-xs text-blue-600 hover:underline"
-                            >
-                              {descShown ? 'Hide description' : 'Show description'}
-                            </button>
-                            {descShown && (
-                              <p className="text-xs text-gray-600 whitespace-pre-wrap">{wp.description}</p>
+                            {wp && (
+                              <span
+                                className={`shrink-0 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${WAYPOINT_COLORS[wp.type]}`}
+                              >
+                                <WaypointTypeIcon type={wp.type} size={12} />
+                                {wp.type}
+                              </span>
                             )}
-                          </>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-gray-700 mt-1" data-testid="tour-editor-bridge-heading">
-                        {nextStop
-                          ? `→ to stop ${idx + 2}: ${nextWp?.label ?? nextStop.waypointId}`
-                          : 'Closing words (optional)'}
-                      </span>
-                      <textarea
-                        rows={3}
-                        className="text-sm border border-gray-200 rounded px-2 py-1 w-full resize-none"
-                        placeholder="Narrative for this stop (optional)"
-                        value={stop.narrative ?? ''}
-                        onFocus={() => { if (tourId) onStopSeen?.(tourId, stop.waypointId); }}
-                        onChange={ev => setEditor(ed => {
-                          const stops = ed.stops.map((s, i) => i === idx ? { ...s, narrative: ev.target.value } : s);
-                          return { ...ed, stops };
-                        })}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-              <select
-                className="text-sm border border-gray-300 rounded px-2 py-1"
-                defaultValue=""
-                onChange={e => { if (e.target.value) { addWaypointToTour(e.target.value); e.target.value = ''; } }}
-              >
-                <option value="">Add a waypoint…</option>
-                {[...waypoints].sort((a, b) => a.label.localeCompare(b.label)).map(w => (
-                  <option key={w.id} value={w.id}>{w.label}</option>
-                ))}
-              </select>
-            </div>
+                            <button
+                              onClick={() => moveWaypoint(idx, -1)}
+                              disabled={idx === 0}
+                              className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                            >
+                              ↑
+                            </button>
+                            <button
+                              onClick={() => moveWaypoint(idx, 1)}
+                              disabled={idx === editor.stops.length - 1}
+                              className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                            >
+                              ↓
+                            </button>
+                            <button
+                              onClick={() => removeWaypointFromTour(idx)}
+                              className="text-red-400 hover:text-red-600"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          {wp?.description?.trim() && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShownDescriptions((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(stop.waypointId))
+                                      next.delete(stop.waypointId);
+                                    else next.add(stop.waypointId);
+                                    return next;
+                                  })
+                                }
+                                className="self-start text-xs text-blue-600 hover:underline"
+                              >
+                                {descShown
+                                  ? "Hide description"
+                                  : "Show description"}
+                              </button>
+                              {descShown && (
+                                <p className="text-xs text-gray-600 whitespace-pre-wrap">
+                                  {wp.description}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        <span
+                          className="text-xs font-bold text-gray-700 mt-1"
+                          data-testid="tour-editor-bridge-heading"
+                        >
+                          {nextStop
+                            ? `→ to stop ${idx + 2}: ${nextWp?.label ?? nextStop.waypointId}`
+                            : "Closing words (optional)"}
+                        </span>
+                        <textarea
+                          rows={3}
+                          className="text-sm border border-gray-200 rounded px-2 py-1 w-full resize-none"
+                          placeholder="Narrative for this stop (optional)"
+                          value={stop.narrative ?? ""}
+                          onFocus={() => {
+                            if (tourId) onStopSeen?.(tourId, stop.waypointId);
+                          }}
+                          onChange={(ev) =>
+                            setEditor((ed) => {
+                              const stops = ed.stops.map((s, i) =>
+                                i === idx
+                                  ? { ...s, narrative: ev.target.value }
+                                  : s,
+                              );
+                              return { ...ed, stops };
+                            })
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+                <select
+                  className="text-sm border border-gray-300 rounded px-2 py-1"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      addWaypointToTour(e.target.value);
+                      e.target.value = "";
+                    }
+                  }}
+                >
+                  <option value="">Add a waypoint…</option>
+                  {[...waypoints]
+                    .sort((a, b) => a.label.localeCompare(b.label))
+                    .map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.label}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
             <div className="flex gap-2 items-center border-t px-6 py-4 shrink-0">
-              {editor.mode === 'edit' && editor.tourId && (
+              {editor.mode === "edit" && editor.tourId && (
                 <button
-                  onClick={() => setConfirming('delete')}
+                  onClick={() => setConfirming("delete")}
                   className="px-4 py-1.5 text-sm border border-red-300 text-red-600 rounded hover:bg-red-50 mr-auto"
                 >
                   Delete tour
                 </button>
               )}
-              <button onClick={requestClose} className="px-4 py-1.5 text-sm border rounded hover:bg-gray-50">Cancel</button>
+              <button
+                onClick={requestClose}
+                className="px-4 py-1.5 text-sm border rounded hover:bg-gray-50"
+              >
+                Cancel
+              </button>
               <button
                 onClick={saveEditor}
                 disabled={!editor.name.trim()}
@@ -615,12 +764,12 @@ export default function TourBar({
                   className="bg-white border rounded-lg shadow-lg p-5 flex flex-col gap-4 max-w-sm"
                 >
                   <p id="tour-editor-confirm" className="text-sm text-gray-800">
-                    {confirming === 'delete'
-                      ? `Delete the tour “${editedTour?.name ?? editor.name}”${narrativeCount > 0 ? ` and its ${narrativeCount} stop narrative${narrativeCount === 1 ? '' : 's'}` : ''}? This can't be undone.`
-                      : 'Discard your changes?'}
+                    {confirming === "delete"
+                      ? `Delete the tour “${editedTour?.name ?? editor.name}”${narrativeCount > 0 ? ` and its ${narrativeCount} stop narrative${narrativeCount === 1 ? "" : "s"}` : ""}? This can't be undone.`
+                      : "Discard your changes?"}
                   </p>
                   <div className="flex gap-2 justify-end">
-                    {confirming === 'delete' ? (
+                    {confirming === "delete" ? (
                       <>
                         <button
                           autoFocus
@@ -630,7 +779,10 @@ export default function TourBar({
                           Keep tour
                         </button>
                         <button
-                          onClick={() => { onDeleteTour(editor.tourId!); closeEditor(); }}
+                          onClick={() => {
+                            onDeleteTour(editor.tourId!);
+                            closeEditor();
+                          }}
                           className="px-4 py-1.5 text-sm bg-red-600 text-white rounded hover:bg-red-700"
                         >
                           Delete
