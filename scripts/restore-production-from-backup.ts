@@ -83,6 +83,9 @@ function problemsIn(backup: Backup): string[] {
   duplicates('waypoint', backup.waypoints.map(w => w.id));
   duplicates('edge', backup.edges.map(e => e.id));
   duplicates('tour', backup.tours.map(t => t.id));
+  for (const [kind, items] of [['waypoint', backup.waypoints], ['edge', backup.edges], ['tour', backup.tours]] as const) {
+    duplicates(`${kind} origin`, items.flatMap(item => item.origin ? [item.origin] : []));
+  }
 
   const waypointIds = new Set(backup.waypoints.map(w => w.id));
   for (const w of backup.waypoints) {
@@ -113,7 +116,7 @@ function date(value: string | undefined): string {
   return value ? text(new Date(value).toISOString().replace('Z', '+00:00')) : 'CURRENT_TIMESTAMP';
 }
 
-function restoreSql(backup: Backup, source: string, site: string): string {
+export function restoreSql(backup: Backup, source: string, site: string): string {
   const lines: string[] = [
     `-- Restores the "${site}" site from ${source}.`,
     `-- Generated ${new Date().toISOString()} by scripts/restore-production-from-backup.ts.`,
@@ -126,21 +129,21 @@ function restoreSql(backup: Backup, source: string, site: string): string {
   ];
   for (const w of backup.waypoints) {
     lines.push(
-      `INSERT INTO "Waypoint" ("id", "label", "type", "description", "notes", "filePath", "posX", "posY") VALUES (` +
-        `${text(w.id)}, ${text(w.label)}, ${text(w.type)}, ${text(w.description)}, ${text(w.notes)}, ` +
+      `INSERT INTO "Waypoint" ("id", "origin", "label", "type", "description", "notes", "filePath", "posX", "posY") VALUES (` +
+        `${text(w.id)}, ${w.origin ? text(w.origin) : 'lower(hex(randomblob(16)))'}, ${text(w.label)}, ${text(w.type)}, ${text(w.description)}, ${text(w.notes)}, ` +
         `${text(w.filePath)}, ${w.position.x}, ${w.position.y});`
     );
   }
   for (const e of backup.edges) {
     lines.push(
-      `INSERT INTO "Edge" ("id", "source", "target", "label") VALUES (` +
-        `${text(e.id)}, ${text(e.source)}, ${text(e.target)}, ${text(e.label)});`
+      `INSERT INTO "Edge" ("id", "origin", "source", "target", "label") VALUES (` +
+        `${text(e.id)}, ${e.origin ? text(e.origin) : 'lower(hex(randomblob(16)))'}, ${text(e.source)}, ${text(e.target)}, ${text(e.label)});`
     );
   }
   for (const t of backup.tours) {
     lines.push(
-      `INSERT INTO "Tour" ("id", "name", "description", "author", "createdAt", "updatedAt") VALUES (` +
-        `${text(t.id)}, ${text(t.name)}, ${text(t.description ?? '')}, ${text(t.author?.trim() || null)}, ` +
+      `INSERT INTO "Tour" ("id", "origin", "name", "description", "author", "createdAt", "updatedAt") VALUES (` +
+        `${text(t.id)}, ${t.origin ? text(t.origin) : 'lower(hex(randomblob(16)))'}, ${text(t.name)}, ${text(t.description ?? '')}, ${text(t.author?.trim() || null)}, ` +
         `${date(t.createdAt)}, ${date(t.updatedAt)});`
     );
     (t.stops ?? []).forEach((s, order) => {
@@ -184,4 +187,4 @@ function main() {
   console.log('Anything written to the site since the backup will be lost.');
 }
 
-main();
+if (require.main === module) main();

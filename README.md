@@ -83,11 +83,21 @@ waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
 **Import JSON** accepts the `{ waypoints, edges, tours }` backup format
 returned by `/api/data` (also available from **Download backup**). Choose a
-file, check the preview, and select **Import map**. On a populated map, it
-adds copies beside the existing map without changing it; importing the same
-file again creates another copy. On an empty map, the import control appears
-below **Add first waypoint**. Arbitrary JSON and markdown exports are not
-supported.
+file, check how many records will be added or skipped, and select **Import
+map**. Previously imported records are skipped without overwriting local edits;
+new records are added beside the map. On an empty map, the import control
+appears below **Add first waypoint**.
+
+Backups now include source identities. For older backups without them, only
+the same unchanged backup can be recognized on a later import; copies made
+before source tracking cannot be identified reliably. Arbitrary JSON and
+markdown exports are not supported.
+
+**Upgrading an existing site:** back up every affected database and apply
+the new Prisma migration before deploying this version. For local SQLite,
+run `npx prisma migrate deploy` against the intended database. For Turso
+sites, follow the multi-site migration procedure in [CLAUDE.md](./CLAUDE.md)
+before deploying; do not migrate only one site.
 
 ---
 

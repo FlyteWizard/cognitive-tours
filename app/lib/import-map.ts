@@ -6,6 +6,16 @@ export interface MapData {
   tours: Tour[];
 }
 
+export interface ImportPreview {
+  token: string;
+  waypoints: { add: number; skip: number };
+  edges: { add: number; skip: number };
+  tours: { add: number; skip: number };
+  legacy: boolean;
+}
+
+export class ImportPreviewChanged extends Error {}
+
 function object(value: unknown, where: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${where} must be an object.`);
   return value as Record<string, unknown>;
@@ -57,7 +67,8 @@ export function parseMapData(value: unknown): MapData {
       throw new Error(`${where} position must have finite x and y numbers.`);
     }
     return {
-      id: required(w.id, `${where} ID`), label: required(w.label, `${where} label`),
+      id: required(w.id, `${where} ID`), origin: w.origin == null ? undefined : required(w.origin, `${where} origin`),
+      label: required(w.label, `${where} label`),
       type, position: { x: position.x, y: position.y },
       description: optional(w.description, `${where} description`),
       notes: optional(w.notes, `${where} notes`), filePath: optional(w.filePath, `${where} file path`),
@@ -75,7 +86,7 @@ export function parseMapData(value: unknown): MapData {
     const where = `Edge ${index + 1}`;
     const e = object(item, where);
     return {
-      id: required(e.id, `${where} ID`),
+      id: required(e.id, `${where} ID`), origin: e.origin == null ? undefined : required(e.origin, `${where} origin`),
       source: reference(e.source, `${where} source`), target: reference(e.target, `${where} target`),
       label: optional(e.label, `${where} label`),
     };
@@ -85,7 +96,8 @@ export function parseMapData(value: unknown): MapData {
     const where = `Tour ${index + 1}`;
     const t = object(item, where);
     return {
-      id: required(t.id, `${where} ID`), name: required(t.name, `${where} name`),
+      id: required(t.id, `${where} ID`), origin: t.origin == null ? undefined : required(t.origin, `${where} origin`),
+      name: required(t.name, `${where} name`),
       description: optional(t.description, `${where} description`) ?? '',
       author: optional(t.author, `${where} author`),
       createdAt: timestamp(t.createdAt, `${where} createdAt`),
@@ -101,5 +113,8 @@ export function parseMapData(value: unknown): MapData {
     };
   });
   unique(tours.map(t => t.id), 'tour');
+  for (const [kind, items] of [['waypoint', waypoints], ['edge', edges], ['tour', tours]] as const) {
+    unique(items.flatMap(item => item.origin ? [item.origin] : []), `${kind} origin`);
+  }
   return { waypoints, edges, tours };
 }

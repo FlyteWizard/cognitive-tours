@@ -9,6 +9,7 @@ datasource db {
 
 model Waypoint {
   id          String  @id
+  origin      String? @unique @default(uuid())
   label       String
   type        String
   description String?
@@ -20,6 +21,7 @@ model Waypoint {
 
 model Edge {
   id     String  @id
+  origin String? @unique @default(uuid())
   source String
   target String
   label  String?
@@ -27,6 +29,7 @@ model Edge {
 
 model Tour {
   id          String         @id
+  origin      String?        @unique @default(uuid())
   name        String
   description String
   author      String?

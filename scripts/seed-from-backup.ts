@@ -86,6 +86,7 @@ async function main() {
   await prisma.waypoint.createMany({
     data: backup.waypoints.map(w => ({
       id: w.id,
+      origin: w.origin,
       label: w.label,
       type: w.type,
       description: w.description ?? null,
@@ -99,6 +100,7 @@ async function main() {
   await prisma.edge.createMany({
     data: backup.edges.map(e => ({
       id: e.id,
+      origin: e.origin,
       source: e.source,
       target: e.target,
       label: e.label ?? null,
@@ -109,6 +111,7 @@ async function main() {
     await prisma.tour.create({
       data: {
         id: t.id,
+        origin: t.origin,
         name: t.name,
         description: t.description ?? '',
         author: t.author?.trim() || null,

@@ -116,6 +116,11 @@ The restore script itself refuses a backup that looks broken (for
 example, a tour stop pointing at a waypoint that isn't in the backup) and
 lists what's wrong. If that happens, pick a different backup.
 
+The current restore script requires the import-origin migration on the
+target database. Backups with source identities retain them after restore;
+older backups receive new identities and cannot identify copies imported
+before source tracking existed.
+
 ## 8. Site names and databases
 
 | Site | Name for the script | Turso database | Address |

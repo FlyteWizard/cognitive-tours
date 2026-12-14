@@ -15,7 +15,7 @@ import { EDIT_PASSCODE_HEADER } from '@/app/lib/edit-passcode';
 import { useRepoUrl } from '@/app/lib/repo';
 import { stopKey, useSeen } from '@/app/lib/seen';
 import ImportMap from './ImportMap';
-import type { MapData } from '@/app/lib/import-map';
+import { ImportPreviewChanged, type ImportPreview, type MapData } from '@/app/lib/import-map';
 
 type FormState =
   | { open: false }
@@ -72,6 +72,11 @@ function newId(prefix: 'w' | 'e' | 't'): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function newOrigin(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 const DEFAULT_FILTER_STATE: FilterState = Object.fromEntries(
   WAYPOINT_TYPES.map(t => [t, true])
 ) as FilterState;
@@ -126,6 +131,9 @@ async function apiFetch(url: string, options: RequestInit): Promise<Response> {
       const res = await fetch(url, { ...options, headers });
       if (res.status !== 401) {
         if (!res.ok) {
+          if (url === '/api/import' && res.status === 409) {
+            throw new ImportPreviewChanged('The map changed. Review the updated preview before importing.');
+          }
           if (url === '/api/import' && (res.status === 400 || res.status === 500)) {
             throw new Error(res.status === 400
               ? 'The file was rejected or its positions cannot be placed safely. Nothing was imported.'
@@ -192,9 +200,15 @@ export default function CognitiveToursApp() {
   // skill or teammate added (they glow via the seen list).
   const [justCreated, setJustCreated] = useState<string[]>([]);
   const [createdFocus, setCreatedFocus] = useState<{ ids: string[]; key: number } | null>(null);
-  const importMap = useCallback(async (data: MapData) => {
-    const response = await apiFetch('/api/import', {
+  const previewImport = useCallback(async (data: MapData): Promise<ImportPreview> => {
+    const response = await apiFetch('/api/import/preview', {
       method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
+    });
+    return await response.json() as ImportPreview;
+  }, []);
+  const importMap = useCallback(async (data: MapData, token: string) => {
+    const response = await apiFetch('/api/import', {
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ data, token }),
     });
     let imported: BulkDataResponse;
     try {
@@ -207,7 +221,7 @@ export default function CognitiveToursApp() {
     setWaypoints(prev => [...prev, ...imported.waypoints]);
     setEdges(prev => [...prev, ...imported.edges]);
     setTours(prev => [...prev, ...imported.tours]);
-    setCreatedFocus({ ids: imported.waypoints.map(w => w.id), key: Date.now() });
+    if (imported.waypoints.length > 0) setCreatedFocus({ ids: imported.waypoints.map(w => w.id), key: Date.now() });
     setImportOpen(false);
   }, [markWaypointsSeen, markStopsSeen]);
   const focusRequest = useMemo(
@@ -403,7 +417,7 @@ export default function CognitiveToursApp() {
       const maxX = waypoints.length > 0 ? Math.max(...waypoints.map(w => w.position.x)) : 400;
       const minY = waypoints.length > 0 ? Math.min(...waypoints.map(w => w.position.y)) : 100;
       const position = placement ?? { x: maxX + 150, y: minY };
-      const newWaypoint: Waypoint = { id, position, ...data };
+      const newWaypoint: Waypoint = { id, position, ...data, origin: newOrigin() };
       markWaypointsSeen([id]); // your own waypoint is never "new" to you
       setWaypoints(prev => [...prev, newWaypoint]);
       setCreatedNeedingRoom(prev => [...prev, id]);
@@ -520,7 +534,7 @@ export default function CognitiveToursApp() {
     (connection: { source: string; target: string; label?: string }) => {
       if (connection.source === connection.target) return;
       const id = newId('e');
-      const newEdge: WaypointEdge = { id, ...connection };
+      const newEdge: WaypointEdge = { id, ...connection, origin: newOrigin() };
       setEdges(prev => [...prev, newEdge]);
       void (async () => {
         try {
@@ -710,7 +724,7 @@ export default function CognitiveToursApp() {
   const createTour = useCallback(
     (data: Omit<Tour, 'id'>) => {
       const id = newId('t');
-      const newTour: Tour = { id, ...data };
+      const newTour: Tour = { id, ...data, origin: newOrigin() };
       markStopsSeen(data.stops.map(st => stopKey(id, st.waypointId)));
       setTours(prev => [...prev, newTour]);
       void (async () => {
@@ -1063,7 +1077,7 @@ export default function CognitiveToursApp() {
               onNodePositionChange={onNodePositionChange}
               onAddWaypointClick={openCreateForm}
               importControl={waypoints.length === 0 && edges.length === 0 && tours.length === 0
-                ? <ImportMap onImport={importMap} /> : null}
+                ? <ImportMap onImport={importMap} onPreview={previewImport} /> : null}
               filterState={filterState}
               newOnlyIds={newOnly ? newWaypointIds : null}
               searchQuery={searchQuery}
@@ -1121,7 +1135,7 @@ export default function CognitiveToursApp() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
           <div role="dialog" aria-modal="true" aria-label="Import JSON"
             className="bg-white rounded-xl shadow-xl p-6 max-w-lg">
-            <ImportMap onImport={importMap} onClose={() => setImportOpen(false)} />
+            <ImportMap onImport={importMap} onPreview={previewImport} onClose={() => setImportOpen(false)} />
           </div>
         </div>
       )}
