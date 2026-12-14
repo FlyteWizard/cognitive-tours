@@ -93,11 +93,9 @@ the same unchanged backup can be recognized on a later import; copies made
 before source tracking cannot be identified reliably. Arbitrary JSON and
 markdown exports are not supported.
 
-**Upgrading an existing site:** back up every affected database and apply
-the new Prisma migration before deploying this version. For local SQLite,
-run `npx prisma migrate deploy` against the intended database. For Turso
-sites, follow the multi-site migration procedure in [CLAUDE.md](./CLAUDE.md)
-before deploying; do not migrate only one site.
+**Upgrading an existing site:** back up and migrate every affected database
+before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#import-origin-migration-and-rollback)
+for local SQLite, Turso, verification, and recovery.
 
 ---
 
