@@ -14,6 +14,8 @@ import { StartHere } from '@/app/components/StartHere';
 import { EDIT_PASSCODE_HEADER } from '@/app/lib/edit-passcode';
 import { useRepoUrl } from '@/app/lib/repo';
 import { stopKey, useSeen } from '@/app/lib/seen';
+import ImportMap from './ImportMap';
+import { ImportPreviewChanged, type ImportPreview, type MapData } from '@/app/lib/import-map';
 
 type FormState =
   | { open: false }
@@ -70,6 +72,11 @@ function newId(prefix: 'w' | 'e' | 't'): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function newOrigin(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 const DEFAULT_FILTER_STATE: FilterState = Object.fromEntries(
   WAYPOINT_TYPES.map(t => [t, true])
 ) as FilterState;
@@ -114,7 +121,7 @@ function askForPasscode(again: boolean): Promise<string | null> {
 // while any are, so an older copy can't overwrite an optimistic change.
 let pendingWrites = 0;
 
-async function apiFetch(url: string, options: RequestInit): Promise<void> {
+async function apiFetch(url: string, options: RequestInit): Promise<Response> {
   pendingWrites++;
   try {
     let passcode = savedPasscode();
@@ -123,8 +130,18 @@ async function apiFetch(url: string, options: RequestInit): Promise<void> {
       if (passcode) headers.set(EDIT_PASSCODE_HEADER, passcode);
       const res = await fetch(url, { ...options, headers });
       if (res.status !== 401) {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return;
+        if (!res.ok) {
+          if (url === '/api/import' && res.status === 409) {
+            throw new ImportPreviewChanged('The map changed. Review the updated preview before importing.');
+          }
+          if (url === '/api/import' && (res.status === 400 || res.status === 500)) {
+            throw new Error(res.status === 400
+              ? 'The file was rejected or its positions cannot be placed safely. Nothing was imported.'
+              : 'Import failed. Nothing was imported.');
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res;
       }
       passcode = await askForPasscode(passcode !== null);
       if (!passcode) throw new Error('Edit cancelled: this map needs a passcode');
@@ -149,6 +166,7 @@ export default function CognitiveToursApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [markdownViewOpen, setMarkdownViewOpen] = useState(false);
   const [tourEditorOpen, setTourEditorOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   // During a tour the graph follows the current stop; overview fits every stop.
   const [tourOverview, setTourOverview] = useState(false);
@@ -182,6 +200,30 @@ export default function CognitiveToursApp() {
   // skill or teammate added (they glow via the seen list).
   const [justCreated, setJustCreated] = useState<string[]>([]);
   const [createdFocus, setCreatedFocus] = useState<{ ids: string[]; key: number } | null>(null);
+  const previewImport = useCallback(async (data: MapData): Promise<ImportPreview> => {
+    const response = await apiFetch('/api/import/preview', {
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
+    });
+    return await response.json() as ImportPreview;
+  }, []);
+  const importMap = useCallback(async (data: MapData, token: string) => {
+    const response = await apiFetch('/api/import', {
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ data, token }),
+    });
+    let imported: BulkDataResponse;
+    try {
+      imported = await response.json() as BulkDataResponse;
+    } catch {
+      throw new Error('The import was saved, but the map could not be refreshed. Reload the page.');
+    }
+    markWaypointsSeen(imported.waypoints.map(w => w.id));
+    markStopsSeen(imported.tours.flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
+    setWaypoints(prev => [...prev, ...imported.waypoints]);
+    setEdges(prev => [...prev, ...imported.edges]);
+    setTours(prev => [...prev, ...imported.tours]);
+    if (imported.waypoints.length > 0) setCreatedFocus({ ids: imported.waypoints.map(w => w.id), key: Date.now() });
+    setImportOpen(false);
+  }, [markWaypointsSeen, markStopsSeen]);
   const focusRequest = useMemo(
     () => createdFocus ?? (newAtLoad.length > 0 ? { ids: newAtLoad, key: 0 } : null),
     [createdFocus, newAtLoad],
@@ -375,7 +417,7 @@ export default function CognitiveToursApp() {
       const maxX = waypoints.length > 0 ? Math.max(...waypoints.map(w => w.position.x)) : 400;
       const minY = waypoints.length > 0 ? Math.min(...waypoints.map(w => w.position.y)) : 100;
       const position = placement ?? { x: maxX + 150, y: minY };
-      const newWaypoint: Waypoint = { id, position, ...data };
+      const newWaypoint: Waypoint = { id, position, ...data, origin: newOrigin() };
       markWaypointsSeen([id]); // your own waypoint is never "new" to you
       setWaypoints(prev => [...prev, newWaypoint]);
       setCreatedNeedingRoom(prev => [...prev, id]);
@@ -492,7 +534,7 @@ export default function CognitiveToursApp() {
     (connection: { source: string; target: string; label?: string }) => {
       if (connection.source === connection.target) return;
       const id = newId('e');
-      const newEdge: WaypointEdge = { id, ...connection };
+      const newEdge: WaypointEdge = { id, ...connection, origin: newOrigin() };
       setEdges(prev => [...prev, newEdge]);
       void (async () => {
         try {
@@ -682,7 +724,7 @@ export default function CognitiveToursApp() {
   const createTour = useCallback(
     (data: Omit<Tour, 'id'>) => {
       const id = newId('t');
-      const newTour: Tour = { id, ...data };
+      const newTour: Tour = { id, ...data, origin: newOrigin() };
       markStopsSeen(data.stops.map(st => stopKey(id, st.waypointId)));
       setTours(prev => [...prev, newTour]);
       void (async () => {
@@ -1012,6 +1054,8 @@ export default function CognitiveToursApp() {
         onExitTour={() => guardPanelEdit(() => selectTour(null))}
         // Exit tour lives in the top bar, after Markdown View, throughout a tour.
         showExitTour={!!activeTour}
+        onImportMap={waypoints.length > 0 || edges.length > 0 || tours.length > 0
+          ? () => setImportOpen(true) : undefined}
       />
       <div className="flex flex-1 overflow-hidden">
         <div data-start-here="map" className="flex-1 relative overflow-hidden">
@@ -1032,6 +1076,8 @@ export default function CognitiveToursApp() {
               onDeleteWaypoint={deleteWaypoint}
               onNodePositionChange={onNodePositionChange}
               onAddWaypointClick={openCreateForm}
+              importControl={waypoints.length === 0 && edges.length === 0 && tours.length === 0
+                ? <ImportMap onImport={importMap} onPreview={previewImport} /> : null}
               filterState={filterState}
               newOnlyIds={newOnly ? newWaypointIds : null}
               searchQuery={searchQuery}
@@ -1085,6 +1131,14 @@ export default function CognitiveToursApp() {
           )
         )}
       </div>
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+          <div role="dialog" aria-modal="true" aria-label="Import JSON"
+            className="bg-white rounded-xl shadow-xl p-6 max-w-lg">
+            <ImportMap onImport={importMap} onPreview={previewImport} onClose={() => setImportOpen(false)} />
+          </div>
+        </div>
+      )}
       {form.open && (
         <WaypointForm
           mode={form.mode}

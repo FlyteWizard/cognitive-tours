@@ -14,6 +14,7 @@ export async function POST(request: Request) {
     const row = await prisma.edge.create({
       data: {
         id: body.id,
+        origin: body.origin,
         source: body.source,
         target: body.target,
         label: body.label ?? null,

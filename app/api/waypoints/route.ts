@@ -14,6 +14,7 @@ export async function POST(request: Request) {
     const row = await prisma.waypoint.create({
       data: {
         id: body.id,
+        origin: body.origin,
         label: body.label,
         type: body.type,
         description: body.description ?? null,

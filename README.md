@@ -81,6 +81,29 @@ When something new lands on top of others, the map **makes room** by nudging
 only the waypoints in the way, so the layout you know stays put. Deleting a 
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
+**Import JSON** accepts the `{ waypoints, edges, tours }` backup format
+returned by `/api/data` (also available from **Download backup**). Choose a
+file, check how many records will be added or skipped, and select **Import
+map**. On a populated map, select **Import JSON** in the top bar while
+viewing the full map; on an empty map, the import control appears below
+**Add first waypoint**.
+
+Previously imported records are skipped without overwriting local edits;
+new records are added beside the map. An existing tour is skipped as a whole,
+so changes to it in the backup, including new stops, are not imported.
+
+Backups now include source identities. For older backups without them, only
+the same unchanged backup can be recognized on a later import; copies made
+before source tracking cannot be identified reliably. Arbitrary JSON and
+markdown exports are not supported.
+
+**Upgrading an existing site:** back up and migrate every affected database
+before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#import-origin-migration-and-rollback)
+for local SQLite, Turso, verification, and recovery.
+
+For an isolated automated test and a manual import checklist, see
+[Testing JSON import](./docs/RESTORE.md#testing-json-import).
+
 ---
 
 ## Ontology (in progress!)

@@ -1,5 +1,5 @@
 @AGENTS.md
-Last updated: December 7 2026
+Last updated: December 14 2026
 
 # CLAUDE.md — The Cognitive Bridge
 > This file is the cognitive layer — the bridge between intent (Spec Kit), 
@@ -30,6 +30,18 @@ create yourself repair your own cognitive debt. AI is a scaffold, not a substitu
 ## Current technical state
 
 ### What is built and working
+- **JSON backup import** (Dec 14): import the `{ waypoints, edges, tours }`
+  backup from `/api/data` or **Download backup** into an empty or populated
+  map. The full-map top bar has **Import JSON**; on an empty map the control
+  is below **Add first waypoint**. A preview shows additions and skips;
+  import validates the backup and saves atomically. New records are placed
+  beside the existing map, with references remapped. Source identities let
+  repeated imports skip existing records without overwriting local edits.
+  Existing tours are skipped whole, including any new stops or other changes
+  in the backup. Older backups without identities are recognized only when
+  the same unchanged backup is imported again; earlier copies cannot be
+  identified retroactively. Production databases require the import-origin
+  migration before deploying this code. See [migration, rollback and testing](docs/RESTORE.md#import-origin-migration-and-rollback).
 - Next.js 16 + TypeScript + Tailwind + React Flow (@xyflow/react 12)
 - SQLite + Prisma persistence — data survives page refresh
 - Three-panel layout: graph (left), waypoint detail (right), tour bar (top)

@@ -1,0 +1,12 @@
+{
+  "waypoints": [
+    { "id": "test-w1", "origin": "test-origin-w1", "label": "Import test feature", "type": "Feature", "description": "Original description", "position": { "x": 0, "y": 0 } },
+    { "id": "test-w2", "origin": "test-origin-w2", "label": "Import test goal", "type": "Goal", "position": { "x": 250, "y": 0 } }
+  ],
+  "edges": [
+    { "id": "test-e1", "origin": "test-origin-e1", "source": "test-w1", "target": "test-w2", "label": "supports" }
+  ],
+  "tours": [
+    { "id": "test-t1", "origin": "test-origin-t1", "name": "Import test tour", "description": "Original tour", "stops": [{ "waypointId": "test-w1", "narrative": "Original narrative" }] }
+  ]
+}

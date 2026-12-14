@@ -14,6 +14,7 @@ export async function POST(request: Request) {
     const row = await prisma.tour.create({
       data: {
         id: body.id,
+        origin: body.origin,
         name: body.name,
         description: body.description ?? '',
         author: body.author?.trim() || null,

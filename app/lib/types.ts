@@ -27,6 +27,7 @@ export type FilterState = Record<WaypointType, boolean>;
 
 export interface Waypoint {
   id: string;
+  origin?: string;
   label: string;
   type: WaypointType;
   description?: string;
@@ -37,6 +38,7 @@ export interface Waypoint {
 
 export interface WaypointEdge {
   id: string;
+  origin?: string;
   source: string;
   target: string;
   label?: string;
@@ -49,6 +51,7 @@ export interface TourStop {
 
 export interface Tour {
   id: string;
+  origin?: string;
   name: string;
   description: string;
   author?: string;

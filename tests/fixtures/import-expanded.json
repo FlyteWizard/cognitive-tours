@@ -1,0 +1,15 @@
+{
+  "waypoints": [
+    { "id": "test-w1", "origin": "test-origin-w1", "label": "Import test feature", "type": "Feature", "description": "Original description", "position": { "x": 0, "y": 0 } },
+    { "id": "test-w2", "origin": "test-origin-w2", "label": "Import test goal", "type": "Goal", "position": { "x": 250, "y": 0 } },
+    { "id": "test-w3", "origin": "test-origin-w3", "label": "Import test addition", "type": "Test", "position": { "x": 500, "y": 0 } }
+  ],
+  "edges": [
+    { "id": "test-e1", "origin": "test-origin-e1", "source": "test-w1", "target": "test-w2", "label": "supports" },
+    { "id": "test-e2", "origin": "test-origin-e2", "source": "test-w1", "target": "test-w3", "label": "validates" }
+  ],
+  "tours": [
+    { "id": "test-t1", "origin": "test-origin-t1", "name": "Import test tour", "description": "Changed source tour", "stops": [{ "waypointId": "test-w1", "narrative": "Changed source narrative" }, { "waypointId": "test-w3" }] },
+    { "id": "test-t2", "origin": "test-origin-t2", "name": "Import test new tour", "description": "New tour", "stops": [{ "waypointId": "test-w1" }, { "waypointId": "test-w3" }] }
+  ]
+}

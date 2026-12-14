@@ -1,0 +1,114 @@
+import { test, expect } from '@playwright/test';
+
+const map = {
+  waypoints: [
+    { id: 'import-w1', label: 'Imported feature', type: 'Feature', position: { x: 0, y: 0 } },
+    { id: 'import-w2', label: 'Imported goal', type: 'Goal', position: { x: 200, y: 0 } },
+  ],
+  edges: [{ id: 'import-e1', source: 'import-w1', target: 'import-w2' }],
+  tours: [{ id: 'import-t1', name: 'Imported tour', description: '', stops: [{ waypointId: 'import-w1' }] }],
+};
+const preview = {
+  token: 'preview-token', legacy: true,
+  waypoints: { add: 2, skip: 0 }, edges: { add: 1, skip: 0 }, tours: { add: 1, skip: 0 },
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cognitive-tours:start-here-seen', '1'));
+  await page.route('**/api/data', route => route.fulfill({ json: { waypoints: [], edges: [], tours: [] } }));
+});
+
+test('previews a valid file and imports only after confirmation', async ({ page }) => {
+  let posts = 0;
+  await page.route('**/api/import/preview', route => route.fulfill({ json: preview }));
+  await page.route('**/api/import', route => {
+    posts++;
+    expect(route.request().postDataJSON()).toEqual({ data: map, token: preview.token });
+    return route.fulfill({ json: map });
+  });
+  await page.goto('/');
+  const file = page.getByLabel('Import a Cognitive Tours JSON backup');
+  await file.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await expect(page.getByRole('alert').filter({ hasText: 'The file is not valid JSON.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import map' })).toHaveCount(0);
+  await file.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(map)) });
+  await expect(page.getByText('Waypoints: 2 to add, 0 to skip')).toBeVisible();
+  await expect(page.getByText(/Copies made before source tracking/)).toBeVisible();
+  expect(posts).toBe(0);
+  await page.getByRole('button', { name: 'Import map' }).click();
+  await expect(page.locator('.react-flow__node', { hasText: 'Imported feature' })).toBeVisible();
+  expect(posts).toBe(1);
+});
+
+test('previews skipped records without hiding existing waypoints', async ({ page }) => {
+  const existing = {
+    waypoints: [{ id: 'existing', label: 'Existing waypoint', type: 'Goal', position: { x: 0, y: 0 } }],
+    edges: [], tours: [],
+  };
+  const imported = {
+    waypoints: map.waypoints.map((w, index) => ({ ...w, id: `copy-${index}`, position: { x: w.position.x + 300, y: w.position.y } })),
+    edges: [{ id: 'copy-edge', source: 'copy-0', target: 'copy-1' }],
+    tours: [{ ...map.tours[0], id: 'copy-tour', stops: [{ waypointId: 'copy-0' }] }],
+  };
+  await page.addInitScript(() => localStorage.setItem('cognitiveTours.seen', JSON.stringify({ waypoints: [], stops: [] })));
+  await page.route('**/api/data', route => route.fulfill({ json: existing }));
+  await page.route('**/api/import/preview', route => route.fulfill({
+    json: { ...preview, waypoints: { add: 1, skip: 1 } },
+  }));
+  await page.route('**/api/import', route => route.fulfill({ json: imported }));
+  await page.goto('/');
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' })).toBeVisible();
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' }).locator('[data-new]'))
+    .toHaveAttribute('data-new', 'true');
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import JSON' });
+  await expect(dialog).toContainText('existing edits are kept');
+  await dialog.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(map)),
+  });
+  await expect(dialog.getByText('Waypoints: 1 to add, 1 to skip')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import map' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' })).toBeVisible();
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' }).locator('[data-new]'))
+    .toHaveAttribute('data-new', 'true');
+  await expect(page.locator('.react-flow__node', { hasText: 'Imported feature' })).toBeVisible();
+  await expect(page.locator('#tour-select option', { hasText: 'Imported tour' })).toHaveCount(1);
+});
+
+test('refreshes a stale preview before allowing another import', async ({ page }) => {
+  let previews = 0;
+  await page.route('**/api/import/preview', route => {
+    previews++;
+    return route.fulfill({ json: previews === 1 ? preview : {
+      token: 'new-token', legacy: true,
+      waypoints: { add: 0, skip: 2 }, edges: { add: 0, skip: 1 }, tours: { add: 0, skip: 1 },
+    } });
+  });
+  await page.route('**/api/import', route => route.fulfill({ status: 409, json: { error: 'Changed' } }));
+  await page.goto('/');
+  await page.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(map)),
+  });
+  await page.getByRole('button', { name: 'Import map' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Review the updated preview' })).toBeVisible();
+  await expect(page.getByText('Waypoints: 0 to add, 2 to skip')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import map' })).toBeDisabled();
+});
+
+test('creates a waypoint when randomUUID is unavailable', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }));
+  let origin = '';
+  await page.route('**/api/waypoints', route => {
+    const waypoint = route.request().postDataJSON();
+    origin = waypoint.origin;
+    return route.fulfill({ json: waypoint });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add first waypoint' }).click();
+  await page.getByPlaceholder('Short descriptive title').fill('New waypoint');
+  await page.locator('.fixed.inset-0.z-50 select').selectOption('Feature');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.react-flow__node', { hasText: 'New waypoint' })).toBeVisible();
+  await expect.poll(() => origin).toMatch(/^[a-f0-9]{32}$/);
+});
