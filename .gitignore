@@ -51,6 +51,7 @@ CLAUDE.local.md
 
 # Private research diary; commit it only if you decide to make it public
 docs/diary.md
+docs/journal/
 
 # Bram (local agent tooling)
 resources/
