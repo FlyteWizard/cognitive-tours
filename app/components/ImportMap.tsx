@@ -1,13 +1,28 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseMapData, type MapData } from '@/app/lib/import-map';
 
-export default function ImportMap({ onImport }: { onImport: (data: MapData) => Promise<void> }) {
+export default function ImportMap({ onImport, onClose }: {
+  onImport: (data: MapData) => Promise<void>;
+  onClose?: () => void;
+}) {
   const [data, setData] = useState<MapData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const selection = useRef(0);
+
+  useEffect(() => {
+    if (!onClose) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, busy]);
 
   async function selectFile(file: File | undefined) {
     const current = ++selection.current;
@@ -40,6 +55,7 @@ export default function ImportMap({ onImport }: { onImport: (data: MapData) => P
   return (
     <div className="mt-4 flex flex-col items-center gap-2 text-sm text-gray-700">
       <label htmlFor="import-map-file" className="font-semibold">Import a Cognitive Tours JSON backup</label>
+      {onClose && <p className="text-center">This adds copies beside your map. Importing the same file again creates another copy.</p>}
       <input id="import-map-file" type="file" accept=".json,application/json" disabled={busy}
         onChange={event => void selectFile(event.target.files?.[0])} />
       {data && (
@@ -56,6 +72,12 @@ export default function ImportMap({ onImport }: { onImport: (data: MapData) => P
         </>
       )}
       {error && <p role="alert" className="text-red-700">{error}</p>}
+      {onClose && (
+        <button type="button" disabled={busy} onClick={onClose}
+          className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">
+          Cancel
+        </button>
+      )}
     </div>
   );
 }

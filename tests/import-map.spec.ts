@@ -34,12 +34,34 @@ test('previews a valid file and imports only after confirmation', async ({ page 
   expect(posts).toBe(1);
 });
 
-test('reports when another user populated the map before confirmation', async ({ page }) => {
-  await page.route('**/api/import', route => route.fulfill({ status: 409, json: { error: 'Map is not empty' } }));
+test('imports copies into a populated map without hiding existing waypoints', async ({ page }) => {
+  const existing = {
+    waypoints: [{ id: 'existing', label: 'Existing waypoint', type: 'Goal', position: { x: 0, y: 0 } }],
+    edges: [], tours: [],
+  };
+  const imported = {
+    waypoints: map.waypoints.map((w, index) => ({ ...w, id: `copy-${index}`, position: { x: w.position.x + 300, y: w.position.y } })),
+    edges: [{ id: 'copy-edge', source: 'copy-0', target: 'copy-1' }],
+    tours: [{ ...map.tours[0], id: 'copy-tour', stops: [{ waypointId: 'copy-0' }] }],
+  };
+  await page.addInitScript(() => localStorage.setItem('cognitiveTours.seen', JSON.stringify({ waypoints: [], stops: [] })));
+  await page.route('**/api/data', route => route.fulfill({ json: existing }));
+  await page.route('**/api/import', route => route.fulfill({ json: imported }));
   await page.goto('/');
-  await page.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles({
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' })).toBeVisible();
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' }).locator('[data-new]'))
+    .toHaveAttribute('data-new', 'true');
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import JSON' });
+  await expect(dialog).toContainText('another copy');
+  await dialog.getByLabel('Import a Cognitive Tours JSON backup').setInputFiles({
     name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(map)),
   });
-  await page.getByRole('button', { name: 'Import map' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'no longer empty' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import map' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' })).toBeVisible();
+  await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' }).locator('[data-new]'))
+    .toHaveAttribute('data-new', 'true');
+  await expect(page.locator('.react-flow__node', { hasText: 'Imported feature' })).toBeVisible();
+  await expect(page.locator('#tour-select option', { hasText: 'Imported tour' })).toHaveCount(1);
 });

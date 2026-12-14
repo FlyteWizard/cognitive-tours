@@ -126,12 +126,9 @@ async function apiFetch(url: string, options: RequestInit): Promise<Response> {
       const res = await fetch(url, { ...options, headers });
       if (res.status !== 401) {
         if (!res.ok) {
-          if (url === '/api/import' && res.status === 409) {
-            throw new Error('The map is no longer empty. Nothing was imported; refresh to see the current map.');
-          }
           if (url === '/api/import' && (res.status === 400 || res.status === 500)) {
             throw new Error(res.status === 400
-              ? 'The file was rejected as invalid. Nothing was imported.'
+              ? 'The file was rejected or its positions cannot be placed safely. Nothing was imported.'
               : 'Import failed. Nothing was imported.');
           }
           throw new Error(`HTTP ${res.status}`);
@@ -161,6 +158,7 @@ export default function CognitiveToursApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [markdownViewOpen, setMarkdownViewOpen] = useState(false);
   const [tourEditorOpen, setTourEditorOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   // During a tour the graph follows the current stop; overview fits every stop.
   const [tourOverview, setTourOverview] = useState(false);
@@ -174,22 +172,6 @@ export default function CognitiveToursApp() {
   // Red "new" halo on what this browser hasn't seen yet (app/lib/seen.ts).
   const { newAtLoad, arrivedAfterLoad, isNewWaypoint, isNewStop, markWaypointsSeen, markStopsSeen } =
     useSeen(waypoints, tours, loadState === 'ready');
-  const importMap = useCallback(async (data: MapData) => {
-    const response = await apiFetch('/api/import', {
-      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
-    });
-    let imported: BulkDataResponse;
-    try {
-      imported = await response.json() as BulkDataResponse;
-    } catch {
-      throw new Error('The import was saved, but the map could not be refreshed. Reload the page.');
-    }
-    markWaypointsSeen(imported.waypoints.map(w => w.id));
-    markStopsSeen(imported.tours.flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
-    setWaypoints(imported.waypoints);
-    setEdges(imported.edges);
-    setTours(imported.tours);
-  }, [markWaypointsSeen, markStopsSeen]);
   // Waypoints the graph should make room for (app/lib/make-room.ts): ones you
   // create, once per page load the new ones a skill or teammate added, and
   // those that turn up when the map refreshes on your return to the tab.
@@ -210,6 +192,24 @@ export default function CognitiveToursApp() {
   // skill or teammate added (they glow via the seen list).
   const [justCreated, setJustCreated] = useState<string[]>([]);
   const [createdFocus, setCreatedFocus] = useState<{ ids: string[]; key: number } | null>(null);
+  const importMap = useCallback(async (data: MapData) => {
+    const response = await apiFetch('/api/import', {
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
+    });
+    let imported: BulkDataResponse;
+    try {
+      imported = await response.json() as BulkDataResponse;
+    } catch {
+      throw new Error('The import was saved, but the map could not be refreshed. Reload the page.');
+    }
+    markWaypointsSeen(imported.waypoints.map(w => w.id));
+    markStopsSeen(imported.tours.flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
+    setWaypoints(prev => [...prev, ...imported.waypoints]);
+    setEdges(prev => [...prev, ...imported.edges]);
+    setTours(prev => [...prev, ...imported.tours]);
+    setCreatedFocus({ ids: imported.waypoints.map(w => w.id), key: Date.now() });
+    setImportOpen(false);
+  }, [markWaypointsSeen, markStopsSeen]);
   const focusRequest = useMemo(
     () => createdFocus ?? (newAtLoad.length > 0 ? { ids: newAtLoad, key: 0 } : null),
     [createdFocus, newAtLoad],
@@ -1040,6 +1040,8 @@ export default function CognitiveToursApp() {
         onExitTour={() => guardPanelEdit(() => selectTour(null))}
         // Exit tour lives in the top bar, after Markdown View, throughout a tour.
         showExitTour={!!activeTour}
+        onImportMap={waypoints.length > 0 || edges.length > 0 || tours.length > 0
+          ? () => setImportOpen(true) : undefined}
       />
       <div className="flex flex-1 overflow-hidden">
         <div data-start-here="map" className="flex-1 relative overflow-hidden">
@@ -1115,6 +1117,14 @@ export default function CognitiveToursApp() {
           )
         )}
       </div>
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+          <div role="dialog" aria-modal="true" aria-label="Import JSON"
+            className="bg-white rounded-xl shadow-xl p-6 max-w-lg">
+            <ImportMap onImport={importMap} onClose={() => setImportOpen(false)} />
+          </div>
+        </div>
+      )}
       {form.open && (
         <WaypointForm
           mode={form.mode}

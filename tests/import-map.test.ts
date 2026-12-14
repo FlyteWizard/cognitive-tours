@@ -19,7 +19,7 @@ const backup = {
   }],
 };
 
-test('importing a map validates and writes atomically to an empty database', async t => {
+test('importing a map validates and writes atomically', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'cognitive-tours-import-test-'));
   const database = `file:${join(dir, 'test.db')}`;
   const previous = { DATABASE_URL: process.env.DATABASE_URL, NODE_ENV: process.env.NODE_ENV, EDIT_PASSCODE: process.env.EDIT_PASSCODE };
@@ -63,33 +63,77 @@ test('importing a map validates and writes atomically to an empty database', asy
     assert.equal((await request(backup, 'wrong')).status, 401);
   });
 
-  await t.test('rejects a map containing only a tour', async () => {
+  await t.test('merges into a map containing only a tour', async () => {
     await prisma.tour.create({ data: { id: 'existing', name: 'Existing', description: '' } });
-    assert.equal((await request(backup)).status, 409);
-    assert.equal(await prisma.waypoint.count(), 0);
-    assert.equal(await prisma.tour.count(), 1);
+    const response = await request(backup);
+    assert.equal(response.status, 200);
+    const imported = await response.json();
+    assert.notEqual(imported.waypoints[0].id, backup.waypoints[0].id);
+    assert.equal(await prisma.waypoint.count(), 2);
+    assert.equal(await prisma.tour.count(), 2);
     await clear();
   });
 
-  await t.test('imports the complete backup and refuses a populated map', async () => {
+  await t.test('imports the complete backup unchanged into an empty map', async () => {
     const response = await request(backup);
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.deepEqual(result, backup);
-    assert.equal((await request(backup)).status, 409);
-    assert.equal(await prisma.waypoint.count(), 2);
     await clear();
   });
 
-  await t.test('rolls back earlier inserts if a later insert fails', async () => {
+  await t.test('merges copies with remapped references and preserves existing data', async () => {
+    assert.equal((await request(backup)).status, 200);
+    const originalWaypoints = await prisma.waypoint.findMany({ orderBy: { id: 'asc' } });
+    const originalEdges = await prisma.edge.findMany({ orderBy: { id: 'asc' } });
+    const originalTours = await prisma.tour.findMany({ include: { waypoints: true }, orderBy: { id: 'asc' } });
+
+    const response = await request(backup);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.waypoints.length, 2);
+    const first = result.waypoints.find((w: { label: string }) => w.label === 'One');
+    const second = result.waypoints.find((w: { label: string }) => w.label === 'Two');
+    assert.notEqual(first.id, 'w1');
+    assert.notEqual(second.id, 'w2');
+    assert.equal(first.position.x, 23 + 300);
+    assert.equal(second.position.x - first.position.x, 11);
+    assert.equal(first.position.y, -3);
+    assert.equal(second.position.y, 42);
+    assert.notEqual(result.edges[0].id, 'e1');
+    assert.equal(result.edges[0].source, first.id);
+    assert.equal(result.edges[0].target, second.id);
+    assert.notEqual(result.tours[0].id, 't1');
+    assert.deepEqual(result.tours[0].stops, [
+      { waypointId: second.id, narrative: 'Next' }, { waypointId: first.id, narrative: 'Last' },
+    ]);
+    assert.equal(result.tours[0].createdAt, backup.tours[0].createdAt);
+    assert.equal(result.tours[0].author, backup.tours[0].author);
+    assert.deepEqual(await prisma.waypoint.findMany({ where: { id: { in: ['w1', 'w2'] } }, orderBy: { id: 'asc' } }), originalWaypoints);
+    assert.deepEqual(await prisma.edge.findMany({ where: { id: 'e1' }, orderBy: { id: 'asc' } }), originalEdges);
+    assert.deepEqual(await prisma.tour.findMany({ where: { id: 't1' }, include: { waypoints: true }, orderBy: { id: 'asc' } }), originalTours);
+
+    const another = await request(backup);
+    assert.equal(another.status, 200);
+    const anotherResult = await another.json();
+    assert.notEqual(anotherResult.waypoints[0].id, first.id);
+    assert.equal(await prisma.waypoint.count(), 6);
+    await clear();
+  });
+
+  await t.test('rolls back earlier inserts if a later insert fails on a populated map', async () => {
+    await prisma.waypoint.create({
+      data: { id: 'existing', label: 'Existing', type: 'Feature', posX: 100, posY: 100 },
+    });
     await prisma.$executeRawUnsafe(`CREATE TRIGGER fail_import BEFORE INSERT ON "Tour" BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
     try {
       assert.equal((await request(backup)).status, 500);
-      assert.equal(await prisma.waypoint.count(), 0);
+      assert.equal(await prisma.waypoint.count(), 1);
       assert.equal(await prisma.edge.count(), 0);
       assert.equal(await prisma.tour.count(), 0);
     } finally {
       await prisma.$executeRawUnsafe('DROP TRIGGER fail_import');
+      await clear();
     }
   });
 });

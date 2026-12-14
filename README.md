@@ -81,12 +81,13 @@ When something new lands on top of others, the map **makes room** by nudging
 only the waypoints in the way, so the layout you know stays put. Deleting a 
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
-On an empty map, **Import a Cognitive Tours JSON backup** accepts the
-`{ waypoints, edges, tours }` format returned by `/api/data`. Choose a JSON
-file, check the preview, and select **Import map**. The map must have no
-waypoints, links, or tours; importing never replaces or merges existing work.
-Arbitrary JSON and markdown exports are not supported. Sites configured to
-seed their default map on first load must disable `SEED_ON_EMPTY` to start empty.
+**Import JSON** accepts the `{ waypoints, edges, tours }` backup format
+returned by `/api/data` (also available from **Download backup**). Choose a
+file, check the preview, and select **Import map**. On a populated map, it
+adds copies beside the existing map without changing it; importing the same
+file again creates another copy. On an empty map, the import control appears
+below **Add first waypoint**. Arbitrary JSON and markdown exports are not
+supported.
 
 ---
 

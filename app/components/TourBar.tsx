@@ -47,6 +47,7 @@ interface TourBarProps {
   onExitTour: () => void;
   /** Show Exit tour in the top bar (during any tour, beside the stop bubble's own). */
   showExitTour: boolean;
+  onImportMap?: () => void;
 }
 
 interface TourEditorState {
@@ -91,6 +92,7 @@ export default function TourBar({
   onNewOnlyChange,
   onExitTour,
   showExitTour,
+  onImportMap,
 }: TourBarProps) {
   const [editor, setEditor] = useState<TourEditorState>({
     open: false,
@@ -392,6 +394,14 @@ export default function TourBar({
 
         {!activeTourId && (
           <div className="ml-auto flex gap-2">
+            {onImportMap && (
+              <button
+                onClick={onImportMap}
+                className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
+              >
+                Import JSON ↑
+              </button>
+            )}
             <button
               onClick={handleExportFullMap}
               className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
