@@ -11,7 +11,21 @@ export interface ImportPreview {
   waypoints: { add: number; skip: number };
   edges: { add: number; skip: number };
   tours: { add: number; skip: number };
+  tourChanges: ImportTourChange[];
   legacy: boolean;
+}
+
+export interface ImportTourVersion {
+  name: string;
+  description: string;
+  author: string;
+  stops: { waypointId: string; label: string; narrative: string; isNew: boolean }[];
+}
+
+export interface ImportTourChange {
+  sourceId: string;
+  current: ImportTourVersion;
+  backup: ImportTourVersion;
 }
 
 export class ImportPreviewChanged extends Error {}

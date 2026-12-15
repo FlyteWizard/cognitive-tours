@@ -89,8 +89,12 @@ viewing the full map; on an empty map, the import control appears below
 **Add first waypoint**.
 
 Previously imported records are skipped without overwriting local edits;
-new records are added beside the map. An existing tour is skipped as a whole,
-so changes to it in the backup, including new stops, are not imported.
+new records are added beside the map. If a matching tour differs, you can
+compare its details, stops and narratives with the backup and opt to replace
+it. Tours are skipped by default; replacing one discards its local tour edits
+but leaves its identity, creation date and existing waypoint content intact.
+If the reviewed data changes before import, review the refreshed preview and
+select again.
 
 Backups now include source identities. For older backups without them, only
 the same unchanged backup can be recognized on a later import; copies made

@@ -11,6 +11,7 @@ const map = {
 const preview = {
   token: 'preview-token', legacy: true,
   waypoints: { add: 2, skip: 0 }, edges: { add: 1, skip: 0 }, tours: { add: 1, skip: 0 },
+  tourChanges: [],
 };
 
 test.beforeEach(async ({ page }) => {
@@ -23,8 +24,8 @@ test('previews a valid file and imports only after confirmation', async ({ page 
   await page.route('**/api/import/preview', route => route.fulfill({ json: preview }));
   await page.route('**/api/import', route => {
     posts++;
-    expect(route.request().postDataJSON()).toEqual({ data: map, token: preview.token });
-    return route.fulfill({ json: map });
+    expect(route.request().postDataJSON()).toEqual({ data: map, token: preview.token, replaceTourIds: [] });
+    return route.fulfill({ json: { ...map, updatedTours: [] } });
   });
   await page.goto('/');
   const file = page.getByLabel('Import a Cognitive Tours JSON backup');
@@ -55,7 +56,7 @@ test('previews skipped records without hiding existing waypoints', async ({ page
   await page.route('**/api/import/preview', route => route.fulfill({
     json: { ...preview, waypoints: { add: 1, skip: 1 } },
   }));
-  await page.route('**/api/import', route => route.fulfill({ json: imported }));
+  await page.route('**/api/import', route => route.fulfill({ json: { ...imported, updatedTours: [] } }));
   await page.goto('/');
   await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' })).toBeVisible();
   await expect(page.locator('.react-flow__node', { hasText: 'Existing waypoint' }).locator('[data-new]'))
@@ -83,6 +84,7 @@ test('refreshes a stale preview before allowing another import', async ({ page }
     return route.fulfill({ json: previews === 1 ? preview : {
       token: 'new-token', legacy: true,
       waypoints: { add: 0, skip: 2 }, edges: { add: 0, skip: 1 }, tours: { add: 0, skip: 1 },
+      tourChanges: [],
     } });
   });
   await page.route('**/api/import', route => route.fulfill({ status: 409, json: { error: 'Changed' } }));

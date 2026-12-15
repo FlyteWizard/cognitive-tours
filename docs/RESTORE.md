@@ -350,9 +350,13 @@ two files in `tests/fixtures/`, **not** a real site's backup:
    the newly imported waypoint.
 5. Return to the full map and select `import-expanded.json` again. Confirm
    all 3 waypoints, 2 links and 2 tours are skipped and **Import map** is
-   disabled. A malformed JSON file should show an error without changing
-   the map.
-6. To check the older-backup warning, make a copy of the original fixture
+   disabled. Expand **Review tour: Import test tour** and compare the
+   current and backup details, stop order and narratives. Select **Replace
+   this tour with the backup**, confirm one tour is marked to replace, and
+   import. Confirm the tour now has both backup stops and the changed
+   narrative, while the feature waypoint still says `Edited locally`.
+6. A malformed JSON file should show an error without changing the map.
+   To check the older-backup warning, make a copy of the original fixture
    with all `origin` fields removed, and select it. The preview should
    warn that older backups are recognized only if the same backup is
    imported again. Cancel; old backups do not identify copies imported

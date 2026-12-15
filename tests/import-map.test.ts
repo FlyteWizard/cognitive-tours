@@ -103,7 +103,8 @@ test('source-aware import preserves data and skips existing records atomically',
     assert.equal(response.status, 200);
     return await response.json() as ImportPreview;
   };
-  const runImport = (data: MapData, token: string) => post(importMap, { data, token });
+  const runImport = (data: MapData, token: string, replaceTourIds: string[] = []) =>
+    post(importMap, { data, token, replaceTourIds });
   const clear = async () => {
     await prisma.tourWaypoint.deleteMany();
     await prisma.tour.deleteMany();
@@ -192,6 +193,82 @@ test('source-aware import preserves data and skips existing records atomically',
     assert.equal((await post(createEdge, edge)).status, 200);
     assert.equal((await prisma.waypoint.findUniqueOrThrow({ where: { id: waypoint.id } })).origin, waypoint.origin);
     assert.equal((await prisma.edge.findUniqueOrThrow({ where: { id: edge.id } })).origin, edge.origin);
+    await clear();
+  });
+
+  await t.test('reviews and replaces only selected tours without losing concurrent edits', async () => {
+    const initial: MapData = {
+      ...modern,
+      tours: [...modern.tours, {
+        id: 't2', origin: 'origin-t2', name: 'Other tour', description: 'Original other',
+        stops: [{ waypointId: 'w1', narrative: 'Other narrative' }],
+      }],
+    };
+    assert.equal((await runImport(initial, (await preview(initial)).token)).status, 200);
+    await prisma.waypoint.update({ where: { id: 'w1' }, data: { description: 'Local waypoint edit' } });
+    await prisma.tour.update({ where: { id: 't1' }, data: { description: 'Local tour edit' } });
+    const before = await prisma.tour.findUniqueOrThrow({ where: { id: 't1' } });
+    const changed: MapData = {
+      ...initial,
+      waypoints: [...initial.waypoints, {
+        id: 'w3', origin: 'origin-w3', label: 'Three', type: 'Test', position: { x: 50, y: 5 },
+      }],
+      tours: [{
+        ...initial.tours[0], name: 'Backup tour', description: 'Backup description', author: 'Backup author',
+        stops: [{ waypointId: 'w3', narrative: 'New narrative' }, { waypointId: 'w1' }],
+      }, { ...initial.tours[1], description: 'Changed other' }],
+    };
+    const planned = await preview(changed);
+    assert.equal(planned.tourChanges.length, 2);
+    assert.equal(planned.tourChanges[0].current.description, 'Local tour edit');
+    assert.equal(planned.tourChanges[0].backup.stops[0].label, 'Three');
+    assert.equal(planned.tourChanges[0].backup.stops[0].narrative, 'New narrative');
+    assert.equal((await runImport(changed, planned.token, ['not-in-preview'])).status, 400);
+    assert.equal((await runImport(changed, planned.token, ['t1', 't1'])).status, 400);
+    await prisma.tourWaypoint.updateMany({
+      where: { tourId: 't1', order: 0 }, data: { narrative: 'Concurrent narrative' },
+    });
+    assert.equal((await runImport(changed, planned.token, ['t1'])).status, 409);
+    assert.equal(await prisma.waypoint.count(), 2);
+    assert.equal((await prisma.tourWaypoint.findFirstOrThrow({ where: { tourId: 't1', order: 0 } })).narrative, 'Concurrent narrative');
+
+    const refreshed = await preview(changed);
+    assert.equal(refreshed.tourChanges[0].current.stops[0].narrative, 'Concurrent narrative');
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER fail_tour_replace BEFORE UPDATE ON "Tour" BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
+    try {
+      assert.equal((await runImport(changed, refreshed.token, ['t1'])).status, 500);
+      assert.equal(await prisma.waypoint.count(), 2);
+      assert.equal((await prisma.tour.findUniqueOrThrow({ where: { id: 't1' } })).description, 'Local tour edit');
+    } finally {
+      await prisma.$executeRawUnsafe('DROP TRIGGER fail_tour_replace');
+    }
+
+    const response = await runImport(changed, (await preview(changed)).token, ['t1']);
+    assert.equal(response.status, 200);
+    const result = await response.json() as MapData & { updatedTours: MapData['tours'] };
+    assert.equal(result.tours.length, 0);
+    assert.equal(result.updatedTours.length, 1);
+    const replacement = result.updatedTours[0];
+    assert.equal(replacement.id, 't1');
+    assert.equal(replacement.origin, 'origin-t1');
+    assert.equal(replacement.createdAt, before.createdAt.toISOString());
+    assert.equal(replacement.name, 'Backup tour');
+    assert.equal(replacement.description, 'Backup description');
+    assert.equal(replacement.author, 'Backup author');
+    assert.equal(replacement.stops[0].waypointId, result.waypoints[0].id);
+    assert.equal(replacement.stops[0].narrative, 'New narrative');
+    assert.equal(replacement.stops[1].waypointId, 'w1');
+    assert.equal((await prisma.waypoint.findUniqueOrThrow({ where: { id: 'w1' } })).description, 'Local waypoint edit');
+    assert.equal((await prisma.tour.findUniqueOrThrow({ where: { id: 't2' } })).description, 'Original other');
+    const after = await preview(changed);
+    assert.deepEqual(after.tourChanges.map(t => t.sourceId), ['t2']);
+    await prisma.tour.update({ where: { id: 't1' }, data: { description: 'Another local edit' } });
+    const both = await runImport(changed, (await preview(changed)).token, ['t1', 't2']);
+    assert.equal(both.status, 200);
+    const bothResult = await both.json() as { updatedTours: MapData['tours'] };
+    assert.deepEqual(new Set(bothResult.updatedTours.map(t => t.id)), new Set(['t1', 't2']));
+    assert.equal((await prisma.tour.findUniqueOrThrow({ where: { id: 't2' } })).description, 'Changed other');
+    assert.equal((await preview(changed)).tourChanges.length, 0);
     await clear();
   });
 
