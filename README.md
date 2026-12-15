@@ -196,6 +196,13 @@ npm run dev
 
 Open http://localhost:3000.
 
+### Formatting
+
+Prettier uses its default settings. Run `npm run format` to format the
+repository or `npm run format:check` to check it. Existing files have not
+been reformatted, so the check can report pre-existing formatting differences.
+To format a single file, run `npx prettier --write path/to/file`.
+
 ### Environment variables
 
 To connect to the shared Turso database, 
