@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { POSITIONS_FILE } from "./keep-positions";
 
 /**
- * Playwright globalSetup: record every waypoint position in test.db once,
+ * Playwright globalSetup: record every waypoint position in the test database,
  * before any test runs, so tests/keep-positions.ts can put back whatever
  * the map's "make room" pushed aside during the run.
  */
@@ -18,7 +18,9 @@ export default function snapshotPositions() {
       close: () => void;
     };
   };
-  const db = new DatabaseSync("prisma/test.db", { readOnly: true });
+  const path = process.env.PLAYWRIGHT_TEST_DB;
+  if (!path) throw new Error("PLAYWRIGHT_TEST_DB is not set.");
+  const db = new DatabaseSync(path, { readOnly: true });
   const rows = db.prepare("SELECT id, posX, posY FROM Waypoint").all() as {
     id: string;
     posX: number;

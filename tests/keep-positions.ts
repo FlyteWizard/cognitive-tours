@@ -13,7 +13,7 @@ type Pos = { x: number; y: number };
 
 /** Written by tests/snapshot-positions.ts (globalSetup) before any test runs. */
 export const POSITIONS_FILE = join(
-  tmpdir(),
+  process.env.PLAYWRIGHT_TEST_DIR ?? tmpdir(),
   "cognitive-tours-test-positions.json",
 );
 

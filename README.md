@@ -25,7 +25,7 @@ More in **[Getting started](docs/GETTING-STARTED.md)**, including a map of Flask
 
 The Claude Code plugin **cognitive-tours** works in any repo. In your terminal:
 
-```
+```sh
 claude plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
@@ -123,13 +123,13 @@ Tours link waypoints according to a goal (name of the tour)
 A Claude Code plugin, **cognitive-tours**, bundles six skills that work in
 any repo. Install it once, **in your terminal**:
 
-```
+```sh
 claude plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
 or **inside Claude Code** (at Claude's prompt, not the shell's):
 
-```
+```sh
 /plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
@@ -166,7 +166,7 @@ the right skill.
 **Try the skills on the demo.** The skills run in a copy of the repo a map
 describes, and the demo maps this repo. In a terminal:
 
-```
+```sh
 git clone https://github.com/margaretstorey/cognitive-tours && cd cognitive-tours && claude
 ```
 
@@ -190,12 +190,13 @@ See [SETUP.md](./SETUP.md) for instructions on cloning this to run against your 
 git clone https://github.com/margaretstorey/cognitive-tours
 cd cognitive-tours
 npm install
+cp .env.example .env
 npx prisma generate
 npx prisma migrate dev
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open <http://localhost:3000>.
 
 ### Development checks
 
@@ -204,27 +205,34 @@ repository or `npm run format:check` to check it. To format a single file,
 run `npx prettier --write path/to/file`.
 
 Run `npm run lint` for ESLint and `npx tsc --noEmit` for the TypeScript
-check. GitHub Actions runs all three checks on pushes and pull requests.
+check. Install Chromium with `npx playwright install chromium`, then run
+`npm test` for the unit, browser, and isolated import tests. To run just one
+group, use `npm run test:unit`, `npm run test:browser`, or
+`npm run test:import-e2e`. Pass Playwright options after `--`, for example
+`npm run test:browser -- tests/start-here.spec.ts`.
+
+The browser tests copy the checked-in test database to a temporary directory
+and never use your development or production database. They start a server
+on port 3000; the import tests use port 3101. GitHub Actions runs these tests
+and all three checks on pushes and pull requests.
+
+The `.nvmrc` selects Node 24, matching CI; run `nvm use` if you use nvm.
+VS Code recommends the Prettier extension and formats supported files on
+save; change the workspace settings if you prefer not to.
 
 ### Environment variables
 
-To connect to the shared Turso database,
-create a `.env.local` file:
+The app uses local SQLite outside production. Copy `.env.example` to `.env`
+and set `DATABASE_URL` to your local database. For a separate local test
+server, see `.env.test.example` and [SETUP.md](./SETUP.md).
 
-TURSO_DATABASE_URL=your-turso-url
-
-TURSO_AUTH_TOKEN=your-turso-token
-
-Contact Margaret-Anne for the credentials.
+Production uses Turso: set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in
+your deployment environment. Never commit credentials.
 
 **Note:** The shared database has no conflict protection. If two people
 edit simultaneously, changes can overwrite each other silently. Coordinate
 with Margaret-Anne before making significant changes, and back up `/api/data`
-first. Alternatively, create your own Turso database at turso.tech for
-isolated local development.
-
-The app uses SQLite locally via Prisma. The production deployment uses
-Turso (hosted SQLite) on Vercel.
+first.
 
 ---
 

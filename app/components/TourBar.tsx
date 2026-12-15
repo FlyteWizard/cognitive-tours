@@ -387,7 +387,7 @@ export default function TourBar({
               {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
             </button>
             {filterPanelOpen && (
-              <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.510">
+              <div className="absolute z-10 top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-[190px]">
                 <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
                   <button
                     onClick={() =>
