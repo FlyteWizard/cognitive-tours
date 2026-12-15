@@ -5,7 +5,7 @@ if (!project) throw new Error('Run this test with npx tsx tests/run-import-e2e.t
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'import-real.e2e.ts',
+  testMatch: ['import-real.e2e.ts', 'import-map.spec.ts'],
   outputDir: `${project}/test-results`,
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:3101' },

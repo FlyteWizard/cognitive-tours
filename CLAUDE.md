@@ -37,8 +37,10 @@ create yourself repair your own cognitive debt. AI is a scaffold, not a substitu
   import validates the backup and saves atomically. New records are placed
   beside the existing map, with references remapped. Source identities let
   repeated imports skip existing records without overwriting local edits.
-  Existing tours are skipped whole, including any new stops or other changes
-  in the backup. Older backups without identities are recognized only when
+  Matching tours are skipped by default; a changed tour can be reviewed and
+  explicitly replaced with the backup's details, stop order and narratives,
+  preserving its local identity and creation date. A changed preview must be
+  reviewed again before importing. Older backups without identities are recognized only when
   the same unchanged backup is imported again; earlier copies cannot be
   identified retroactively. Production databases require the import-origin
   migration before deploying this code. See [migration, rollback and testing](docs/RESTORE.md#import-origin-migration-and-rollback).

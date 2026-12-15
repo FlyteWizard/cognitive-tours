@@ -62,6 +62,8 @@ interface BulkDataResponse {
   tours: Tour[];
 }
 
+type ImportResponse = BulkDataResponse & { updatedTours: Tour[] };
+
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 // A new id for a waypoint, edge or tour, made in the browser. The timestamp
@@ -204,23 +206,31 @@ export default function CognitiveToursApp() {
     const response = await apiFetch('/api/import/preview', {
       method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(data),
     });
-    return await response.json() as ImportPreview;
+    const preview = await response.json() as ImportPreview;
+    if (!Array.isArray(preview.tourChanges)) {
+      throw new Error('Could not preview tour changes. Reload the page and try again.');
+    }
+    return preview;
   }, []);
-  const importMap = useCallback(async (data: MapData, token: string) => {
+  const importMap = useCallback(async (data: MapData, token: string, replaceTourIds: string[]) => {
     const response = await apiFetch('/api/import', {
-      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ data, token }),
+      method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ data, token, replaceTourIds }),
     });
-    let imported: BulkDataResponse;
+    let imported: ImportResponse;
     try {
-      imported = await response.json() as BulkDataResponse;
+      imported = await response.json() as ImportResponse;
+      if (!Array.isArray(imported.updatedTours)) throw new Error('Missing updated tours.');
     } catch {
       throw new Error('The import was saved, but the map could not be refreshed. Reload the page.');
     }
     markWaypointsSeen(imported.waypoints.map(w => w.id));
-    markStopsSeen(imported.tours.flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
+    markStopsSeen([...imported.tours, ...imported.updatedTours].flatMap(t => t.stops.map(s => stopKey(t.id, s.waypointId))));
     setWaypoints(prev => [...prev, ...imported.waypoints]);
     setEdges(prev => [...prev, ...imported.edges]);
-    setTours(prev => [...prev, ...imported.tours]);
+    setTours(prev => {
+      const updated = new Map(imported.updatedTours.map(t => [t.id, t]));
+      return [...prev.map(t => updated.get(t.id) ?? t), ...imported.tours];
+    });
     if (imported.waypoints.length > 0) setCreatedFocus({ ids: imported.waypoints.map(w => w.id), key: Date.now() });
     setImportOpen(false);
   }, [markWaypointsSeen, markStopsSeen]);
@@ -1134,7 +1144,7 @@ export default function CognitiveToursApp() {
       {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
           <div role="dialog" aria-modal="true" aria-label="Import JSON"
-            className="bg-white rounded-xl shadow-xl p-6 max-w-lg">
+            className="bg-white rounded-xl shadow-xl p-6 w-[min(95vw,56rem)] max-h-[90vh] overflow-y-auto">
             <ImportMap onImport={importMap} onPreview={previewImport} onClose={() => setImportOpen(false)} />
           </div>
         </div>

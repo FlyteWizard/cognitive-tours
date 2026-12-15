@@ -5,8 +5,11 @@ import type { MapData } from '../app/lib/import-map';
 const original = resolve(__dirname, 'fixtures/import-original.json');
 const expanded = resolve(__dirname, 'fixtures/import-expanded.json');
 
-test('imports, merges and skips duplicates through the real application', async ({ page, request }) => {
+test('imports, reviews and replaces tours through the real application', async ({ page, request }) => {
   test.setTimeout(60_000);
+  for (const path of ['/api/data', '/api/import', '/api/import/preview', '/api/waypoints/prewarm', '/api/tours/prewarm']) {
+    expect((await request.fetch(path, { method: 'OPTIONS' })).ok()).toBeTruthy();
+  }
   await page.addInitScript(() => localStorage.setItem('cognitive-tours:start-here-seen', '1'));
   await page.goto('/');
 
@@ -65,4 +68,37 @@ test('imports, merges and skips duplicates through the real application', async 
   await expect(dialog.getByText('Tours: 0 to add, 2 to skip')).toBeVisible();
   await expect(dialog.getByText('Nothing new to import.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Import map' })).toBeDisabled();
+
+  await dialog.getByText('Review tour: Import test tour').click();
+  await expect(dialog.getByText('Original narrative')).toBeVisible();
+  await expect(dialog.getByText('Changed source narrative')).toBeVisible();
+  const replace = dialog.getByLabel('Replace this tour with the backup');
+  await expect(replace).not.toBeChecked();
+  await replace.check();
+  await expect(dialog.getByText('Tours: 0 to add, 1 to skip, 1 to replace')).toBeVisible();
+  const concurrent = await request.put(`/api/tours/${data.tours.find(t => t.origin === 'test-origin-t1')?.id}`, {
+    data: { description: 'Concurrent tour edit' },
+  });
+  expect(concurrent.ok()).toBeTruthy();
+  await dialog.getByRole('button', { name: 'Import map' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Review the updated preview');
+  await expect(replace).not.toBeChecked();
+  await expect(dialog.getByText('Concurrent tour edit')).toBeVisible();
+  await replace.check();
+  await dialog.getByRole('button', { name: 'Import map' }).click();
+  await expect(dialog).toHaveCount(0);
+  const finalResponse = await request.get('/api/data');
+  expect(finalResponse.ok()).toBeTruthy();
+  const finalData = await finalResponse.json() as MapData;
+  expect(finalData.waypoints.find(w => w.origin === 'test-origin-w1')?.description).toBe('Edited locally');
+  expect(finalData.tours.find(t => t.origin === 'test-origin-t1')).toMatchObject({
+    id: data.tours.find(t => t.origin === 'test-origin-t1')?.id,
+    description: 'Changed source tour',
+    stops: [
+      { waypointId: feature?.id, narrative: 'Changed source narrative' },
+      { waypointId: addition?.id },
+    ],
+  });
+  await page.getByLabel('Tour:').selectOption({ label: 'Import test tour' });
+  await expect(page.getByText('Changed source narrative')).toBeVisible();
 });
