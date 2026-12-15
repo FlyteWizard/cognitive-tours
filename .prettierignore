@@ -1,0 +1,10 @@
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+app/generated/prisma/
+next-env.d.ts
+backups/
+resources/
