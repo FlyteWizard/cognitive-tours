@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Waypoint, WaypointEdge, Tour, TourStop, FilterState } from '@/app/lib/types';
 import { WAYPOINT_TYPES } from '@/app/lib/types';
 import WaypointGraph, { type TourBubble } from './WaypointGraph';
@@ -322,7 +322,9 @@ export default function CognitiveToursApp() {
   // way, or a waypoint is being dragged (it tries again on the next return).
   // Selection, the active tour, the camera and filters stay as they are.
   const busyRef = useRef(false);
-  busyRef.current = form.open || tourEditorOpen || loadState !== 'ready';
+  useLayoutEffect(() => {
+    busyRef.current = form.open || tourEditorOpen || loadState !== 'ready';
+  }, [form.open, tourEditorOpen, loadState]);
   useEffect(() => {
     let lastTry = 0;
     const blocked = () =>

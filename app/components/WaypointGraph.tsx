@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -491,7 +491,9 @@ function Graph({
   );
 
   const nodesRef = useRef(nodes);
-  nodesRef.current = nodes;
+  useLayoutEffect(() => {
+    nodesRef.current = nodes;
+  }, [nodes]);
 
   const tourKey = activeTourWaypointIds.join(",");
   // The stop to follow: only when a tour is active, not in overview, and the
