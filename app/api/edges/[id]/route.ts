@@ -1,6 +1,6 @@
-import { requireEditPasscode } from '@/app/lib/edit-passcode';
-import { prisma } from '@/app/lib/db';
-import { Prisma } from '@/app/generated/prisma/client';
+import { requireEditPasscode } from "@/app/lib/edit-passcode";
+import { prisma } from "@/app/lib/db";
+import { Prisma } from "@/app/generated/prisma/client";
 
 export async function DELETE(
   request: Request,
@@ -13,9 +13,12 @@ export async function DELETE(
     await prisma.edge.delete({ where: { id } });
     return Response.json({ id });
   } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
-      return Response.json({ error: 'Edge not found' }, { status: 404 });
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2025"
+    ) {
+      return Response.json({ error: "Edge not found" }, { status: 404 });
     }
-    return Response.json({ error: 'Failed to delete edge' }, { status: 500 });
+    return Response.json({ error: "Failed to delete edge" }, { status: 500 });
   }
 }

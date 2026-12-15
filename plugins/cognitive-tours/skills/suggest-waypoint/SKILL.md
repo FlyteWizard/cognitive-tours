@@ -39,13 +39,14 @@ Usage: `/suggest-waypoint`, optionally `since YYYY-MM-DD` and/or
    write the address anywhere else (a tracked file, a commit, an
    issue): a site has no login, so its address is the key to editing
    its map.
+
 2. **Read the map.** Fetch `<site>/api/data` with a plain GET
    (`curl -sS <site>/api/data`) into a scratch file and work from it
    with `jq`. It holds `waypoints` (`id`, `label`, `type`,
    `description`, `notes`, `filePath`), `edges` (`source`, `target`,
    `label`) and `tours`. Each waypoint also has `position` (`{x, y}`),
-used for placement in step 4. Nothing is written until step 4, and
-then only what the user approved.
+   used for placement in step 4. Nothing is written until step 4, and
+   then only what the user approved.
 3. **Since when.** Use the `since` argument if given. Otherwise use the
    date of the newest `backups/backup-*.json` if there is one, or else
    today. Say which date you chose and why.
@@ -111,10 +112,10 @@ For the batch picked, show exactly what will be added, as fact fields:
   User Need, Feature, ADR, Code Component, Test, Risk, AI Instruction,
   Open Question, Deprecated.
 - **Where it goes**, worked out as in **Placement** below, in words the
-  user can find on the map: "between *TourBar* and *Tour Controls*",
+  user can find on the map: "between _TourBar_ and _Tour Controls_",
   "below the map, on the left".
 - **What shifts to make room:** the existing waypoints the new ones push
-  aside, each with how far ("*Read the spec…* 91 px down; 4 others under
+  aside, each with how far ("_Read the spec…_ 91 px down; 4 others under
   60 px"), or "nothing moves".
 - **Description: left empty**, for the user to write in the app, unless
   the user has already said in this conversation what it is or why; then
@@ -158,10 +159,10 @@ waypoints, so this only makes it happen once, visibly, in the plan.
 - **Best spot:** the average position of the waypoints it links to.
   New waypoints linked to each other settle over a few rounds. One with
   no links goes in a **row below the whole map**: `y = (largest
-  existing y) + 300`, from the smallest existing `x`, 300 apart.
+existing y) + 300`, from the smallest existing `x`, 300 apart.
 - **Then make room,** with this script (Python 3, no packages). Put the
   batch in a scratch `batch.json` as `[{"id": "<new id>", "links":
-  ["<waypoint id>", …]}]`, with new ids made as in step 4, and run
+["<waypoint id>", …]}]`, with new ids made as in step 4, and run
   `python3 place.py map.json batch.json`. It prints each new waypoint's
   position and each existing waypoint that shifts:
 
@@ -289,7 +290,7 @@ reader to it: no "next we'll see…" in a waypoint.
   yourself (Claude or Codex) and the date:
   `Description drafted with Claude's help, Nov 3.` Ask the user to add
   their own line when they edit it (`Edited by <name>, <date>: <what
-  changed>`). Never replace existing notes lines; the list only grows.
+changed>`). Never replace existing notes lines; the list only grows.
   Text the user wrote needs no marker.
 
 Then wait. When the user is done with this batch, show what's left of

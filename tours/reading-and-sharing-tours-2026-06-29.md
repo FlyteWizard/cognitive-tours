@@ -2,7 +2,7 @@
 
 How a tour moves from a sequence of waypoints to a flowing document you can share. Three stops: tours as the foundation, docent mode as the narrative layer, and the markdown view as the reading and export surface.
 
-*5 stops*
+_5 stops_
 
 ---
 

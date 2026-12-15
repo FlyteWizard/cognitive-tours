@@ -27,10 +27,12 @@ npx prisma init --datasource-provider sqlite
 ```
 
 This creates:
+
 - `prisma/schema.prisma` — edit this with the schema from `data-model.md`
 - `.env` — contains `DATABASE_URL="file:./dev.db"` (change to `file:./prisma/dev.db`)
 
 Update `.env`:
+
 ```
 DATABASE_URL="file:./prisma/dev.db"
 ```

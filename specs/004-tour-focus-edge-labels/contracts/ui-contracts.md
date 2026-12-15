@@ -13,16 +13,20 @@ interface WaypointGraphProps {
   waypoints: Waypoint[];
   edges: WaypointEdge[];
   selectedWaypointId: string | null;
-  activeTourWaypointIds: string[];                              // ← new
+  activeTourWaypointIds: string[]; // ← new
   onSelectWaypoint: (id: string | null) => void;
-  onConnect: (connection: {                                      // ← label added
+  onConnect: (connection: {
+    // ← label added
     source: string;
     target: string;
     label?: string;
   }) => void;
   onDeleteEdge: (id: string) => void;
   onDeleteWaypoint: (id: string) => void;
-  onNodePositionChange: (id: string, position: { x: number; y: number }) => void;
+  onNodePositionChange: (
+    id: string,
+    position: { x: number; y: number },
+  ) => void;
   onAddWaypointClick: () => void;
 }
 ```

@@ -11,6 +11,7 @@ This feature introduces one new type alias and one new exported constant. No dat
 **Location**: `app/lib/types.ts`
 
 **Definition**:
+
 ```
 FilterState = Record<WaypointType, boolean>
 ```
@@ -18,6 +19,7 @@ FilterState = Record<WaypointType, boolean>
 A flat map from each waypoint type to its current visibility. `true` means the type is visible; `false` means all nodes of that type and their connected edges are hidden from the graph.
 
 **Fields**: one boolean per member of the `WaypointType` union (currently 9 entries):
+
 - `'Goal'` → boolean
 - `'User Need'` → boolean
 - `'Feature'` → boolean
@@ -29,15 +31,18 @@ A flat map from each waypoint type to its current visibility. `true` means the t
 - `'Open Question'` → boolean
 
 **Default value**: all `true` (all types visible). Computed once on app load:
+
 ```
 Object.fromEntries(WAYPOINT_TYPES.map(t => [t, true])) as FilterState
 ```
 
 **Validation rules**:
+
 - Every key in `WaypointType` MUST be present — no partial records.
 - Values are boolean only.
 
 **State transitions**:
+
 - Initialised to all-true at app startup.
 - Updated by a single toggle action: `(type: WaypointType, visible: boolean) → new FilterState`.
 - Reset to all-true on page refresh (not persisted).
@@ -61,6 +66,7 @@ Object.fromEntries(WAYPOINT_TYPES.map(t => [t, true])) as FilterState
 These are computed inline from `filterState` each render — they are not stored anywhere.
 
 **`hiddenNodeIds`**: `Set<string>` — IDs of waypoints whose type is currently hidden.
+
 ```
 new Set(waypoints.filter(w => !filterState[w.type]).map(w => w.id))
 ```

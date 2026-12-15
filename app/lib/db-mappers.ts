@@ -3,8 +3,14 @@ import type {
   Edge as DbEdge,
   Tour as DbTour,
   TourWaypoint as DbTourWaypoint,
-} from '../generated/prisma/client';
-import type { Waypoint, WaypointEdge, Tour, TourStop, WaypointType } from './types';
+} from "../generated/prisma/client";
+import type {
+  Waypoint,
+  WaypointEdge,
+  Tour,
+  TourStop,
+  WaypointType,
+} from "./types";
 
 export function toWaypoint(row: DbWaypoint): Waypoint {
   return {

@@ -8,7 +8,7 @@
 
 **Input**: User description: "Add an optional filePath field to Waypoint. Users can type a file path when creating or editing a waypoint. In the detail panel, if a filePath exists, show it as a clickable element that copies the path to the clipboard when clicked, with a visual confirmation (e.g. "Copied!"). The filePath should be persisted in the database. No file browser, no validation of the path — just a plain text field. Works for all waypoint types — the field is always optional."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 — Record and Copy a File Path (Priority: P1)
 
@@ -48,7 +48,7 @@ panel. Verify the clipboard contains the path and a brief confirmation appears.
 - What if the path contains unusual characters (spaces, unicode, backslashes)? The path is stored
   and displayed as-is. No normalization or escaping is applied.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -73,7 +73,7 @@ panel. Verify the clipboard contains the path and a brief confirmation appears.
 - **Waypoint**: gains one new optional field — `filePath: string | undefined`. All other fields
   are unchanged.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

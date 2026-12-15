@@ -8,7 +8,7 @@
  * Set only on the owner's own site for now. A shared secret, not an account:
  * it protects edits, not reading.
  */
-export const EDIT_PASSCODE_HEADER = 'x-edit-passcode';
+export const EDIT_PASSCODE_HEADER = "x-edit-passcode";
 
 /** Compares without stopping at the first difference, so timing leaks nothing. */
 function sameText(a: string, b: string): boolean {
@@ -18,7 +18,10 @@ function sameText(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function editAllowed(expected: string | undefined, given: string | null): boolean {
+export function editAllowed(
+  expected: string | undefined,
+  given: string | null,
+): boolean {
   const want = expected?.trim();
   if (!want) return true;
   return given !== null && sameText(want, given.trim());
@@ -26,6 +29,15 @@ export function editAllowed(expected: string | undefined, given: string | null):
 
 /** null when the edit may go ahead; otherwise the 401 to return. */
 export function requireEditPasscode(request: Request): Response | null {
-  if (editAllowed(process.env.EDIT_PASSCODE, request.headers.get(EDIT_PASSCODE_HEADER))) return null;
-  return Response.json({ error: 'This map needs a passcode to edit' }, { status: 401 });
+  if (
+    editAllowed(
+      process.env.EDIT_PASSCODE,
+      request.headers.get(EDIT_PASSCODE_HEADER),
+    )
+  )
+    return null;
+  return Response.json(
+    { error: "This map needs a passcode to edit" },
+    { status: 401 },
+  );
 }

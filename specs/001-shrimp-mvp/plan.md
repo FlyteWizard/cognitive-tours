@@ -33,17 +33,17 @@ mock data representing Shrimp itself. No persistence, no auth, no external servi
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - [x] **I. Simplicity**: React Flow handles all graph rendering complexity. State is a single flat
-  object at the root. No abstraction layers, no repository pattern, no service layer.
+      object at the root. No abstraction layers, no repository pattern, no service layer.
 - [x] **II. Incremental Growth**: Five user stories are independently implementable in priority order
-  (P1 read-only → P2 tours → P3 create → P4 connect → P5 tour edit); each leaves the app runnable.
+      (P1 read-only → P2 tours → P3 create → P4 connect → P5 tour edit); each leaves the app runnable.
 - [x] **III. Intent Before Implementation**: Spec is complete with 5 user stories, acceptance
-  criteria, clarifications on deletion cascade, connection interaction, and sample data subject.
+      criteria, clarifications on deletion cascade, connection interaction, and sample data subject.
 - [x] **IV. Clean TypeScript**: `strict: true` already enabled; types.ts started; no `any` planned.
 - [x] **V. Minimal UI**: Three panels only (top bar, left graph, right detail). No decoration.
-  Every interactive element serves a named functional requirement.
+      Every interactive element serves a named functional requirement.
 
 All gates pass. ✅
 

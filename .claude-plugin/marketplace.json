@@ -15,8 +15,17 @@
       "source": "./plugins/cognitive-tours",
       "description": "Six skills for a Cognitive Tours map: first-tours drafts a starting map of an unfamiliar repo; suggest-waypoint and suggest-tour add your recent work to the map and leave the writing to you; audit-waypoints and audit-tours check the map against the code; audit-intent checks your goals, needs and decisions against what the code now does.",
       "version": "0.3.0",
-      "author": { "name": "Margaret-Anne Storey", "url": "https://margaretstorey.com" },
-      "keywords": ["comprehension", "cognitive-debt", "onboarding", "documentation", "education"],
+      "author": {
+        "name": "Margaret-Anne Storey",
+        "url": "https://margaretstorey.com"
+      },
+      "keywords": [
+        "comprehension",
+        "cognitive-debt",
+        "onboarding",
+        "documentation",
+        "education"
+      ],
       "category": "education"
     }
   ]

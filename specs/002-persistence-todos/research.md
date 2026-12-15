@@ -13,6 +13,7 @@ first-class TypeScript support. Together they are the minimal viable persistence
 local-first, single-user app.
 
 **Alternatives considered**:
+
 - PostgreSQL / MySQL: require a running server process; excessive for local single-user use.
 - Better-SQLite3 (raw): no ORM, manual SQL strings, no migration tooling — more work, less
   type safety.
@@ -33,6 +34,7 @@ making it straightforward to snapshot-and-revert on failure. Route Handlers also
 mental model of a REST API, which is easier to reason about and test independently.
 
 **Alternatives considered**:
+
 - Server Actions: would work for simple mutations but require `'use server'` directive in
   separate files and add indirection between the optimistic state update and the async call.
   The snapshot-revert pattern is harder to implement cleanly with `useTransition`/`useOptimistic`
@@ -53,6 +55,7 @@ renders). It also simplifies the loading state machine — there is one transiti
 to `ready`, not three.
 
 **Alternatives considered**:
+
 - Three separate fetches (GET /api/waypoints, GET /api/edges, GET /api/tours) in parallel: more
   network calls, more complex loading state, no benefit at this scale.
 - React Suspense with Server Components: would require lifting the data-fetch into a Server
@@ -71,6 +74,7 @@ require the optimistic update to use a temporary ID and then reconcile with the 
 response — adding complexity with no benefit at single-user scale.
 
 **Alternatives considered**:
+
 - Auto-increment integers: would require ID reconciliation on the client after every create.
 - Server-generated UUIDs: same problem. The spec does not require globally unique IDs.
 
@@ -87,6 +91,7 @@ Prisma client instances that each hold an open SQLite connection. The singleton 
 development. This is the pattern documented in the Prisma + Next.js integration guide.
 
 **Alternatives considered**:
+
 - New client per request: safe but wastes connection overhead and risks hitting SQLite's
   single-writer limit.
 - Connection pooling middleware (PgBouncer etc.): only relevant for PostgreSQL, not SQLite.
@@ -104,6 +109,7 @@ Storing a comma-separated string would be fragile and unqueryable. A join table 
 syntax.
 
 **Alternatives considered**:
+
 - JSON column: Prisma SQLite supports `Json` type but it is a blob and cannot be queried or
   indexed. Harder to maintain referential integrity.
 - CSV string: brittle, no referential integrity, requires custom parsing.

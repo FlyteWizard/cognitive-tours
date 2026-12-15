@@ -17,7 +17,7 @@ is that the value is now used by `WaypointGraph.tsx` when constructing the React
 ```ts
 interface WaypointGraphProps {
   // ...existing props unchanged...
-  activeTourWaypointIds: string[];   // ← new
+  activeTourWaypointIds: string[]; // ← new
 }
 ```
 
@@ -55,7 +55,7 @@ const [pendingConnection, setPendingConnection] = useState<{
   source: string;
   target: string;
 } | null>(null);
-const [pendingLabel, setPendingLabel] = useState('');
+const [pendingLabel, setPendingLabel] = useState("");
 ```
 
 These are purely ephemeral UI state — they exist only during the label prompt interaction and

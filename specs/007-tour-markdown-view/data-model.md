@@ -5,6 +5,7 @@ No schema changes. All data is read from existing in-memory state.
 ## Entities used (read-only)
 
 ### Tour
+
 ```
 id: string
 name: string           → H1 heading; slug for export filename
@@ -13,12 +14,14 @@ stops: TourStop[]      → ordered sequence of waypoint stops
 ```
 
 ### TourStop
+
 ```
 waypointId: string     → key to look up Waypoint
 narrative?: string     → docent transition text (rendered after waypoint body)
 ```
 
 ### Waypoint
+
 ```
 id: string
 label: string          → section heading per stop
@@ -30,11 +33,11 @@ filePath?: string      → code reference (rendered as monospace if present)
 
 ## Derived values
 
-| Value | Derivation |
-|-------|-----------|
-| Export filename | `tourSlug(tour.name) + '-' + YYYY-MM-DD + '.md'` |
-| YYYY-MM-DD | `new Date().toISOString().slice(0, 10)` at moment of export |
-| Tour slug | `tour.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')` |
+| Value           | Derivation                                                       |
+| --------------- | ---------------------------------------------------------------- |
+| Export filename | `tourSlug(tour.name) + '-' + YYYY-MM-DD + '.md'`                 |
+| YYYY-MM-DD      | `new Date().toISOString().slice(0, 10)` at moment of export      |
+| Tour slug       | `tour.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^- | -$/g, '')` |
 
 ## Invariants
 

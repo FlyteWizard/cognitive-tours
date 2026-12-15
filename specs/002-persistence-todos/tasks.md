@@ -139,6 +139,7 @@ Phase 3 — API routes (all parallel after Phase 2 completes):
 Because the optimistic handlers (T018–T025) each wrap an existing handler independently,
 they can be delivered one mutation type at a time while the app remains runnable. The
 recommended sequence:
+
 1. T014–T016 first (loading state + startup fetch) — validates `GET /api/data` and seeding
 2. T017 (error banner) — UI infrastructure for all subsequent mutations
 3. T018 (createWaypoint) — validates the `POST /api/waypoints` route
