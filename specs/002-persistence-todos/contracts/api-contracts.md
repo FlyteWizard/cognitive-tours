@@ -17,6 +17,7 @@ the database is empty (no waypoints exist).
 **Request**: No body.
 
 **Response** `200 OK`:
+
 ```json
 {
   "waypoints": [
@@ -29,9 +30,7 @@ the database is empty (no waypoints exist).
       "position": { "x": 100, "y": 200 }
     }
   ],
-  "edges": [
-    { "id": "e01", "source": "w01", "target": "w02", "label": null }
-  ],
+  "edges": [{ "id": "e01", "source": "w01", "target": "w02", "label": null }],
   "tours": [
     {
       "id": "t01",
@@ -44,6 +43,7 @@ the database is empty (no waypoints exist).
 ```
 
 **Error** `500`:
+
 ```json
 { "error": "Failed to load data" }
 ```
@@ -55,6 +55,7 @@ the database is empty (no waypoints exist).
 **Purpose**: Persist a newly created waypoint.
 
 **Request body**:
+
 ```json
 {
   "id": "w-1716000000000",
@@ -79,6 +80,7 @@ the database is empty (no waypoints exist).
 **Purpose**: Update an existing waypoint's fields (label, type, description, notes, position).
 
 **Request body** (all fields optional; only provided fields are updated):
+
 ```json
 {
   "label": "Updated label",
@@ -120,6 +122,7 @@ cleanup happens on the client side via separate DELETE/PUT calls).
 **Purpose**: Persist a newly created edge.
 
 **Request body**:
+
 ```json
 {
   "id": "e-1716000000000",
@@ -156,6 +159,7 @@ cleanup happens on the client side via separate DELETE/PUT calls).
 **Purpose**: Persist a newly created tour.
 
 **Request body**:
+
 ```json
 {
   "id": "t-1716000000000",
@@ -179,6 +183,7 @@ cleanup happens on the client side via separate DELETE/PUT calls).
 the existing `TourWaypoint` rows for this tour are replaced atomically.
 
 **Request body** (all fields optional):
+
 ```json
 {
   "name": "Updated name",

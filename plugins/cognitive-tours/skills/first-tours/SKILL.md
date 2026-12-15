@@ -39,7 +39,7 @@ looks for a saved address (Setup, step 2).
    `CLAUDE.md`; else ask for the address and wait. When it was asked
    for, offer to remember it by adding that line to `CLAUDE.local.md`,
    only if git ignores that file (`git check-ignore -q
-   CLAUDE.local.md`), or after adding it to `.gitignore` with the
+CLAUDE.local.md`), or after adding it to `.gitignore` with the
    user's yes. Fetch `<url>/api/data` with a plain GET
    (`curl -sS <url>/api/data`) into a scratch file and read it with
    `jq`. It holds `waypoints`, `edges` and `tours`.
@@ -58,14 +58,14 @@ Waypoint types: **Goal**, **User Need**, **Feature**, **ADR**
 
 Edge labels, used where they fit (source → target):
 
-- Goal → *motivates* → User Need
-- User Need → *supported by* → Feature
-- Feature → *contains* → Feature
-- Feature → *implemented by* → Code Component
-- Code Component → *decomposes into* → Code Component
-- ADR → *leads to* → Code Component or Feature
-- Test → *validates* → Feature
-- Risk → *threatens* → Feature or ADR
+- Goal → _motivates_ → User Need
+- User Need → _supported by_ → Feature
+- Feature → _contains_ → Feature
+- Feature → _implemented by_ → Code Component
+- Code Component → _decomposes into_ → Code Component
+- ADR → _leads to_ → Code Component or Feature
+- Test → _validates_ → Feature
+- Risk → _threatens_ → Feature or ADR
 
 Not every true relationship needs an edge; the tour order already says
 a lot. Aim for one edge per stop or fewer.
@@ -180,7 +180,7 @@ application/json' --data @<file> <url>/api/<route>`.
   their waypoints exist.
 - **Tours** → `POST /api/tours`:
   `{id, name, description, author: "Claude (first-tours)", stops:
-  [{waypointId, narrative}]}`, last.
+[{waypointId, narrative}]}`, last.
 
 **If a request returns 401**, the site has an edit passcode, sent in the
 `x-edit-passcode` header. Never print it, put it in a variable you echo,

@@ -1,26 +1,26 @@
 export type WaypointType =
-  | 'Goal'
-  | 'User Need'
-  | 'Feature'
-  | 'ADR'
-  | 'Code Component'
-  | 'Test'
-  | 'Risk'
-  | 'AI Instruction'
-  | 'Open Question'
-  | 'Deprecated';
+  | "Goal"
+  | "User Need"
+  | "Feature"
+  | "ADR"
+  | "Code Component"
+  | "Test"
+  | "Risk"
+  | "AI Instruction"
+  | "Open Question"
+  | "Deprecated";
 
 export const WAYPOINT_TYPES: WaypointType[] = [
-  'Goal',
-  'User Need',
-  'Feature',
-  'ADR',
-  'Code Component',
-  'Test',
-  'Risk',
-  'AI Instruction',
-  'Open Question',
-  'Deprecated',
+  "Goal",
+  "User Need",
+  "Feature",
+  "ADR",
+  "Code Component",
+  "Test",
+  "Risk",
+  "AI Instruction",
+  "Open Question",
+  "Deprecated",
 ];
 
 export type FilterState = Record<WaypointType, boolean>;

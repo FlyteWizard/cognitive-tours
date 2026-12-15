@@ -8,7 +8,7 @@
 
 **Input**: User description: "When a user opens a tour, they can toggle to a markdown view of that tour directly from the tour bar. The markdown is generated live from the database (not stored) — it renders the tour title, description, and each waypoint stop in order (waypoint name as heading, description/notes as body, docent narrative as transition text if present). A separate Export action lets the user save a dated markdown snapshot to the tours/ folder in the project (e.g. tours/triple-debt-tour-2026-06-29.md). This frozen snapshot lives in the repo and is versioned with git. It is distinct from the live view."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Toggle Live Markdown View from Tour Bar (Priority: P1)
 
@@ -52,7 +52,7 @@ A developer wants to save a point-in-time record of the active tour as a markdow
 - What if the tour name contains characters that are invalid in a filename (e.g., `/`, `:`)?
 - What happens if the `tours/` folder is missing at export time?
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -73,7 +73,7 @@ A developer wants to save a point-in-time record of the active tour as a markdow
 - **TourWaypoint**: join record that includes the sequence position and the docent narrative field
 - **Markdown Snapshot**: a static file in `tours/`, named by tour slug and export date; stored in the repo, never in the database
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

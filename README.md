@@ -8,7 +8,7 @@
 
 ## Why
 
-- **Code outruns understanding.** With AI writing more of it, teams ship code nobody fully understands, and lose track of *why* it is the way it is (cognitive debt and intent debt).
+- **Code outruns understanding.** With AI writing more of it, teams ship code nobody fully understands, and lose track of _why_ it is the way it is (cognitive debt and intent debt).
 - **Writing the tour is how you get it back.** You place waypoints (goals, needs, decisions, code, tests, risks, open questions), connect them, and write guided tours that walk from why to how. Tours you write yourself rebuild your own understanding; tours you share pass some of it on.
 - **AI is a scaffold, not a substitute.** Claude Code skills can draft a starting map or ask you the right questions, but the understanding stays yours.
 
@@ -39,46 +39,46 @@ Then restart Claude Code. Details, other ways to install, and updating: [Skills 
 
 ## Things to try
 
-| Ask Claude Code | On the map |
-|---|---|
-| "Make a starting map of this repo" | Click **Intro** for the walkthrough |
-| "Help me record what I just did" | Pick a tour and step through it with **Next** |
-| "Add this to a tour" | Open a stop's file in VS Code or on GitHub |
-| "Is my map out of date with the code?" | Write the bridge from one stop to the next in **Edit tour** |
-| "Which of my tours are stale?" | Filter by layer (intent, technical) to see one view of the map |
+| Ask Claude Code                        | On the map                                                     |
+| -------------------------------------- | -------------------------------------------------------------- |
+| "Make a starting map of this repo"     | Click **Intro** for the walkthrough                            |
+| "Help me record what I just did"       | Pick a tour and step through it with **Next**                  |
+| "Add this to a tour"                   | Open a stop's file in VS Code or on GitHub                     |
+| "Is my map out of date with the code?" | Write the bridge from one stop to the next in **Edit tour**    |
+| "Which of my tours are stale?"         | Filter by layer (intent, technical) to see one view of the map |
 
 ## The research
 
 - [From Technical Debt to Cognitive and Intent Debt](https://queue.acm.org/doi/10.1145/3807966) (Storey, ACM Queue, 2026), the research foundation.
-- [*Cognitive Tours: Making Understanding a Deliverable in AI-Assisted Development*](https://arxiv.org/abs/2611.08456) (arXiv, 2026), a longer version of the ICSE 2027 demo paper, which is under review.
+- [_Cognitive Tours: Making Understanding a Deliverable in AI-Assisted Development_](https://arxiv.org/abs/2611.08456) (arXiv, 2026), a longer version of the ICSE 2027 demo paper, which is under review.
 - [An early demo video](https://www.youtube.com/watch?v=I2S5Ee3bzi8) (4 min, Oct 23, 2026); newer walkthroughs coming soon.
-- **Earlier work, 20 years ago:** [*Shared waypoints and social tagging to support collaboration in software development*](https://doi.org/10.1145/1180875.1180906) (Storey, Cheng, Bull and Rigby, CSCW 2006), which introduced waypoints in TagSEA, and [*Presentations by programmers for programmers*](https://doi.org/10.1109/ICSE.2007.67) (Cheng, Desmond and Storey, ICSE 2007), which introduced tours of code ([PDF](docs/papers/tours-2006.pdf)).
+- **Earlier work, 20 years ago:** [_Shared waypoints and social tagging to support collaboration in software development_](https://doi.org/10.1145/1180875.1180906) (Storey, Cheng, Bull and Rigby, CSCW 2006), which introduced waypoints in TagSEA, and [_Presentations by programmers for programmers_](https://doi.org/10.1109/ICSE.2007.67) (Cheng, Desmond and Storey, ICSE 2007), which introduced tours of code ([PDF](docs/papers/tours-2006.pdf)).
 
 ---
 
 ## What it does
 
-Cognitive Tours lets you place waypoints on an interactive graph — each 
-waypoint is a meaningful place in your project: a user need, a design 
-decision, a risk, a key component, a test, or an open question. You then 
+Cognitive Tours lets you place waypoints on an interactive graph — each
+waypoint is a meaningful place in your project: a user need, a design
+decision, a risk, a key component, a test, or an open question. You then
 connect waypoints into guided tours that tell the story of your codebase.
 
-The app is self-documenting: the waypoints and tours in the live app 
+The app is self-documenting: the waypoints and tours in the live app
 describe Cognitive Tours itself.
 
-Tours support **docent mode** — per-step narrative written by the tour author 
-that guides the reader between waypoints, like a museum audio guide. Tours can 
-also be toggled to a **markdown view** and exported as dated snapshots to the 
-`tours/` folder. The graph panel has a **search/filter bar** to find nodes 
+Tours support **docent mode** — per-step narrative written by the tour author
+that guides the reader between waypoints, like a museum audio guide. Tours can
+also be toggled to a **markdown view** and exported as dated snapshots to the
+`tours/` folder. The graph panel has a **search/filter bar** to find nodes
 quickly as the map grows.
 
-New waypoints, whether a skill added them, a teammate did, or you just made 
-one, wear a **red halo** until you click into their description, so nothing 
-slips in unnoticed; the filter panel's **New to you only** shows just those. 
-Come back to the tab after running a skill and the map **reloads by itself**, 
-so what it added appears, with its halo. 
-When something new lands on top of others, the map **makes room** by nudging 
-only the waypoints in the way, so the layout you know stays put. Deleting a 
+New waypoints, whether a skill added them, a teammate did, or you just made
+one, wear a **red halo** until you click into their description, so nothing
+slips in unnoticed; the filter panel's **New to you only** shows just those.
+Come back to the tab after running a skill and the map **reloads by itself**,
+so what it added appears, with its halo.
+When something new lands on top of others, the map **makes room** by nudging
+only the waypoints in the way, so the layout you know stays put. Deleting a
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
 **Import JSON** accepts the `{ waypoints, edges, tours }` backup format
@@ -112,7 +112,7 @@ For an isolated automated test and a manual import checklist, see
 
 ## Ontology (in progress!)
 
-Waypoints are typed - and for now hardcoded.  Edges are not typed.
+Waypoints are typed - and for now hardcoded. Edges are not typed.
 Waypoints can be of type: Goal, User need, feature, ADR, risk, open question, code components
 Tours link waypoints according to a goal (name of the tour)
 
@@ -181,6 +181,7 @@ The plugin's files are in [`plugins/cognitive-tours/`](plugins/cognitive-tours/)
 ---
 
 ## Running your own instance
+
 See [SETUP.md](./SETUP.md) for instructions on cloning this to run against your own database and project.
 
 ## Running locally
@@ -199,13 +200,12 @@ Open http://localhost:3000.
 ### Formatting
 
 Prettier uses its default settings. Run `npm run format` to format the
-repository or `npm run format:check` to check it. Existing files have not
-been reformatted, so the check can report pre-existing formatting differences.
-To format a single file, run `npx prettier --write path/to/file`.
+repository or `npm run format:check` to check it. To format a single file,
+run `npx prettier --write path/to/file`.
 
 ### Environment variables
 
-To connect to the shared Turso database, 
+To connect to the shared Turso database,
 create a `.env.local` file:
 
 TURSO_DATABASE_URL=your-turso-url
@@ -214,13 +214,13 @@ TURSO_AUTH_TOKEN=your-turso-token
 
 Contact Margaret-Anne for the credentials.
 
-**Note:** The shared database has no conflict protection. If two people 
-edit simultaneously, changes can overwrite each other silently. Coordinate 
-with Margaret-Anne before making significant changes, and back up `/api/data` 
-first. Alternatively, create your own Turso database at turso.tech for 
+**Note:** The shared database has no conflict protection. If two people
+edit simultaneously, changes can overwrite each other silently. Coordinate
+with Margaret-Anne before making significant changes, and back up `/api/data`
+first. Alternatively, create your own Turso database at turso.tech for
 isolated local development.
 
-The app uses SQLite locally via Prisma. The production deployment uses 
+The app uses SQLite locally via Prisma. The production deployment uses
 Turso (hosted SQLite) on Vercel.
 
 ---
@@ -238,26 +238,26 @@ See `CLAUDE.md` for the full project state, key decisions, and backlog.
 
 ## Contributing
 
-**If you are a new collaborator, start here:** open the demo and follow 
-the tours before reading any code. "A Research Story Behind Cognitive Tours" 
-explains the research motivation, and "Architecture of the Cognitive Tours 
-App Code" walks through the code. The app is self-documenting: the tours are 
+**If you are a new collaborator, start here:** open the demo and follow
+the tours before reading any code. "A Research Story Behind Cognitive Tours"
+explains the research motivation, and "Architecture of the Cognitive Tours
+App Code" walks through the code. The app is self-documenting: the tours are
 the onboarding.
 
-Read `CLAUDE.md` before touching any code. It is the cognitive layer — the 
+Read `CLAUDE.md` before touching any code. It is the cognitive layer — the
 bridge between intent, understanding, and code.
 
-This project uses a two-Claude workflow: one Claude instance handles 
-planning and architecture (working from CLAUDE.md), another handles 
-implementation via Claude Code. If you are contributing as a developer, 
-start Claude Code from the repo root and it will read CLAUDE.md 
+This project uses a two-Claude workflow: one Claude instance handles
+planning and architecture (working from CLAUDE.md), another handles
+implementation via Claude Code. If you are contributing as a developer,
+start Claude Code from the repo root and it will read CLAUDE.md
 automatically.
 
-**Note for collaborators:** Before making significant changes, visit 
-/api/data and save the JSON as a backup. Deleting a waypoint or a link can 
+**Note for collaborators:** Before making significant changes, visit
+/api/data and save the JSON as a backup. Deleting a waypoint or a link can
 be undone; nothing else can.
 
-The constitution (8 principles) lives at `.specify/memory/constitution.md`. 
+The constitution (8 principles) lives at `.specify/memory/constitution.md`.
 Read it before adding any feature.
 
 ## License

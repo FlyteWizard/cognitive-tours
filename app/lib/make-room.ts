@@ -21,7 +21,12 @@ export const MAKE_ROOM_GAP = 40;
 const MAX_PASSES = 50;
 
 function overlaps(a: Box, b: Box, gap: number): boolean {
-  return a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+  return (
+    a.x < b.x + b.w + gap &&
+    b.x < a.x + a.w + gap &&
+    a.y < b.y + b.h + gap &&
+    b.y < a.y + a.h + gap
+  );
 }
 
 export function makeRoom(
@@ -31,9 +36,11 @@ export function makeRoom(
 ): Map<string, { x: number; y: number }> {
   const fixed = new Set(fixedIds);
   // Sorted so the result doesn't depend on the order waypoints arrive in.
-  const all = boxes.map(b => ({ ...b })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const active = all.filter(b => fixed.has(b.id)).map(b => b.id);
-  const byId = new Map(all.map(b => [b.id, b]));
+  const all = boxes
+    .map((b) => ({ ...b }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const active = all.filter((b) => fixed.has(b.id)).map((b) => b.id);
+  const byId = new Map(all.map((b) => [b.id, b]));
 
   for (let pass = 0; pass < MAX_PASSES; pass++) {
     let changed = false;
@@ -41,8 +48,10 @@ export function makeRoom(
       const p = byId.get(pusherId)!;
       for (const q of all) {
         if (q.id === p.id || fixed.has(q.id) || !overlaps(p, q, gap)) continue;
-        const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
-        const qcx = q.x + q.w / 2, qcy = q.y + q.h / 2;
+        const pcx = p.x + p.w / 2,
+          pcy = p.y + p.h / 2;
+        const qcx = q.x + q.w / 2,
+          qcy = q.y + q.h / 2;
         // Away from the pusher, on the side q is already on (ties: right, down).
         const dx = qcx >= pcx ? p.x + p.w + gap - q.x : p.x - gap - (q.x + q.w);
         const dy = qcy >= pcy ? p.y + p.h + gap - q.y : p.y - gap - (q.y + q.h);

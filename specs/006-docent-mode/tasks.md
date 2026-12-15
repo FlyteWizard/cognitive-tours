@@ -152,6 +152,7 @@ Run simultaneously (different files, no shared state):
 ### Incremental Delivery
 
 Phases 2 → 3 → 4 each leave the app in a better, fully runnable state:
+
 - After Phase 2: existing functionality unchanged, types clean
 - After Phase 3: authors can create and save narrative
 - After Phase 4: readers see narrative — full feature visible end-to-end

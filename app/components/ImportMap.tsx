@@ -1,23 +1,48 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { ImportPreviewChanged, parseMapData, type ImportPreview, type ImportTourVersion, type MapData } from '@/app/lib/import-map';
+import { useEffect, useRef, useState } from "react";
+import {
+  ImportPreviewChanged,
+  parseMapData,
+  type ImportPreview,
+  type ImportTourVersion,
+  type MapData,
+} from "@/app/lib/import-map";
 
-function TourVersion({ heading, tour }: { heading: string; tour: ImportTourVersion }) {
+function TourVersion({
+  heading,
+  tour,
+}: {
+  heading: string;
+  tour: ImportTourVersion;
+}) {
   return (
     <div className="min-w-0 rounded border border-gray-200 p-3">
       <h4 className="font-semibold">{heading}</h4>
-      <p className="whitespace-pre-wrap break-words"><strong>Name:</strong> {tour.name}</p>
-      <p className="whitespace-pre-wrap break-words"><strong>Description:</strong> {tour.description || '(none)'}</p>
-      <p className="whitespace-pre-wrap break-words"><strong>Author:</strong> {tour.author || '(none)'}</p>
+      <p className="whitespace-pre-wrap break-words">
+        <strong>Name:</strong> {tour.name}
+      </p>
+      <p className="whitespace-pre-wrap break-words">
+        <strong>Description:</strong> {tour.description || "(none)"}
+      </p>
+      <p className="whitespace-pre-wrap break-words">
+        <strong>Author:</strong> {tour.author || "(none)"}
+      </p>
       <p className="mt-2 font-semibold">Stops and narratives:</p>
-      {tour.stops.length === 0 ? <p>(none)</p> : (
+      {tour.stops.length === 0 ? (
+        <p>(none)</p>
+      ) : (
         <ol className="list-decimal space-y-2 pl-5">
           {tour.stops.map((stop, index) => (
             <li key={index} className="break-words">
               <span className="font-medium">{stop.label}</span>
-              <span className="text-gray-500"> ({stop.isNew ? 'new; source ID' : 'ID'}: {stop.waypointId})</span>
-              <p className="whitespace-pre-wrap">{stop.narrative || '(no narrative)'}</p>
+              <span className="text-gray-500">
+                {" "}
+                ({stop.isNew ? "new; source ID" : "ID"}: {stop.waypointId})
+              </span>
+              <p className="whitespace-pre-wrap">
+                {stop.narrative || "(no narrative)"}
+              </p>
             </li>
           ))}
         </ol>
@@ -26,8 +51,16 @@ function TourVersion({ heading, tour }: { heading: string; tour: ImportTourVersi
   );
 }
 
-export default function ImportMap({ onImport, onPreview, onClose }: {
-  onImport: (data: MapData, token: string, replaceTourIds: string[]) => Promise<void>;
+export default function ImportMap({
+  onImport,
+  onPreview,
+  onClose,
+}: {
+  onImport: (
+    data: MapData,
+    token: string,
+    replaceTourIds: string[],
+  ) => Promise<void>;
   onPreview: (data: MapData) => Promise<ImportPreview>;
   onClose?: () => void;
 }) {
@@ -42,13 +75,13 @@ export default function ImportMap({ onImport, onPreview, onClose }: {
   useEffect(() => {
     if (!onClose) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === "Escape" && !busy) {
         event.stopPropagation();
         onClose();
       }
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose, busy]);
 
   async function selectFile(file: File | undefined) {
@@ -70,8 +103,13 @@ export default function ImportMap({ onImport, onPreview, onClose }: {
       }
     } catch (err) {
       if (current === selection.current) {
-        setError(err instanceof SyntaxError ? 'The file is not valid JSON.' :
-          err instanceof Error ? err.message : 'Could not read the file.');
+        setError(
+          err instanceof SyntaxError
+            ? "The file is not valid JSON."
+            : err instanceof Error
+              ? err.message
+              : "Could not read the file.",
+        );
       }
     } finally {
       if (current === selection.current) setChecking(false);
@@ -92,10 +130,14 @@ export default function ImportMap({ onImport, onPreview, onClose }: {
           setError(err.message);
         } catch (previewError) {
           setPreview(null);
-          setError(previewError instanceof Error ? previewError.message : 'Could not refresh the preview.');
+          setError(
+            previewError instanceof Error
+              ? previewError.message
+              : "Could not refresh the preview.",
+          );
         }
       } else {
-        setError(err instanceof Error ? err.message : 'Import failed.');
+        setError(err instanceof Error ? err.message : "Import failed.");
       }
       setBusy(false);
     }
@@ -103,36 +145,68 @@ export default function ImportMap({ onImport, onPreview, onClose }: {
 
   return (
     <div className="mt-4 flex flex-col items-center gap-2 text-sm text-gray-700">
-      <label htmlFor="import-map-file" className="font-semibold">Import a Cognitive Tours JSON backup</label>
-      <p className="text-center">Previously imported records are skipped unless you choose to replace a tour;
-        other existing edits are kept.</p>
-      <input id="import-map-file" type="file" accept=".json,application/json" disabled={busy}
-        onChange={event => void selectFile(event.target.files?.[0])} />
+      <label htmlFor="import-map-file" className="font-semibold">
+        Import a Cognitive Tours JSON backup
+      </label>
+      <p className="text-center">
+        Previously imported records are skipped unless you choose to replace a
+        tour; other existing edits are kept.
+      </p>
+      <input
+        id="import-map-file"
+        type="file"
+        accept=".json,application/json"
+        disabled={busy}
+        onChange={(event) => void selectFile(event.target.files?.[0])}
+      />
       {checking && <p role="status">Checking backup…</p>}
       {data && preview && (
         <>
-          <p>Waypoints: {preview.waypoints.add} to add, {preview.waypoints.skip} to skip</p>
-          <p>Links: {preview.edges.add} to add, {preview.edges.skip} to skip</p>
-          <p>Tours: {preview.tours.add} to add, {preview.tours.skip - selectedTours.length} to skip
-            {selectedTours.length > 0 && `, ${selectedTours.length} to replace`}</p>
+          <p>
+            Waypoints: {preview.waypoints.add} to add, {preview.waypoints.skip}{" "}
+            to skip
+          </p>
+          <p>
+            Links: {preview.edges.add} to add, {preview.edges.skip} to skip
+          </p>
+          <p>
+            Tours: {preview.tours.add} to add,{" "}
+            {preview.tours.skip - selectedTours.length} to skip
+            {selectedTours.length > 0 && `, ${selectedTours.length} to replace`}
+          </p>
           {preview.tourChanges.length > 0 && (
             <div className="w-full space-y-2">
-              <p>Review changed tours below. Replacing a tour discards its local details, stop order and narratives.
-                Existing waypoint content is not changed, even when backup labels differ.</p>
-              {preview.tourChanges.map(change => (
-                <details key={change.sourceId} className="rounded border border-gray-300 p-3">
-                  <summary className="cursor-pointer font-semibold">Review tour: {change.current.name}</summary>
+              <p>
+                Review changed tours below. Replacing a tour discards its local
+                details, stop order and narratives. Existing waypoint content is
+                not changed, even when backup labels differ.
+              </p>
+              {preview.tourChanges.map((change) => (
+                <details
+                  key={change.sourceId}
+                  className="rounded border border-gray-300 p-3"
+                >
+                  <summary className="cursor-pointer font-semibold">
+                    Review tour: {change.current.name}
+                  </summary>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <TourVersion heading="Current tour" tour={change.current} />
                     <TourVersion heading="Backup tour" tour={change.backup} />
                   </div>
                   <label className="mt-3 flex items-center gap-2 font-medium">
-                    <input type="checkbox" disabled={busy} checked={selectedTours.includes(change.sourceId)}
-                      onChange={event => {
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={selectedTours.includes(change.sourceId)}
+                      onChange={(event) => {
                         const checked = event.target.checked;
-                        setSelectedTours(previous => checked
-                          ? [...previous, change.sourceId] : previous.filter(id => id !== change.sourceId));
-                      }} />
+                        setSelectedTours((previous) =>
+                          checked
+                            ? [...previous, change.sourceId]
+                            : previous.filter((id) => id !== change.sourceId),
+                        );
+                      }}
+                    />
                     Replace this tour with the backup
                   </label>
                 </details>
@@ -140,21 +214,45 @@ export default function ImportMap({ onImport, onPreview, onClose }: {
             </div>
           )}
           {preview.legacy && (
-            <p className="text-center">Older backups are recognized only if the same backup is imported again.
-              Copies made before source tracking cannot be recognized.</p>
+            <p className="text-center">
+              Older backups are recognized only if the same backup is imported
+              again. Copies made before source tracking cannot be recognized.
+            </p>
           )}
-          {preview.waypoints.add + preview.edges.add + preview.tours.add + selectedTours.length === 0 && <p>Nothing new to import.</p>}
-          <button type="button" disabled={busy || preview.waypoints.add + preview.edges.add + preview.tours.add + selectedTours.length === 0}
+          {preview.waypoints.add +
+            preview.edges.add +
+            preview.tours.add +
+            selectedTours.length ===
+            0 && <p>Nothing new to import.</p>}
+          <button
+            type="button"
+            disabled={
+              busy ||
+              preview.waypoints.add +
+                preview.edges.add +
+                preview.tours.add +
+                selectedTours.length ===
+                0
+            }
             onClick={() => void submit()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
-            {busy ? 'Importing…' : 'Import map'}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          >
+            {busy ? "Importing…" : "Import map"}
           </button>
         </>
       )}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
       {onClose && (
-        <button type="button" disabled={busy} onClick={onClose}
-          className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onClose}
+          className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+        >
           Cancel
         </button>
       )}

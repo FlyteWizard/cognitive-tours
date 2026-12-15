@@ -34,24 +34,24 @@ through. No new routes are introduced.
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - [x] **I. Simplicity**: One nullable column, one optional TypeScript field, one form input, one
-  display element with built-in browser Clipboard API. No new abstraction layers.
+      display element with built-in browser Clipboard API. No new abstraction layers.
 - [x] **II. Incremental Growth**: Each file change leaves the app runnable (schema → type →
-  mapper → form → detail → API). Changes are independently verifiable at each step.
+      mapper → form → detail → API). Changes are independently verifiable at each step.
 - [x] **III. Intent Before Implementation**: Spec is complete with acceptance scenarios,
-  edge cases, and clipboard fallback behaviour.
+      edge cases, and clipboard fallback behaviour.
 - [x] **IV. Clean TypeScript**: `filePath?: string` is a clean optional; the Clipboard API
-  returns a `Promise<void>`; no `any` needed.
+      returns a `Promise<void>`; no `any` needed.
 - [x] **V. Minimal UI**: Adds exactly one text input in the form and one conditionally rendered
-  clickable element in the detail panel. Both serve a named functional requirement.
+      clickable element in the detail panel. Both serve a named functional requirement.
 - [x] **VI. Universal Waypoints & Tours**: `filePath` is available on all waypoint types;
-  no type-specific behaviour.
+      no type-specific behaviour.
 - [x] **VII. Flexible Navigation**: The field is optional and works equally for code-linked and
-  intent-only waypoints; no mode is privileged.
+      intent-only waypoints; no mode is privileged.
 - [x] **VIII. Human and Agent Readable**: The field stores a plain path string; no opaque
-  identifiers; the label "File Path" is self-describing.
+      identifiers; the label "File Path" is self-describing.
 
 All gates pass. ✅
 

@@ -21,10 +21,17 @@ export function getSites(): (string | null)[] {
   const raw = process.env.SITE_NAMES?.trim();
   // No fallback: a missing setting should fail loudly rather than quietly
   // back up fewer sites than there are.
-  if (!raw) throw new Error('SITE_NAMES is not set; add the comma-separated site names to .env');
-  const names = raw.split(',').map(s => s.trim()).filter(Boolean);
-  const bad = names.filter(n => !SITE_NAME.test(n));
-  if (bad.length > 0) throw new Error(`SITE_NAMES has invalid names: ${bad.join(', ')}`);
+  if (!raw)
+    throw new Error(
+      "SITE_NAMES is not set; add the comma-separated site names to .env",
+    );
+  const names = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const bad = names.filter((n) => !SITE_NAME.test(n));
+  if (bad.length > 0)
+    throw new Error(`SITE_NAMES has invalid names: ${bad.join(", ")}`);
   return [null, ...new Set(names)];
 }
 
@@ -32,8 +39,9 @@ export function siteUrl(name: string | null): string {
   if (name) return `https://cognitive-tours-${name}.vercel.app`;
   // No fallback to an old address: a missing setting should fail loudly
   // rather than quietly back up the wrong site, or none.
-  const mine = process.env.MY_SITE_URL?.trim().replace(/\/+$/, '');
-  if (!mine) throw new Error("MY_SITE_URL is not set; add your site's address to .env");
+  const mine = process.env.MY_SITE_URL?.trim().replace(/\/+$/, "");
+  if (!mine)
+    throw new Error("MY_SITE_URL is not set; add your site's address to .env");
   return mine;
 }
 
@@ -44,7 +52,11 @@ export interface SiteBackup {
 }
 
 export function isSiteBackup(data: unknown): data is SiteBackup {
-  if (typeof data !== 'object' || data === null) return false;
+  if (typeof data !== "object" || data === null) return false;
   const d = data as Record<string, unknown>;
-  return Array.isArray(d.waypoints) && Array.isArray(d.edges) && Array.isArray(d.tours);
+  return (
+    Array.isArray(d.waypoints) &&
+    Array.isArray(d.edges) &&
+    Array.isArray(d.tours)
+  );
 }

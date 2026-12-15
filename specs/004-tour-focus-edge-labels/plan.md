@@ -35,26 +35,26 @@ committed.
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - [x] **I. Simplicity**: React Flow's built-in `style` prop handles opacity — no custom CSS,
-  no animation library. The label prompt is a local `useState` inside the Graph component —
-  no new context, no shared state. Both features use the minimum viable mechanism.
+      no animation library. The label prompt is a local `useState` inside the Graph component —
+      no new context, no shared state. Both features use the minimum viable mechanism.
 - [x] **II. Incremental Growth**: Tour focus and edge labels are independent; either can be
-  implemented and verified alone. Each leaves the app runnable.
+      implemented and verified alone. Each leaves the app runnable.
 - [x] **III. Intent Before Implementation**: Spec defines both features with acceptance scenarios
-  and edge cases (mixed-edge behaviour, cancel behaviour, empty-label behaviour).
+      and edge cases (mixed-edge behaviour, cancel behaviour, empty-label behaviour).
 - [x] **IV. Clean TypeScript**: `activeTourWaypointIds: string[]`, `pendingConnection:
-  { source: string; target: string } | null` — all clean typed state; no `any`.
+{ source: string; target: string } | null` — all clean typed state; no `any`.
 - [x] **V. Minimal UI**: The label prompt is a small inline overlay with two buttons and one
-  input. The opacity change is invisible until a tour is active. Both elements serve named
-  functional requirements.
+      input. The opacity change is invisible until a tour is active. Both elements serve named
+      functional requirements.
 - [x] **VI. Universal Waypoints & Tours**: Tour focus works for all waypoint types; edge labels
-  are domain-agnostic strings.
+      are domain-agnostic strings.
 - [x] **VII. Flexible Navigation**: Focus mode applies equally to code-linked and intent-only
-  waypoints — determined solely by tour membership, not waypoint type.
+      waypoints — determined solely by tour membership, not waypoint type.
 - [x] **VIII. Human and Agent Readable**: No waypoint content changes; edge labels are
-  plain user-typed strings.
+      plain user-typed strings.
 
 All gates pass. ✅
 
@@ -95,6 +95,7 @@ React Flow's `Node` and `Edge` types both accept a `style` prop. Passing `style=
 0.2 }}` makes a node or edge visually faint while leaving it interactive (clickable, hoverable).
 
 In `WaypointGraph.tsx`:
+
 - New prop: `activeTourWaypointIds: string[]` (empty array when no tour is active)
 - Derived boolean per node: `isInTour = activeTourWaypointIds.length === 0 || activeTourWaypointIds.includes(w.id)`
 - Node gets `style: isInTour ? undefined : { opacity: 0.2 }`
@@ -102,6 +103,7 @@ In `WaypointGraph.tsx`:
 - Edge gets `style: isDimmed ? { opacity: 0.2 } : undefined`
 
 In `ShrimpApp.tsx`:
+
 - Compute `activeTourWaypointIds = activeTour?.waypointIds ?? []`
 - Pass to `<WaypointGraph activeTourWaypointIds={activeTourWaypointIds} />`
 
@@ -116,8 +118,11 @@ e.label` to the `rfEdges` mapping. Undefined labels render nothing.
 The `Graph` component (inside `WaypointGraph.tsx`) gains two new state variables:
 
 ```ts
-const [pendingConnection, setPendingConnection] = useState<{ source: string; target: string } | null>(null);
-const [pendingLabel, setPendingLabel] = useState('');
+const [pendingConnection, setPendingConnection] = useState<{
+  source: string;
+  target: string;
+} | null>(null);
+const [pendingLabel, setPendingLabel] = useState("");
 ```
 
 The `handleConnect` callback no longer calls `onConnect` immediately. Instead it stores the

@@ -18,11 +18,13 @@ model TourWaypoint {
 ```
 
 **Migration command (local dev)**:
+
 ```
 npx prisma db push
 ```
 
 **Migration command (Turso/production)** — run with production env vars:
+
 ```
 TURSO_DATABASE_URL=<url> TURSO_AUTH_TOKEN=<token> npx prisma db push
 ```
@@ -78,7 +80,7 @@ export function toTour(row: DbTour & { waypoints: DbTourWaypoint[] }): Tour {
     id: row.id,
     name: row.name,
     description: row.description,
-    waypointIds: sorted.map(tw => tw.waypointId),
+    waypointIds: sorted.map((tw) => tw.waypointId),
   };
 }
 
@@ -89,7 +91,7 @@ export function toTour(row: DbTour & { waypoints: DbTourWaypoint[] }): Tour {
     id: row.id,
     name: row.name,
     description: row.description,
-    stops: sorted.map(tw => ({
+    stops: sorted.map((tw) => ({
       waypointId: tw.waypointId,
       ...(tw.narrative ? { narrative: tw.narrative } : {}),
     })),
@@ -101,12 +103,12 @@ export function toTour(row: DbTour & { waypoints: DbTourWaypoint[] }): Tour {
 
 ## Entity Summary
 
-| Entity | Field | Type | Nullable | Notes |
-|--------|-------|------|----------|-------|
-| TourWaypoint | narrative | String | Yes | New field. Null = no narrative for this stop |
-| Tour (TypeScript) | stops | TourStop[] | No | Replaces waypointIds |
-| TourStop (TypeScript) | waypointId | string | No | Was the element of waypointIds |
-| TourStop (TypeScript) | narrative | string | Yes | Optional; undefined = no narrative |
+| Entity                | Field      | Type       | Nullable | Notes                                        |
+| --------------------- | ---------- | ---------- | -------- | -------------------------------------------- |
+| TourWaypoint          | narrative  | String     | Yes      | New field. Null = no narrative for this stop |
+| Tour (TypeScript)     | stops      | TourStop[] | No       | Replaces waypointIds                         |
+| TourStop (TypeScript) | waypointId | string     | No       | Was the element of waypointIds               |
+| TourStop (TypeScript) | narrative  | string     | Yes      | Optional; undefined = no narrative           |
 
 ---
 

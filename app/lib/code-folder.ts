@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * Each person's local copy of the repo lives somewhere different, so the
  * folder used to build "Open in VS Code" links is a per-browser setting,
  * remembered in localStorage — never a per-site value.
  */
-const STORAGE_KEY = 'cognitiveTours.codeFolder';
+const STORAGE_KEY = "cognitiveTours.codeFolder";
 // The storage event only fires in *other* tabs; this one syncs views in this tab.
-const CHANGE_EVENT = 'cognitiveTours:codeFolder';
+const CHANGE_EVENT = "cognitiveTours:codeFolder";
 
 function readFolder(): string | null {
   try {
@@ -19,17 +19,20 @@ function readFolder(): string | null {
   }
 }
 
-export function useCodeFolder(): [string | null, (folder: string | null) => void] {
+export function useCodeFolder(): [
+  string | null,
+  (folder: string | null) => void,
+] {
   // Read after mount so the server render and first client render match.
   const [folder, setFolderState] = useState<string | null>(null);
 
   useEffect(() => {
     const sync = () => setFolderState(readFolder());
     sync();
-    window.addEventListener('storage', sync);
+    window.addEventListener("storage", sync);
     window.addEventListener(CHANGE_EVENT, sync);
     return () => {
-      window.removeEventListener('storage', sync);
+      window.removeEventListener("storage", sync);
       window.removeEventListener(CHANGE_EVENT, sync);
     };
   }, []);
@@ -50,10 +53,13 @@ export function useCodeFolder(): [string | null, (folder: string | null) => void
 }
 
 /** vscode://file link for a repo-relative path, or null when no folder is set. */
-export function vscodeLink(folder: string | null, filePath: string): string | null {
+export function vscodeLink(
+  folder: string | null,
+  filePath: string,
+): string | null {
   // A full http(s) link has no local copy to open.
   if (!folder || /^https?:\/\//i.test(filePath.trim())) return null;
-  const root = folder.replace(/\\/g, '/').replace(/\/+$/, '');
-  const rel = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
-  return `vscode://file/${root.replace(/^\/+/, '')}/${rel}`;
+  const root = folder.replace(/\\/g, "/").replace(/\/+$/, "");
+  const rel = filePath.replace(/\\/g, "/").replace(/^\/+/, "");
+  return `vscode://file/${root.replace(/^\/+/, "")}/${rel}`;
 }

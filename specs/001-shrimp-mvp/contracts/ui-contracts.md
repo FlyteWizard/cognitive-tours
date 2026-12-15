@@ -18,6 +18,7 @@ handlers and passes them down as props.
 **Props**: none (root component, rendered by `app/page.tsx`)
 
 **State owned**:
+
 ```ts
 waypoints: Waypoint[]
 edges: WaypointEdge[]
@@ -28,6 +29,7 @@ activeTourStep: number
 ```
 
 **Handlers defined here** (passed as props to children):
+
 - `selectWaypoint(id: string | null): void`
 - `createWaypoint(data: Omit<Waypoint, 'id' | 'position'>): void`
 - `updateWaypoint(id: string, data: Partial<Omit<Waypoint, 'id'>>): void`
@@ -48,19 +50,21 @@ activeTourStep: number
 **Role**: Top bar containing the tour selector and, when a tour is active, step navigation controls.
 
 **Props**:
+
 ```ts
 interface TourBarProps {
-  tours: Tour[]
-  activeTourId: string | null
-  activeTourStep: number
-  activeTourLength: number           // derived: activeTour?.waypointIds.length ?? 0
-  onSelectTour: (id: string | null) => void
-  onNext: () => void
-  onPrev: () => void
+  tours: Tour[];
+  activeTourId: string | null;
+  activeTourStep: number;
+  activeTourLength: number; // derived: activeTour?.waypointIds.length ?? 0
+  onSelectTour: (id: string | null) => void;
+  onNext: () => void;
+  onPrev: () => void;
 }
 ```
 
 **Behavior**:
+
 - Renders a `<select>` or styled dropdown listing all tours plus a "No tour" option
 - When `activeTourId` is non-null, shows: `← Prev | Step N of M | Next →`
 - Prev is disabled when `activeTourStep === 0`
@@ -77,21 +81,26 @@ interface TourBarProps {
 and node position updates. Does not own state — syncs from props.
 
 **Props**:
+
 ```ts
 interface WaypointGraphProps {
-  waypoints: Waypoint[]
-  edges: WaypointEdge[]
-  selectedWaypointId: string | null
-  onSelectWaypoint: (id: string | null) => void
-  onConnect: (connection: { source: string; target: string }) => void
-  onDeleteEdge: (id: string) => void
-  onDeleteWaypoint: (id: string) => void
-  onNodePositionChange: (id: string, position: { x: number; y: number }) => void
-  onAddWaypointClick: () => void  // triggers WaypointForm in create mode
+  waypoints: Waypoint[];
+  edges: WaypointEdge[];
+  selectedWaypointId: string | null;
+  onSelectWaypoint: (id: string | null) => void;
+  onConnect: (connection: { source: string; target: string }) => void;
+  onDeleteEdge: (id: string) => void;
+  onDeleteWaypoint: (id: string) => void;
+  onNodePositionChange: (
+    id: string,
+    position: { x: number; y: number },
+  ) => void;
+  onAddWaypointClick: () => void; // triggers WaypointForm in create mode
 }
 ```
 
 **React Flow mapping**:
+
 - Each `Waypoint` → `Node` with `id`, `position`, `data: { waypoint }`, `type: 'waypointNode'`
 - Selected waypoint → `selected: true` on the matching node
 - Each `WaypointEdge` → `Edge` with `id`, `source`, `target`
@@ -108,15 +117,17 @@ interface WaypointGraphProps {
 When no waypoint is selected, shows an empty/instruction state.
 
 **Props**:
+
 ```ts
 interface WaypointDetailProps {
-  waypoint: Waypoint | null          // null when nothing selected
-  onEdit: (waypoint: Waypoint) => void    // opens WaypointForm in edit mode
-  onDelete: (id: string) => void
+  waypoint: Waypoint | null; // null when nothing selected
+  onEdit: (waypoint: Waypoint) => void; // opens WaypointForm in edit mode
+  onDelete: (id: string) => void;
 }
 ```
 
 **Behavior**:
+
 - When `waypoint` is null: render a neutral placeholder ("Select a waypoint to see details")
 - When `waypoint` is set: render type badge, title, description, optional notes
 - Edit button calls `onEdit(waypoint)` — parent renders WaypointForm pre-populated
@@ -131,16 +142,18 @@ interface WaypointDetailProps {
 **Role**: Create or edit a waypoint. Rendered as a modal overlay or side panel when active.
 
 **Props**:
+
 ```ts
 interface WaypointFormProps {
-  mode: 'create' | 'edit'
-  initialValues?: Partial<Omit<Waypoint, 'id' | 'position'>>  // provided in edit mode
-  onSave: (data: Omit<Waypoint, 'id' | 'position'>) => void
-  onCancel: () => void
+  mode: "create" | "edit";
+  initialValues?: Partial<Omit<Waypoint, "id" | "position">>; // provided in edit mode
+  onSave: (data: Omit<Waypoint, "id" | "position">) => void;
+  onCancel: () => void;
 }
 ```
 
 **Behavior**:
+
 - Fields: `label` (text input, required), `type` (select, required), `description` (textarea),
   `notes` (textarea, optional)
 - Save is disabled until `label` is non-empty and `type` is selected

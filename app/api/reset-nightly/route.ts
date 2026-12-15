@@ -1,5 +1,5 @@
-import { prisma } from '@/app/lib/db';
-import { applyReset, resetPlan } from './reset';
+import { prisma } from "@/app/lib/db";
+import { applyReset, resetPlan } from "./reset";
 
 /**
  * Reset of a demo site, triggered by the cron in vercel.json every hour,
@@ -14,23 +14,31 @@ import { applyReset, resetPlan } from './reset';
  */
 export async function GET(request: Request) {
   const plan = resetPlan(process.env);
-  if ('skip' in plan) return new Response(null, { status: 204 });
+  if ("skip" in plan) return new Response(null, { status: 204 });
 
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const date = new Date().toISOString().slice(0, 10);
-  const counts = { waypoints: plan.data.waypoints.length, edges: plan.data.edges.length, tours: plan.data.tours.length };
+  const counts = {
+    waypoints: plan.data.waypoints.length,
+    edges: plan.data.edges.length,
+    tours: plan.data.tours.length,
+  };
   try {
     await applyReset(prisma, plan.data);
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    console.log(JSON.stringify({ nightlyReset: date, from: plan.source, error }));
+    console.log(
+      JSON.stringify({ nightlyReset: date, from: plan.source, error }),
+    );
     return Response.json({ date, from: plan.source, error }, { status: 500 });
   }
   // Shows in the Vercel logs for the cron run.
-  console.log(JSON.stringify({ nightlyReset: date, from: plan.source, ...counts }));
+  console.log(
+    JSON.stringify({ nightlyReset: date, from: plan.source, ...counts }),
+  );
   return Response.json({ date, from: plan.source, ...counts });
 }

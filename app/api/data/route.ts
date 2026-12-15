@@ -1,12 +1,16 @@
-import { prisma } from '@/app/lib/db';
-import { toWaypoint, toEdge, toTour } from '@/app/lib/db-mappers';
-import { INITIAL_WAYPOINTS, INITIAL_EDGES, INITIAL_TOURS } from '@/app/lib/mock-data';
+import { prisma } from "@/app/lib/db";
+import { toWaypoint, toEdge, toTour } from "@/app/lib/db-mappers";
+import {
+  INITIAL_WAYPOINTS,
+  INITIAL_EDGES,
+  INITIAL_TOURS,
+} from "@/app/lib/mock-data";
 
 export async function GET() {
   try {
     // Team sites set SEED_ON_EMPTY=false so a new team's database starts empty
     // instead of with the self-documentation map.
-    const seedOnEmpty = process.env.SEED_ON_EMPTY !== 'false';
+    const seedOnEmpty = process.env.SEED_ON_EMPTY !== "false";
     const count = await prisma.waypoint.count();
     if (seedOnEmpty && count === 0) {
       for (const w of INITIAL_WAYPOINTS) {
@@ -24,7 +28,12 @@ export async function GET() {
       }
       for (const e of INITIAL_EDGES) {
         await prisma.edge.create({
-          data: { id: e.id, source: e.source, target: e.target, label: e.label ?? null },
+          data: {
+            id: e.id,
+            source: e.source,
+            target: e.target,
+            label: e.label ?? null,
+          },
         });
       }
       for (const t of INITIAL_TOURS) {
@@ -57,7 +66,10 @@ export async function GET() {
       tours: tourRows.map(toTour),
     });
   } catch (err) {
-    console.error('Failed to load data:', err);
-    return Response.json({ error: 'Failed to load data', detail: String(err) }, { status: 500 });
+    console.error("Failed to load data:", err);
+    return Response.json(
+      { error: "Failed to load data", detail: String(err) },
+      { status: 500 },
+    );
   }
 }

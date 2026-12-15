@@ -23,11 +23,11 @@ Cognitive Tours is currently single-user: everyone who opens the app sees and ed
 
 The Startup Studio course (starting September 2026) will have several student teams building their own waypoints and tours at the same time. The tool's premise, that people build understanding by making tours themselves, depends on students trusting that their work stays theirs and stays put.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Teammates edit without losing each other's work (Priority: P1)
 
-Two members of the same team have the same tour open. One reorders the stops and adds a narrative; the other, a minute later, edits a different stop's narrative and saves. Neither person's change disappears. If both changed the *same* thing, the second person is told that someone else changed it first, sees what changed, and chooses what to keep. Nothing is lost silently.
+Two members of the same team have the same tour open. One reorders the stops and adds a narrative; the other, a minute later, edits a different stop's narrative and saves. Neither person's change disappears. If both changed the _same_ thing, the second person is told that someone else changed it first, sees what changed, and chooses what to keep. Nothing is lost silently.
 
 **Why this priority**: Silent data loss is the one current behaviour that actively harms users, and it gets worse with every extra person editing. It's also independent of every other decision in this spec: it's needed whether teams have separate spaces or not, and it already protects the live app today.
 
@@ -35,7 +35,7 @@ Two members of the same team have the same tour open. One reorders the stops and
 
 **Acceptance Scenarios**:
 
-1. **Given** two people have the same tour open, **When** they each edit a *different* stop and save, **Then** both edits are kept.
+1. **Given** two people have the same tour open, **When** they each edit a _different_ stop and save, **Then** both edits are kept.
 2. **Given** two people have the same waypoint open, **When** both edit its description and the second one saves, **Then** the second person is told that the waypoint was changed since they opened it (and by whom, if known), and their save doesn't replace the other change without their say-so.
 3. **Given** a person's save was stopped because of a conflict, **When** they choose to reload, **Then** they see the latest version, and their unsaved text is still available to copy back in.
 
@@ -120,7 +120,7 @@ The instructor opens an overview that lists every team space with basic activity
 - **The existing map**: the current Cognitive Tours self-documentation map must remain intact and reachable, unaffected by team spaces.
 - **Course end**: team spaces and their content must remain readable after the course (for grading and portfolios) until the instructor deletes them.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -179,7 +179,7 @@ The instructor opens an overview that lists every team space with basic activity
 - **Change record**: an earlier version of an item's text fields, with author and time. It supports restore, and research use only after ethics approval (FR-020, FR-026).
 - **Instructor**: the person who manages team spaces and can see all of them. There's one instructor role for this course.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 
