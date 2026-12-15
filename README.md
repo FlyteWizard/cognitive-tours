@@ -197,11 +197,14 @@ npm run dev
 
 Open http://localhost:3000.
 
-### Formatting
+### Development checks
 
 Prettier uses its default settings. Run `npm run format` to format the
 repository or `npm run format:check` to check it. To format a single file,
 run `npx prettier --write path/to/file`.
+
+Run `npm run lint` for ESLint and `npx tsc --noEmit` for the TypeScript
+check. GitHub Actions runs all three checks on pushes and pull requests.
 
 ### Environment variables
 
