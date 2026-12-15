@@ -2,14 +2,14 @@
 
 ## Prerequisites
 
-- Node.js (LTS) and npm
+- Node.js 24 and npm (`nvm use` reads the included `.nvmrc`)
 - A GitHub account (to fork or clone)
 - A Turso account, free tier is fine (only needed if you want a deployed/shared instance rather than local-only)
 - A Vercel account (only if deploying, not needed for local-only use)
 
 ## 1. Clone the repo
 
-git clone https://github.com/margaretstorey/cognitive-tours.git
+git clone <https://github.com/margaretstorey/cognitive-tours.git>
 cd cognitive-tours
 npm install
 
@@ -21,11 +21,17 @@ npm install
 
 - Use SQLite locally, no Turso account needed.
 - Copy `.env.example` to `.env` and point `DATABASE_URL` at a local SQLite file.
+- For browser tests, `npm run test:browser` creates a disposable database;
+  no test environment file is required. For a separate local test server,
+  copy `.env.test.example` to `.env.test`, then run
+  `npx dotenv -o -e .env.test -- npx prisma db push` and
+  `npx dotenv -o -e .env.test -- next dev`. This uses a separate, ignored
+  `prisma/test.local.db`, not the disposable browser-test database.
 
 **Deployed/persistent (like the production setup):**
 
 - Create a Turso database under your own account.
-- Copy the resulting `DATABASE_URL` and `AUTH_TOKEN` into `.env`.
+- Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in your production environment.
 - These are your own credentials, entirely separate from the original production database.
 
 ## 3. Run migrations
@@ -48,7 +54,7 @@ Visit `localhost:3000`, confirm the three-panel layout loads with your (empty or
 ## 6. (Optional) Deploy your own instance
 
 - Connect your fork to Vercel.
-- Add your Turso `DATABASE_URL`/`AUTH_TOKEN` as Vercel environment variables (never commit these).
+- Add your Turso `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as Vercel environment variables (never commit these).
 - Deploy. This gives you your own URL, fully independent of the original deployment.
 
 ## What you get for free

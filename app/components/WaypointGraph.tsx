@@ -1037,10 +1037,10 @@ function FirstToursCard() {
       </h2>
       <p className="mt-2">
         New to this repo? Open Claude Code inside it and run the{" "}
-        <code>first-tours</code> skill. It reads the code and docs, then adds a
-        starting map here: about a dozen waypoints and two short tours (one from
-        the user&apos;s side, one from the builder&apos;s; at most 8 stops
-        each).
+        <code>first-tours</code>
+        {" skill"}. It reads the code and docs, then adds a starting map here:
+        about a dozen waypoints and two short tours (one from the user&apos;s
+        side, one from the builder&apos;s; at most 8 stops each).
       </p>
       <p className="mt-2">
         It shows you the plan before adding anything, and marks everything it
