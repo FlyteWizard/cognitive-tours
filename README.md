@@ -222,6 +222,12 @@ Actions run's artifacts. It contains available screenshots and traces
 from both browser suites and expires after seven days. These artifacts can
 contain rendered test data; share them accordingly. Locally, failure output
 is in `playwright-results/` or `playwright-import-results/`.
+Each suite clears its own output directory when it next runs. To delete both
+directories manually from the repository root (macOS or Linux), run:
+
+```bash
+rm -rf -- playwright-results playwright-import-results
+```
 
 The `.nvmrc` selects Node 24, matching CI; run `nvm use` if you use nvm.
 VS Code recommends the Prettier extension and formats supported files on
