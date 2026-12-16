@@ -210,6 +210,9 @@ check. Install Chromium with `npx playwright install chromium`, then run
 group, use `npm run test:unit`, `npm run test:browser`, or
 `npm run test:import-e2e`. Pass Playwright options after `--`, for example
 `npm run test:browser -- tests/start-here.spec.ts`.
+The main browser suite can also be discovered and run with the Playwright
+VS Code extension or `npx playwright test`. Run the isolated import suite
+with its npm command rather than directly from the editor.
 
 The browser tests copy the checked-in test database to a temporary directory
 and never use your development or production database. They start a server
