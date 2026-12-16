@@ -15,6 +15,8 @@ export default defineConfig({
   globalSetup: "./tests/snapshot-positions.ts",
   use: {
     baseURL: "http://localhost:3000",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   webServer: {
     command: "next dev",

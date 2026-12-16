@@ -315,7 +315,8 @@ These checks use a disposable local database, not your map or a live site.
 The test runner starts a separate app on `127.0.0.1:3101`, so that port must
 be free. It copies the app to a temporary directory, applies its migrations,
 and removes the temporary project and database when it exits. It does not
-rehearse a Turso migration.
+rehearse a Turso migration. Failure screenshots and traces remain in
+`playwright-import-results/`.
 
 Run the automated browser-to-database test:
 

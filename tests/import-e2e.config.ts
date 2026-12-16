@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { resolve } from "node:path";
 
 const project = process.env.IMPORT_E2E_PROJECT;
 if (!project)
@@ -7,9 +8,13 @@ if (!project)
 export default defineConfig({
   testDir: ".",
   testMatch: ["import-real.e2e.ts", "import-map.spec.ts"],
-  outputDir: `${project}/test-results`,
+  outputDir: resolve(__dirname, "../playwright-import-results"),
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:3101" },
+  use: {
+    baseURL: "http://127.0.0.1:3101",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   webServer: {
     command:
       "node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3101",
