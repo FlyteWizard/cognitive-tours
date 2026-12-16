@@ -1,20 +1,26 @@
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 
 async function main() {
   const root = resolve(__dirname, "..");
-  const dir = mkdtempSync(join(tmpdir(), "cognitive-tours-playwright-"));
-  const database = join(dir, "test.db");
+  const dir = process.env.PLAYWRIGHT_TEST_DIR;
+  if (
+    !dir ||
+    dirname(dir) !== tmpdir() ||
+    !/^cognitive-tours-playwright-[\da-f-]{36}$/.test(basename(dir))
+  ) {
+    throw new Error("Invalid disposable Playwright test directory.");
+  }
+  mkdirSync(dir, { mode: 0o700 });
   try {
+    const database = join(dir, "test.db");
     copyFileSync(join(root, "prisma", "test.db"), database);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       NODE_ENV: "development",
       DATABASE_URL: `file:${database}`,
-      PLAYWRIGHT_TEST_DB: database,
-      PLAYWRIGHT_TEST_DIR: dir,
       EDIT_PASSCODE: "",
       SEED_ON_EMPTY: "false",
       NEXT_PUBLIC_PROJECT_NAME: "",
@@ -41,11 +47,7 @@ async function main() {
 
     const child = spawn(
       process.execPath,
-      [
-        "node_modules/@playwright/test/cli.js",
-        "test",
-        ...process.argv.slice(2),
-      ],
+      ["node_modules/next/dist/bin/next", "dev"],
       { cwd: root, env, stdio: "inherit" },
     );
     const stop = () => child.kill("SIGTERM");

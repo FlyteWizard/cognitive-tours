@@ -2,8 +2,6 @@ import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
 
 const project = process.env.IMPORT_E2E_PROJECT;
-if (!project)
-  throw new Error("Run this test with npx tsx tests/run-import-e2e.ts.");
 
 export default defineConfig({
   testDir: ".",
@@ -16,9 +14,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command:
-      "node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3101",
-    cwd: project,
+    command: project
+      ? "node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3101"
+      : "node -e \"throw new Error('Run import tests with npm run test:import-e2e.')\"",
+    cwd: project ?? resolve(__dirname, ".."),
     url: "http://127.0.0.1:3101",
     reuseExistingServer: false,
     timeout: 120_000,
