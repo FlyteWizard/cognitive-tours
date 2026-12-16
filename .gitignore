@@ -14,6 +14,7 @@
 /coverage
 /test-results
 /playwright-results
+/playwright-import-results
 /playwright-report
 
 # next.js

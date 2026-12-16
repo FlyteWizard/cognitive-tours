@@ -214,7 +214,14 @@ group, use `npm run test:unit`, `npm run test:browser`, or
 The browser tests copy the checked-in test database to a temporary directory
 and never use your development or production database. They start a server
 on port 3000; the import tests use port 3101. GitHub Actions runs these tests
-and all three checks on pushes and pull requests.
+and all three checks on pushes and pull requests, along with a production
+build using a disposable local database URL.
+
+On a browser-test failure, download `playwright-failures` from the GitHub
+Actions run's artifacts. It contains available screenshots and traces
+from both browser suites and expires after seven days. These artifacts can
+contain rendered test data; share them accordingly. Locally, failure output
+is in `playwright-results/` or `playwright-import-results/`.
 
 The `.nvmrc` selects Node 24, matching CI; run `nvm use` if you use nvm.
 VS Code recommends the Prettier extension and formats supported files on
