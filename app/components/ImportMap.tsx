@@ -175,7 +175,7 @@ export default function ImportMap({
           choose to replace a tour.
         </p>
         <div className="flex w-full flex-wrap items-center gap-3">
-          <label className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+          <label className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-[-2px] focus-within:outline-blue-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
             Choose backup file
             <input
               type="file"
