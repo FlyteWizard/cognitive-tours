@@ -1,0 +1,44 @@
+{
+  "waypoints": [
+    {
+      "id": "example-cafe-goal",
+      "origin": "example-cafe-origin-goal",
+      "label": "Help customers order ahead",
+      "type": "Goal",
+      "description": "Reduce waiting time at the cafe.",
+      "position": { "x": 0, "y": 0 }
+    },
+    {
+      "id": "example-cafe-feature",
+      "origin": "example-cafe-origin-feature",
+      "label": "Online ordering",
+      "type": "Feature",
+      "description": "Customers can place an order before arriving.",
+      "position": { "x": 250, "y": 0 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "example-cafe-link",
+      "origin": "example-cafe-origin-link",
+      "source": "example-cafe-goal",
+      "target": "example-cafe-feature",
+      "label": "supported by"
+    }
+  ],
+  "tours": [
+    {
+      "id": "example-cafe-tour",
+      "origin": "example-cafe-origin-tour",
+      "name": "Ordering ahead",
+      "description": "Why the cafe offers online ordering.",
+      "stops": [
+        {
+          "waypointId": "example-cafe-goal",
+          "narrative": "Online ordering supports this goal."
+        },
+        { "waypointId": "example-cafe-feature" }
+      ]
+    }
+  ]
+}
