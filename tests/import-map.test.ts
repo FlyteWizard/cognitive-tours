@@ -569,4 +569,29 @@ test("source-aware import preserves data and skips existing records atomically",
       }
     },
   );
+
+  await t.test(
+    "the fictional examples preview additions and a changed tour",
+    async () => {
+      const initial = parseMapData(
+        JSON.parse(readFileSync("examples/import-initial.json", "utf8")),
+      );
+      const modified = parseMapData(
+        JSON.parse(readFileSync("examples/import-modified.json", "utf8")),
+      );
+      const first = await preview(initial);
+      assert.equal((await runImport(initial, first.token)).status, 200);
+      const next = await preview(modified);
+      assert.deepEqual(next.waypoints, { add: 1, skip: 2 });
+      assert.deepEqual(next.edges, { add: 1, skip: 1 });
+      assert.deepEqual(next.tours, { add: 1, skip: 1 });
+      assert.equal(next.tourChanges.length, 1);
+      assert.equal(next.tourChanges[0].current.name, "Ordering ahead");
+      assert.notEqual(
+        next.tourChanges[0].current.description,
+        next.tourChanges[0].backup.description,
+      );
+      await clear();
+    },
+  );
 });
