@@ -1,4 +1,22 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+async function expectVisibleFileFocus(input: Locator) {
+  await input.focus();
+  await expect(input).toBeFocused();
+  const outline = await input.evaluate((element) => {
+    const label = element.closest("label");
+    if (!label) throw new Error("File input has no label");
+    const style = getComputedStyle(label);
+    return {
+      style: style.outlineStyle,
+      width: parseFloat(style.outlineWidth),
+      offset: parseFloat(style.outlineOffset),
+    };
+  });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThan(0);
+  expect(outline.offset + outline.width).toBeLessThanOrEqual(0);
+}
 
 const map = {
   waypoints: [
@@ -61,8 +79,7 @@ test("previews a valid file and imports only after confirmation", async ({
   });
   await page.goto("/");
   const file = page.getByLabel("Choose backup file");
-  await file.focus();
-  await expect(file).toBeFocused();
+  await expectVisibleFileFocus(file);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
     file.press("Enter"),
@@ -149,6 +166,7 @@ test("previews skipped records without hiding existing waypoints", async ({
   const dialog = page.getByRole("dialog", { name: "Import backup" });
   await expect(dialog).toContainText("Existing edits are kept");
   await expect(dialog.getByText("No file selected")).toBeVisible();
+  await expectVisibleFileFocus(dialog.getByLabel("Choose backup file"));
   const cancel = dialog.getByRole("button", { name: "Cancel" });
   const importButton = dialog.getByRole("button", { name: "Import map" });
   await expect(importButton).toBeDisabled();
