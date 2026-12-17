@@ -472,7 +472,7 @@ export default function TourBar({
                 onClick={onImportMap}
                 className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
               >
-                Import JSON ↑
+                Import backup
               </button>
             )}
             <button

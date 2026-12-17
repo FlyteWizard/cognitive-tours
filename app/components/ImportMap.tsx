@@ -70,6 +70,7 @@ export default function ImportMap({
   const [checking, setChecking] = useState(false);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selectedTours, setSelectedTours] = useState<string[]>([]);
+  const [fileName, setFileName] = useState("");
   const selection = useRef(0);
 
   useEffect(() => {
@@ -86,6 +87,7 @@ export default function ImportMap({
 
   async function selectFile(file: File | undefined) {
     const current = ++selection.current;
+    setFileName(file?.name ?? "");
     setData(null);
     setPreview(null);
     setSelectedTours([]);
@@ -143,118 +145,141 @@ export default function ImportMap({
     }
   }
 
+  const canImport =
+    !!data &&
+    !!preview &&
+    !busy &&
+    preview.waypoints.add +
+      preview.edges.add +
+      preview.tours.add +
+      selectedTours.length >
+      0;
+
+  const importButton = (
+    <button
+      type="button"
+      disabled={!canImport}
+      onClick={() => void submit()}
+      className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-40"
+    >
+      {busy ? "Importing…" : "Import map"}
+    </button>
+  );
+
   return (
-    <div className="mt-4 flex flex-col items-center gap-2 text-sm text-gray-700">
-      <label htmlFor="import-map-file" className="font-semibold">
-        Import a Cognitive Tours JSON backup
-      </label>
-      <p className="text-center">
-        Previously imported records are skipped unless you choose to replace a
-        tour; other existing edits are kept.
-      </p>
-      <input
-        id="import-map-file"
-        type="file"
-        accept=".json,application/json"
-        disabled={busy}
-        onChange={(event) => void selectFile(event.target.files?.[0])}
-      />
-      {checking && <p role="status">Checking backup…</p>}
-      {data && preview && (
-        <>
-          <p>
-            Waypoints: {preview.waypoints.add} to add, {preview.waypoints.skip}{" "}
-            to skip
-          </p>
-          <p>
-            Links: {preview.edges.add} to add, {preview.edges.skip} to skip
-          </p>
-          <p>
-            Tours: {preview.tours.add} to add,{" "}
-            {preview.tours.skip - selectedTours.length} to skip
-            {selectedTours.length > 0 && `, ${selectedTours.length} to replace`}
-          </p>
-          {preview.tourChanges.length > 0 && (
-            <div className="w-full space-y-2">
-              <p>
-                Review changed tours below. Replacing a tour discards its local
-                details, stop order and narratives. Existing waypoint content is
-                not changed, even when backup labels differ.
-              </p>
-              {preview.tourChanges.map((change) => (
-                <details
-                  key={change.sourceId}
-                  className="rounded border border-gray-300 p-3"
-                >
-                  <summary className="cursor-pointer font-semibold">
-                    Review tour: {change.current.name}
-                  </summary>
-                  <div className="mt-3 grid gap-3 md:grid-cols-2">
-                    <TourVersion heading="Current tour" tour={change.current} />
-                    <TourVersion heading="Backup tour" tour={change.backup} />
-                  </div>
-                  <label className="mt-3 flex items-center gap-2 font-medium">
-                    <input
-                      type="checkbox"
-                      disabled={busy}
-                      checked={selectedTours.includes(change.sourceId)}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setSelectedTours((previous) =>
-                          checked
-                            ? [...previous, change.sourceId]
-                            : previous.filter((id) => id !== change.sourceId),
-                        );
-                      }}
-                    />
-                    Replace this tour with the backup
-                  </label>
-                </details>
-              ))}
-            </div>
-          )}
-          {preview.legacy && (
-            <p className="text-center">
-              Older backups are recognized only if the same backup is imported
-              again. Copies made before source tracking cannot be recognized.
+    <div className="flex min-h-0 flex-col text-sm text-gray-700">
+      <div className="flex flex-col items-start gap-3 overflow-y-auto">
+        <h2 className="font-semibold">Import a Cognitive Tours JSON backup</h2>
+        <p>
+          Review changes before importing. Existing edits are kept unless you
+          choose to replace a tour.
+        </p>
+        <div className="flex w-full flex-wrap items-center gap-3">
+          <label className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+            Choose backup file
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={busy}
+              className="sr-only"
+              onChange={(event) => void selectFile(event.target.files?.[0])}
+            />
+          </label>
+          <span className="min-w-0 break-all text-gray-600">
+            {fileName || "No file selected"}
+          </span>
+        </div>
+        {checking && <p role="status">Checking backup…</p>}
+        {data && preview && (
+          <>
+            <p>
+              Waypoints: {preview.waypoints.add} to add,{" "}
+              {preview.waypoints.skip} to skip
             </p>
-          )}
-          {preview.waypoints.add +
-            preview.edges.add +
-            preview.tours.add +
-            selectedTours.length ===
-            0 && <p>Nothing new to import.</p>}
+            <p>
+              Links: {preview.edges.add} to add, {preview.edges.skip} to skip
+            </p>
+            <p>
+              Tours: {preview.tours.add} to add,{" "}
+              {preview.tours.skip - selectedTours.length} to skip
+              {selectedTours.length > 0 &&
+                `, ${selectedTours.length} to replace`}
+            </p>
+            {preview.tourChanges.length > 0 && (
+              <div className="w-full space-y-2">
+                <p>
+                  Review changed tours below. Replacing a tour discards its
+                  local details, stop order and narratives. Existing waypoint
+                  content is not changed, even when backup labels differ.
+                </p>
+                {preview.tourChanges.map((change) => (
+                  <details
+                    key={change.sourceId}
+                    className="rounded border border-gray-300 p-3"
+                  >
+                    <summary className="cursor-pointer font-semibold">
+                      Review tour: {change.current.name}
+                    </summary>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      <TourVersion
+                        heading="Current tour"
+                        tour={change.current}
+                      />
+                      <TourVersion heading="Backup tour" tour={change.backup} />
+                    </div>
+                    <label className="mt-3 flex items-center gap-2 font-medium">
+                      <input
+                        type="checkbox"
+                        disabled={busy}
+                        checked={selectedTours.includes(change.sourceId)}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setSelectedTours((previous) =>
+                            checked
+                              ? [...previous, change.sourceId]
+                              : previous.filter((id) => id !== change.sourceId),
+                          );
+                        }}
+                      />
+                      Replace this tour with the backup
+                    </label>
+                  </details>
+                ))}
+              </div>
+            )}
+            {preview.legacy && (
+              <p>
+                Older backups are recognized only if the same backup is imported
+                again. Copies made before source tracking cannot be recognized.
+              </p>
+            )}
+            {preview.waypoints.add +
+              preview.edges.add +
+              preview.tours.add +
+              selectedTours.length ===
+              0 && <p>Nothing new to import.</p>}
+          </>
+        )}
+        {error && (
+          <p role="alert" className="text-red-700">
+            {error}
+          </p>
+        )}
+      </div>
+      {onClose ? (
+        <div className="mt-4 flex shrink-0 justify-end gap-2 border-t pt-4">
           <button
             type="button"
-            disabled={
-              busy ||
-              preview.waypoints.add +
-                preview.edges.add +
-                preview.tours.add +
-                selectedTours.length ===
-                0
-            }
-            onClick={() => void submit()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            disabled={busy}
+            onClick={onClose}
+            className="px-4 py-1.5 text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40"
           >
-            {busy ? "Importing…" : "Import map"}
+            Cancel
           </button>
-        </>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
-      )}
-      {onClose && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onClose}
-          className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-        >
-          Cancel
-        </button>
+          {importButton}
+        </div>
+      ) : (
+        data && preview && <div className="mt-3">{importButton}</div>
       )}
     </div>
   );

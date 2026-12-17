@@ -26,7 +26,7 @@ test("imports, reviews and replaces tours through the real application", async (
   );
   await page.goto("/");
 
-  const input = page.getByLabel("Import a Cognitive Tours JSON backup");
+  const input = page.getByLabel("Choose backup file");
   await input.setInputFiles({
     name: "invalid.json",
     mimeType: "application/json",
@@ -63,11 +63,10 @@ test("imports, reviews and replaces tours through the real application", async (
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saved;
 
-  await page.getByRole("button", { name: "Import JSON" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import JSON" });
-  await dialog
-    .getByLabel("Import a Cognitive Tours JSON backup")
-    .setInputFiles(expanded);
+  await page.getByRole("button", { name: "Import backup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import backup" });
+  const initialWidth = (await dialog.boundingBox())!.width;
+  await dialog.getByLabel("Choose backup file").setInputFiles(expanded);
   await expect(
     dialog.getByText("Waypoints: 1 to add, 2 to skip"),
   ).toBeVisible();
@@ -103,16 +102,15 @@ test("imports, reviews and replaces tours through the real application", async (
       ?.stops.map((s) => s.waypointId),
   ).toEqual([feature?.id, addition?.id]);
 
-  await page.getByRole("button", { name: "Import JSON" }).click();
-  await dialog
-    .getByLabel("Import a Cognitive Tours JSON backup")
-    .setInputFiles(expanded);
+  await page.getByRole("button", { name: "Import backup" }).click();
+  await dialog.getByLabel("Choose backup file").setInputFiles(expanded);
   await expect(
     dialog.getByText("Waypoints: 0 to add, 3 to skip"),
   ).toBeVisible();
   await expect(dialog.getByText("Links: 0 to add, 2 to skip")).toBeVisible();
   await expect(dialog.getByText("Tours: 0 to add, 2 to skip")).toBeVisible();
   await expect(dialog.getByText("Nothing new to import.")).toBeVisible();
+  expect((await dialog.boundingBox())!.width).toBeGreaterThan(initialWidth);
   await expect(
     dialog.getByRole("button", { name: "Import map" }),
   ).toBeDisabled();

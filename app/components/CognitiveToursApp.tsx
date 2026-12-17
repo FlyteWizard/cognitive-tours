@@ -1406,8 +1406,8 @@ export default function CognitiveToursApp() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Import JSON"
-            className="bg-white rounded-xl shadow-xl p-6 w-[min(95vw,56rem)] max-h-[90vh] overflow-y-auto"
+            aria-label="Import backup"
+            className="bg-white rounded-xl shadow-xl p-6 w-[min(95vw,28rem)] has-[details]:w-[min(95vw,56rem)] max-h-[90vh] flex flex-col overflow-hidden"
           >
             <ImportMap
               onImport={importMap}
