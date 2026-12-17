@@ -341,7 +341,7 @@ two files in `tests/fixtures/`, **not** a real site's backup:
    click **Import map**. Confirm the two waypoints and tour appear.
 2. Select **Import test feature**, click **Edit**, change its description
    to `Edited locally`, and save.
-3. In **Import JSON**, select `import-expanded.json`. Confirm the preview
+3. In **Import backup**, select `import-expanded.json`. Confirm the preview
    says 1 waypoint, 1 link and 1 tour to add, and 2 waypoints, 1 link and
    1 tour to skip. Import, reload, and confirm the new waypoint and tour
    appear and the original description still says `Edited locally`.

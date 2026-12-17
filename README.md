@@ -81,10 +81,10 @@ When something new lands on top of others, the map **makes room** by nudging
 only the waypoints in the way, so the layout you know stays put. Deleting a
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
-**Import JSON** accepts the `{ waypoints, edges, tours }` backup format
+**Import backup** accepts the `{ waypoints, edges, tours }` JSON backup format
 returned by `/api/data` (also available from **Download backup**). Choose a
 file, check how many records will be added or skipped, and select **Import
-map**. On a populated map, select **Import JSON** in the top bar while
+map**. On a populated map, select **Import backup** in the top bar while
 viewing the full map; on an empty map, the import control appears below
 **Add first waypoint**.
 

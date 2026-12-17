@@ -60,8 +60,14 @@ test("previews a valid file and imports only after confirmation", async ({
     return route.fulfill({ json: { ...map, updatedTours: [] } });
   });
   await page.goto("/");
-  const file = page.getByLabel("Import a Cognitive Tours JSON backup");
-  await file.setInputFiles({
+  const file = page.getByLabel("Choose backup file");
+  await file.focus();
+  await expect(file).toBeFocused();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    file.press("Enter"),
+  ]);
+  await chooser.setFiles({
     name: "invalid.json",
     mimeType: "application/json",
     buffer: Buffer.from("{"),
@@ -69,6 +75,7 @@ test("previews a valid file and imports only after confirmation", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "The file is not valid JSON." }),
   ).toBeVisible();
+  await expect(page.getByText("invalid.json")).toBeVisible();
   await expect(page.getByRole("button", { name: "Import map" })).toHaveCount(0);
   await file.setInputFiles({
     name: "backup.json",
@@ -76,6 +83,7 @@ test("previews a valid file and imports only after confirmation", async ({
     buffer: Buffer.from(JSON.stringify(map)),
   });
   await expect(page.getByText("Waypoints: 2 to add, 0 to skip")).toBeVisible();
+  await expect(page.getByText("backup.json")).toBeVisible();
   await expect(
     page.getByText(/Copies made before source tracking/),
   ).toBeVisible();
@@ -137,19 +145,32 @@ test("previews skipped records without hiding existing waypoints", async ({
       .locator(".react-flow__node", { hasText: "Existing waypoint" })
       .locator("[data-new]"),
   ).toHaveAttribute("data-new", "true");
-  await page.getByRole("button", { name: "Import JSON" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import JSON" });
-  await expect(dialog).toContainText("existing edits are kept");
-  await dialog
-    .getByLabel("Import a Cognitive Tours JSON backup")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(map)),
-    });
+  await page.getByRole("button", { name: "Import backup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import backup" });
+  await expect(dialog).toContainText("Existing edits are kept");
+  await expect(dialog.getByText("No file selected")).toBeVisible();
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  const importButton = dialog.getByRole("button", { name: "Import map" });
+  await expect(importButton).toBeDisabled();
+  const cancelBox = await cancel.boundingBox();
+  const importBox = await importButton.boundingBox();
+  expect(cancelBox).not.toBeNull();
+  expect(importBox).not.toBeNull();
+  expect(cancelBox!.y).toBe(importBox!.y);
+  expect(cancelBox!.x).toBeLessThan(importBox!.x);
+  await cancel.click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Import backup" }).click();
+  await expect(importButton).toBeDisabled();
+  await dialog.getByLabel("Choose backup file").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(map)),
+  });
   await expect(
     dialog.getByText("Waypoints: 1 to add, 1 to skip"),
   ).toBeVisible();
+  await expect(importButton).toBeEnabled();
   await dialog.getByRole("button", { name: "Import map" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
@@ -192,7 +213,7 @@ test("refreshes a stale preview before allowing another import", async ({
     route.fulfill({ status: 409, json: { error: "Changed" } }),
   );
   await page.goto("/");
-  await page.getByLabel("Import a Cognitive Tours JSON backup").setInputFiles({
+  await page.getByLabel("Choose backup file").setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(map)),
