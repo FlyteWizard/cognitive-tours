@@ -78,7 +78,7 @@ test("previews a valid file and imports only after confirmation", async ({
     return route.fulfill({ json: { ...map, updatedTours: [] } });
   });
   await page.goto("/");
-  const file = page.getByLabel("Choose backup file");
+  const file = page.getByLabel(/Choose backup file|Change file/);
   await expectVisibleFileFocus(file);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
@@ -93,13 +93,17 @@ test("previews a valid file and imports only after confirmation", async ({
     page.getByRole("alert").filter({ hasText: "The file is not valid JSON." }),
   ).toBeVisible();
   await expect(page.getByText("invalid.json")).toBeVisible();
+  await expect(page.getByLabel("Change file")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Import map" })).toHaveCount(0);
   await file.setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(map)),
   });
-  await expect(page.getByText("Waypoints: 2 to add, 0 to skip")).toBeVisible();
+  await expect(page.getByRole("row", { name: "Waypoints 2 0" })).toBeVisible();
+  await expect(
+    page.getByText("New items will be added to your current map."),
+  ).toBeVisible();
   await expect(page.getByText("backup.json")).toBeVisible();
   await expect(
     page.getByText(/Copies made before source tracking/),
@@ -186,7 +190,7 @@ test("previews skipped records without hiding existing waypoints", async ({
     buffer: Buffer.from(JSON.stringify(map)),
   });
   await expect(
-    dialog.getByText("Waypoints: 1 to add, 1 to skip"),
+    dialog.getByRole("row", { name: "Waypoints 1 1" }),
   ).toBeVisible();
   await expect(importButton).toBeEnabled();
   await dialog.getByRole("button", { name: "Import map" }).click();
@@ -240,7 +244,10 @@ test("refreshes a stale preview before allowing another import", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "Review the updated preview" }),
   ).toBeVisible();
-  await expect(page.getByText("Waypoints: 0 to add, 2 to skip")).toBeVisible();
+  await expect(page.getByRole("row", { name: "Waypoints 0 2" })).toBeVisible();
+  await expect(
+    page.getByText("New items will be added to your current map."),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Import map" })).toBeDisabled();
 });
 
