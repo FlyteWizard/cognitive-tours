@@ -1,75 +1,81 @@
 {
   "waypoints": [
     {
-      "id": "example-cafe-goal",
-      "origin": "example-cafe-origin-goal",
-      "label": "Help customers order ahead",
-      "type": "Goal",
-      "description": "Reduce waiting time at the cafe.",
+      "id": "example-import-need",
+      "origin": "example-import-origin-need",
+      "label": "Carry a map backup into another site",
+      "type": "User Need",
+      "description": "Move a map between sites without losing work already on the destination map.",
       "position": { "x": 0, "y": 0 }
     },
     {
-      "id": "example-cafe-feature",
-      "origin": "example-cafe-origin-feature",
-      "label": "Online ordering",
+      "id": "example-import-feature",
+      "origin": "example-import-origin-feature",
+      "label": "Import a JSON map backup",
       "type": "Feature",
-      "description": "Customers can place an order before arriving.",
-      "position": { "x": 250, "y": 0 }
+      "description": "Read a backup, preview what will be added or matched, and merge it into the current map.",
+      "position": { "x": 320, "y": 0 }
     },
     {
-      "id": "example-cafe-test",
-      "origin": "example-cafe-origin-test",
-      "label": "Order confirmation test",
+      "id": "example-import-tour-review",
+      "origin": "example-import-origin-tour-review",
+      "label": "Review changed tours before replacing",
       "type": "Test",
-      "description": "Checks that an order receives a confirmation.",
-      "position": { "x": 500, "y": 0 }
+      "description": "Checks that a changed tour is shown for comparison and is replaced only when selected.",
+      "position": { "x": 640, "y": 0 }
     }
   ],
   "edges": [
     {
-      "id": "example-cafe-link",
-      "origin": "example-cafe-origin-link",
-      "source": "example-cafe-goal",
-      "target": "example-cafe-feature",
+      "id": "example-import-supports",
+      "origin": "example-import-origin-supports",
+      "source": "example-import-need",
+      "target": "example-import-feature",
       "label": "supported by"
     },
     {
-      "id": "example-cafe-test-link",
-      "origin": "example-cafe-origin-test-link",
-      "source": "example-cafe-test",
-      "target": "example-cafe-feature",
+      "id": "example-import-validates-review",
+      "origin": "example-import-origin-validates-review",
+      "source": "example-import-tour-review",
+      "target": "example-import-feature",
       "label": "validates"
     }
   ],
   "tours": [
     {
-      "id": "example-cafe-tour",
-      "origin": "example-cafe-origin-tour",
-      "name": "Ordering ahead",
-      "description": "Why online ordering exists and how it is checked.",
+      "id": "example-import-tour",
+      "origin": "example-import-origin-tour",
+      "name": "Importing a map safely",
+      "description": "Preview additions and matches, then compare changed tour content before choosing whether to replace it.",
       "stops": [
         {
-          "waypointId": "example-cafe-goal",
-          "narrative": "Online ordering supports this goal."
+          "waypointId": "example-import-need",
+          "narrative": "A backup should add what is missing without erasing the destination's existing map."
         },
         {
-          "waypointId": "example-cafe-feature",
-          "narrative": "The confirmation test checks the ordering flow."
+          "waypointId": "example-import-feature",
+          "narrative": "The preview uses stable source identities to distinguish new records from records already imported."
         },
-        { "waypointId": "example-cafe-test" }
+        {
+          "waypointId": "example-import-tour-review",
+          "narrative": "Changed tour details are compared with the local version; replacing them is an explicit choice."
+        }
       ]
     },
     {
-      "id": "example-cafe-test-tour",
-      "origin": "example-cafe-origin-test-tour",
-      "name": "Checking an order",
-      "description": "A short tour from the feature to its test.",
+      "id": "example-import-review-tour",
+      "origin": "example-import-origin-review-tour",
+      "name": "Reviewing a changed tour",
+      "description": "What to check when an imported tour differs from the local copy.",
       "stops": [
         {
-          "waypointId": "example-cafe-feature",
-          "narrative": "The test checks the customer's confirmation."
+          "waypointId": "example-import-feature",
+          "narrative": "The preview keeps existing records and identifies the tour whose backup content changed."
         },
-        { "waypointId": "example-cafe-test" }
+        {
+          "waypointId": "example-import-tour-review",
+          "narrative": "Review both versions first; leave the local tour untouched unless the backup version is selected."
+        }
       ]
     }
   ]
