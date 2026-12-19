@@ -36,29 +36,29 @@ mutations; single user; no auth; no external services
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - [x] **I. Simplicity**: Adding a database is the minimum required to satisfy persistence (the
-  feature itself). No repository pattern, no service layer, no abstraction beyond a Prisma client
-  singleton and thin mapping functions. Route Handlers are the standard Next.js mechanism for
-  server-side work in a client-driven app.
+      feature itself). No repository pattern, no service layer, no abstraction beyond a Prisma client
+      singleton and thin mapping functions. Route Handlers are the standard Next.js mechanism for
+      server-side work in a client-driven app.
 - [x] **II. Incremental Growth**: The migration from mock data to persistence is self-contained.
-  The app stays runnable at every step: startup loading state is added alongside data fetching;
-  each API route is independently testable. No half-finished stubs.
+      The app stays runnable at every step: startup loading state is added alongside data fetching;
+      each API route is independently testable. No half-finished stubs.
 - [x] **III. Intent Before Implementation**: Spec is complete with user stories, acceptance
-  scenarios, clarifications on optimistic updates and loading state, and edge cases for empty/corrupt
-  DB.
+      scenarios, clarifications on optimistic updates and loading state, and edge cases for empty/corrupt
+      DB.
 - [x] **IV. Clean TypeScript**: `strict: true` remains enforced. Prisma generates a typed client;
-  no `any` planned. Mapping functions use explicit input/output types.
+      no `any` planned. Mapping functions use explicit input/output types.
 - [x] **V. Minimal UI**: Only new UI elements are a loading spinner during startup fetch and an
-  inline error message on mutation failure. Both serve a functional requirement (FR-006, FR-005).
-  No decoration.
+      inline error message on mutation failure. Both serve a functional requirement (FR-006, FR-005).
+      No decoration.
 - [x] **VI. Universal Waypoints & Tours**: Persistence stores all 8 waypoint types identically.
-  No type-specific storage logic. Tours remain domain-agnostic ordered lists.
+      No type-specific storage logic. Tours remain domain-agnostic ordered lists.
 - [x] **VII. Flexible Navigation**: The Prisma schema and API routes are blind to whether a
-  waypoint references code or intent — they store and retrieve all waypoints equally.
+      waypoint references code or intent — they store and retrieve all waypoints equally.
 - [x] **VIII. Human and Agent Readable**: Seed data is the existing mock dataset, already written
-  in plain language. No opaque auto-generated labels introduced by the persistence layer.
+      in plain language. No opaque auto-generated labels introduced by the persistence layer.
 
 All gates pass. ✅
 
@@ -126,11 +126,11 @@ exhausting SQLite connections is a module-level singleton with global caching in
 
 ```ts
 // app/lib/db.ts
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 export const prisma = globalForPrisma.prisma ?? new PrismaClient();
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 ```
 
 ### Optimistic update pattern

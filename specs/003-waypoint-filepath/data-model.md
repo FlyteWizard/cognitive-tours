@@ -13,7 +13,7 @@ export interface Waypoint {
   type: WaypointType;
   description: string;
   notes?: string;
-  filePath?: string;      // ← new, optional
+  filePath?: string; // ← new, optional
   position: { x: number; y: number };
 }
 ```
@@ -60,7 +60,7 @@ export function toWaypoint(row: DbWaypoint): Waypoint {
     type: row.type as WaypointType,
     description: row.description,
     notes: row.notes ?? undefined,
-    filePath: row.filePath ?? undefined,   // ← new
+    filePath: row.filePath ?? undefined, // ← new
     position: { x: row.posX, y: row.posY },
   };
 }
@@ -72,10 +72,10 @@ The form's local state gains `filePath: string` (initialized to `''`):
 
 ```ts
 // Inside WaypointForm, existing state shape gains one field:
-const [filePath, setFilePath] = useState(initialValues?.filePath ?? '');
+const [filePath, setFilePath] = useState(initialValues?.filePath ?? "");
 
 // On save, passed as:
-filePath: filePath.trim() || undefined
+filePath: filePath.trim() || undefined;
 ```
 
 ## WaypointDetail local state addition

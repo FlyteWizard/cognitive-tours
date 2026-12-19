@@ -9,13 +9,14 @@ yourself; writing it is how the understanding gets built. See the
 
 ## 1. Try it (nothing to install)
 
-| Site | What it's for |
-|---|---|
-| [The demo](https://cognitive-tours-demo.vercel.app) | A copy of the author's own map of Cognitive Tours. Choose **"A Research Story Behind Cognitive Tours"** in the tour selector and step through it with **Next**. It's reset every hour, so edits don't last. |
-| [The Flask example](https://cognitive-tours-demo-flask.vercel.app) | The same tool used on a codebase its author didn't write (a fork of Flask). |
-| **A sandbox of your own** | A blank map for writing your own waypoints and tours: ask the author for one. |
+| Site                                                               | What it's for                                                                                                                                                                                               |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The demo](https://cognitive-tours-demo.vercel.app)                | A copy of the author's own map of Cognitive Tours. Choose **"A Research Story Behind Cognitive Tours"** in the tour selector and step through it with **Next**. It's reset every hour, so edits don't last. |
+| [The Flask example](https://cognitive-tours-demo-flask.vercel.app) | The same tool used on a codebase its author didn't write (a fork of Flask).                                                                                                                                 |
+| **A sandbox of your own**                                          | A blank map for writing your own waypoints and tours: ask the author for one.                                                                                                                               |
 
 **Things to try in a sandbox:**
+
 - **Add Waypoint** (in the waypoint panel): give it a label, a type and, if it
   belongs to a file, the file's path in your repo.
 - Drag from one waypoint to another to connect them, and name the link
@@ -25,6 +26,7 @@ yourself; writing it is how the understanding gets built. See the
 
 **Point a sandbox at your code.** Both settings belong to your browser, so
 each person sets their own:
+
 - **"View on GitHub":** on a waypoint with a file path, choose **Set your
   team's GitHub repo** and paste the repo's URL.
 - **"Open in VS Code":** enter **Your code folder**, the folder where the repo
@@ -65,14 +67,14 @@ margaretstorey/cognitive-tours`, then `/plugin install
 cognitive-tours@cognitive-tours`.) Restart any open Claude Code session to
 pick up the skills.
 
-| Skill | What it does |
-|---|---|
-| `/cognitive-tours:first-tours` | For a repo you **don't know yet**: reads it and, after you OK the plan, adds a starting map to an empty site (about a dozen waypoints and two short tours, the user's view and the builder's view), all marked as drafted by Claude. You then check it and rewrite it in your own words. |
-| `/cognitive-tours:suggest-waypoint` | Finds recent work worth recording (decisions first) and, after you OK each small batch, adds the waypoints and links to the map, beside the waypoints they relate to. You write each description in the app (double-click the waypoint); it reads them back if you ask. |
-| `/cognitive-tours:suggest-tour` | Suggests where new waypoints fit in tours and, after you OK it, makes the change, one tour at a time, keeping every existing narrative. You write the tour description and the new narratives in **Edit tour**. |
-| `/cognitive-tours:audit-waypoints` | Checks code, ADR and test waypoints against the files they link to, and lists what has drifted, and checks every waypoint's file path still exists (naming the commit that removed a missing file). |
-| `/cognitive-tours:audit-tours` | Finds recently changed files that no waypoint or tour covers, stale or repetitive narratives, redundant links, and edge labels drifting apart (near-duplicates, reversed directions). |
-| `/cognitive-tours:audit-intent` | Checks your goals, user needs, features and decisions (on the map and in the repo's constitution, specs and ADRs) against what recent commits did, and asks you about each gap: does the change work against your intent, or is the intent out of date? Reports one finding at a time and changes nothing. |
+| Skill                               | What it does                                                                                                                                                                                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/cognitive-tours:first-tours`      | For a repo you **don't know yet**: reads it and, after you OK the plan, adds a starting map to an empty site (about a dozen waypoints and two short tours, the user's view and the builder's view), all marked as drafted by Claude. You then check it and rewrite it in your own words.                   |
+| `/cognitive-tours:suggest-waypoint` | Finds recent work worth recording (decisions first) and, after you OK each small batch, adds the waypoints and links to the map, beside the waypoints they relate to. You write each description in the app (double-click the waypoint); it reads them back if you ask.                                    |
+| `/cognitive-tours:suggest-tour`     | Suggests where new waypoints fit in tours and, after you OK it, makes the change, one tour at a time, keeping every existing narrative. You write the tour description and the new narratives in **Edit tour**.                                                                                            |
+| `/cognitive-tours:audit-waypoints`  | Checks code, ADR and test waypoints against the files they link to, and lists what has drifted, and checks every waypoint's file path still exists (naming the commit that removed a missing file).                                                                                                        |
+| `/cognitive-tours:audit-tours`      | Finds recently changed files that no waypoint or tour covers, stale or repetitive narratives, redundant links, and edge labels drifting apart (near-duplicates, reversed directions).                                                                                                                      |
+| `/cognitive-tours:audit-intent`     | Checks your goals, user needs, features and decisions (on the map and in the repo's constitution, specs and ADRs) against what recent commits did, and asks you about each gap: does the change work against your intent, or is the intent out of date? Reports one finding at a time and changes nothing. |
 
 **Every site's header has a Claude Code skills button** that lists these
 commands with that site's address already filled in, each with a Copy

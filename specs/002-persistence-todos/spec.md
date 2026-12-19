@@ -8,7 +8,7 @@
 
 **Input**: User description: "Phase 2: Add persistence with SQLite and Prisma, add Todo waypoint type with Open/In Progress/Done status, and enable Todo Tours — a tour made of Todo waypoints that acts as a prioritized task list."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Data Survives a Page Refresh (Priority: P1)
 
@@ -44,7 +44,7 @@ are present with the same content and connections.
 - What happens if the database file is missing or corrupted? The app MUST display a clear error
   message and MUST NOT silently lose data or crash without feedback.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -68,7 +68,7 @@ are present with the same content and connections.
 - **WaypointEdge**: unchanged from Phase 1.
 - **Tour**: unchanged from Phase 1.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

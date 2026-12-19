@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/test-results
+/playwright-results
+/playwright-import-results
+/playwright-report
 
 # next.js
 /.next/
@@ -32,6 +36,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.test.example
 
 # vercel
 .vercel
@@ -45,12 +51,14 @@ next-env.d.ts
 # prisma database files
 prisma/dev.db
 prisma/dev.db-journal
+prisma/test.local.db*
 
 # Private project facts (team site addresses), read by Claude Code locally
 CLAUDE.local.md
 
 # Private research diary; commit it only if you decide to make it public
 docs/diary.md
+docs/journal/
 
 # Bram (local agent tooling)
 resources/

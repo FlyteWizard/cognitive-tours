@@ -20,15 +20,15 @@ Add `FilterState` type alias and export `WAYPOINT_TYPES` constant:
 ```typescript
 // After the WaypointType union definition:
 export const WAYPOINT_TYPES: WaypointType[] = [
-  'Goal',
-  'User Need',
-  'Feature',
-  'ADR',
-  'Code Component',
-  'Test',
-  'Risk',
-  'AI Instruction',
-  'Open Question',
+  "Goal",
+  "User Need",
+  "Feature",
+  "ADR",
+  "Code Component",
+  "Test",
+  "Risk",
+  "AI Instruction",
+  "Open Question",
 ];
 
 export type FilterState = Record<WaypointType, boolean>;
@@ -39,8 +39,8 @@ export type FilterState = Record<WaypointType, boolean>;
 Remove the local `WAYPOINT_TYPES` array and import the exported one from `types.ts`:
 
 ```typescript
-import type { Waypoint, WaypointType } from '@/app/lib/types';
-import { WAYPOINT_TYPES } from '@/app/lib/types';
+import type { Waypoint, WaypointType } from "@/app/lib/types";
+import { WAYPOINT_TYPES } from "@/app/lib/types";
 // Remove: const WAYPOINT_TYPES: WaypointType[] = [...]
 ```
 

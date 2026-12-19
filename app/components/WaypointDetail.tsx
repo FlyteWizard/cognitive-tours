@@ -1,11 +1,18 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import type { Waypoint } from '@/app/lib/types';
-import { WAYPOINT_COLORS } from '@/app/lib/waypoint-colors';
-import { WaypointTypeIcon } from '@/app/lib/waypoint-icons';
-import { useCodeFolder, vscodeLink } from '@/app/lib/code-folder';
-import { githubFileLink, isLinkPath, linkLabel, normalizeGitHubRepo, SITE_REPO_URL, useRepoUrl } from '@/app/lib/repo';
+import { useEffect, useState } from "react";
+import type { Waypoint } from "@/app/lib/types";
+import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
+import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
+import { useCodeFolder, vscodeLink } from "@/app/lib/code-folder";
+import {
+  githubFileLink,
+  isLinkPath,
+  linkLabel,
+  normalizeGitHubRepo,
+  SITE_REPO_URL,
+  useRepoUrl,
+} from "@/app/lib/repo";
 
 interface WaypointDetailProps {
   waypoint: Waypoint | null;
@@ -17,7 +24,10 @@ interface WaypointDetailProps {
   tourSuspended?: boolean;
   onResumeTour?: () => void;
   /** Saves one field edited in place (description or notes). */
-  onSaveField?: (id: string, data: { description?: string; notes?: string }) => void;
+  onSaveField?: (
+    id: string,
+    data: { description?: string; notes?: string },
+  ) => void;
   /** Clicking into the description clears the red "new" halo, as in the form. */
   onDescriptionFocus?: (id: string) => void;
   /**
@@ -33,7 +43,7 @@ export interface PanelEditGuard {
   save: () => void;
 }
 
-type EditableField = 'description' | 'notes';
+type EditableField = "description" | "notes";
 
 export default function WaypointDetail({
   waypoint,
@@ -52,13 +62,13 @@ export default function WaypointDetail({
   // Editing description or notes in place (the panel is remounted per
   // waypoint, so this never carries over to another one).
   const [editing, setEditing] = useState<EditableField | null>(null);
-  const [draft, setDraft] = useState('');
-  const original = editing && waypoint ? (waypoint[editing] ?? '') : '';
+  const [draft, setDraft] = useState("");
+  const original = editing && waypoint ? (waypoint[editing] ?? "") : "";
   const dirty = !!editing && draft.trim() !== original.trim();
 
   const startEditing = (field: EditableField) => {
     if (!waypoint || !onSaveField) return;
-    setDraft(waypoint[field] ?? '');
+    setDraft(waypoint[field] ?? "");
     setEditing(field);
   };
   const cancelEditing = () => setEditing(null);
@@ -81,12 +91,15 @@ export default function WaypointDetail({
       <textarea
         aria-label={label}
         autoFocus
-        rows={field === 'description' ? 6 : 4}
+        rows={field === "description" ? 6 : 4}
         value={draft}
-        onChange={e => setDraft(e.target.value)}
-        onFocus={() => { if (field === 'description' && waypoint) onDescriptionFocus?.(waypoint.id); }}
-        onKeyDown={e => {
-          if (e.key === 'Escape') {
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={() => {
+          if (field === "description" && waypoint)
+            onDescriptionFocus?.(waypoint.id);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
             // React listens on document (Next.js), as does the app's
             // Escape-exits-tour handler: stop that one too, or it runs after
             // this box is gone and ends the tour.
@@ -94,39 +107,50 @@ export default function WaypointDetail({
             e.nativeEvent.stopImmediatePropagation();
             cancelEditing();
           }
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveEditing(); }
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            saveEditing();
+          }
         }}
         className="w-full border border-blue-300 rounded px-2 py-1.5 text-base text-gray-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-400"
       />
       <div className="flex items-center gap-2">
-        <button onClick={saveEditing} className="px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700">
+        <button
+          onClick={saveEditing}
+          className="px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700"
+        >
           Save
         </button>
-        <button onClick={cancelEditing} className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">
+        <button
+          onClick={cancelEditing}
+          className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50"
+        >
           Cancel
         </button>
-        <span className="text-xs text-gray-400">⌘/Ctrl-Enter saves · Esc cancels</span>
+        <span className="text-xs text-gray-400">
+          ⌘/Ctrl-Enter saves · Esc cancels
+        </span>
       </div>
     </div>
   );
   const [codeFolder, setCodeFolder] = useCodeFolder();
   const [editingFolder, setEditingFolder] = useState(false);
-  const [folderDraft, setFolderDraft] = useState('');
+  const [folderDraft, setFolderDraft] = useState("");
 
   const { repoUrl, setRepoUrl, isOwnSetting } = useRepoUrl();
   const [editingRepo, setEditingRepo] = useState(false);
-  const [repoDraft, setRepoDraft] = useState('');
+  const [repoDraft, setRepoDraft] = useState("");
   const [repoError, setRepoError] = useState(false);
 
   // Only one inline setting form open at a time.
   const startEditingFolder = () => {
-    setFolderDraft(codeFolder ?? '');
+    setFolderDraft(codeFolder ?? "");
     setEditingRepo(false);
     setEditingFolder(true);
   };
 
   const startEditingRepo = () => {
-    setRepoDraft(repoUrl ?? '');
+    setRepoDraft(repoUrl ?? "");
     setRepoError(false);
     setEditingFolder(false);
     setEditingRepo(true);
@@ -154,7 +178,9 @@ export default function WaypointDetail({
 
   const header = (
     <div className="p-4 border-b border-gray-200 flex items-center justify-between shrink-0">
-      <h2 className="text-lg font-bold text-gray-900">{waypoint ? 'About this waypoint' : 'Waypoint panel'}</h2>
+      <h2 className="text-lg font-bold text-gray-900">
+        {waypoint ? "About this waypoint" : "Waypoint panel"}
+      </h2>
       {onCollapse && (
         <button
           onClick={onCollapse}
@@ -193,7 +219,9 @@ export default function WaypointDetail({
         <div className="flex flex-col h-full">
           {header}
           {resumeTourBanner}
-          <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">{addWaypointButton}</div>
+          <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">
+            {addWaypointButton}
+          </div>
           <div className="flex flex-1 items-center justify-center p-6 text-center text-gray-400 text-xs">
             Select a waypoint to see its details.
           </div>
@@ -205,17 +233,23 @@ export default function WaypointDetail({
       <div className="flex flex-col h-full">
         {header}
         {resumeTourBanner}
-        <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">{addWaypointButton}</div>
+        <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">
+          {addWaypointButton}
+        </div>
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-3 text-xs text-gray-600">
           <p className="text-base text-red-700 font-bold">
             Select a tour to begin understanding, or create a new one
           </p>
-          <h2 className="text-sm font-semibold text-gray-800">Getting oriented</h2>
+          <h2 className="text-sm font-semibold text-gray-800">
+            Getting oriented
+          </h2>
           <p>
-            A <span className="font-medium text-gray-700">waypoint</span> is a single point of
-            understanding — a goal, feature, decision, or piece of code worth remembering. A{' '}
-            <span className="font-medium text-gray-700">tour</span> strings waypoints together into
-            a guided path through intent and implementation.
+            A <span className="font-medium text-gray-700">waypoint</span> is a
+            single point of understanding — a goal, feature, decision, or piece
+            of code worth remembering. A{" "}
+            <span className="font-medium text-gray-700">tour</span> strings
+            waypoints together into a guided path through intent and
+            implementation.
           </p>
           <p>Select a waypoint to see its details or create a new waypoint.</p>
         </div>
@@ -226,27 +260,37 @@ export default function WaypointDetail({
   const colorClass = WAYPOINT_COLORS[waypoint.type];
   // A full https:// file path links straight to that page; no setup needed.
   const isLink = !!waypoint.filePath && isLinkPath(waypoint.filePath);
-  const webLink = waypoint.filePath ? githubFileLink(repoUrl, waypoint.filePath) : null;
+  const webLink = waypoint.filePath
+    ? githubFileLink(repoUrl, waypoint.filePath)
+    : null;
 
   return (
     <div className="flex flex-col h-full">
       {header}
       {resumeTourBanner}
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-        <span className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded text-sm font-medium border ${colorClass}`}>
+        <span
+          className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded text-sm font-medium border ${colorClass}`}
+        >
           <WaypointTypeIcon type={waypoint.type} size={14} />
           {waypoint.type}
         </span>
-        <h2 className="text-lg font-semibold text-gray-900 leading-snug">{waypoint.label}</h2>
-        {editing === 'description' ? (
-          editor('description', 'Description')
+        <h2 className="text-lg font-semibold text-gray-900 leading-snug">
+          {waypoint.label}
+        </h2>
+        {editing === "description" ? (
+          editor("description", "Description")
         ) : waypoint.description ? (
           <p
-            onClick={onSaveField ? () => startEditing('description') : undefined}
-            title={onSaveField ? 'Click to edit' : undefined}
+            onClick={
+              onSaveField ? () => startEditing("description") : undefined
+            }
+            title={onSaveField ? "Click to edit" : undefined}
             data-testid="waypoint-description"
             className={`text-base text-gray-700 leading-relaxed whitespace-pre-wrap ${
-              onSaveField ? 'cursor-text rounded -mx-1 px-1 hover:bg-blue-50' : ''
+              onSaveField
+                ? "cursor-text rounded -mx-1 px-1 hover:bg-blue-50"
+                : ""
             }`}
           >
             {waypoint.description}
@@ -254,27 +298,34 @@ export default function WaypointDetail({
         ) : (
           onSaveField && (
             <button
-              onClick={() => startEditing('description')}
+              onClick={() => startEditing("description")}
               className="self-start text-sm font-medium text-blue-600 hover:underline"
             >
               + Add a description
             </button>
           )
         )}
-        {editing === 'notes' ? (
+        {editing === "notes" ? (
           <div className="text-base text-gray-500 border-t pt-3">
             <div className="font-medium text-gray-600 mb-1">Notes</div>
-            {editor('notes', 'Notes')}
+            {editor("notes", "Notes")}
           </div>
         ) : waypoint.notes ? (
           // Folded by default (working asides, often long).
-          <details data-testid="waypoint-notes" className="text-base text-gray-500 border-t pt-3">
-            <summary className="cursor-pointer select-none font-medium text-gray-600 hover:text-gray-800">Notes</summary>
+          <details
+            data-testid="waypoint-notes"
+            className="text-base text-gray-500 border-t pt-3"
+          >
+            <summary className="cursor-pointer select-none font-medium text-gray-600 hover:text-gray-800">
+              Notes
+            </summary>
             <p
-              onClick={onSaveField ? () => startEditing('notes') : undefined}
-              title={onSaveField ? 'Click to edit' : undefined}
+              onClick={onSaveField ? () => startEditing("notes") : undefined}
+              title={onSaveField ? "Click to edit" : undefined}
               className={`mt-1 leading-relaxed whitespace-pre-wrap ${
-                onSaveField ? 'cursor-text rounded -mx-1 px-1 hover:bg-blue-50' : ''
+                onSaveField
+                  ? "cursor-text rounded -mx-1 px-1 hover:bg-blue-50"
+                  : ""
               }`}
             >
               {waypoint.notes}
@@ -283,7 +334,7 @@ export default function WaypointDetail({
         ) : (
           onSaveField && (
             <button
-              onClick={() => startEditing('notes')}
+              onClick={() => startEditing("notes")}
               className="self-start text-sm font-medium text-blue-600 hover:underline"
             >
               + Add notes
@@ -292,18 +343,28 @@ export default function WaypointDetail({
         )}
         {waypoint.filePath && (
           <div className="text-sm text-gray-500 border-t pt-3">
-            <div className="font-medium text-gray-600 mb-1">Linked artifact</div>
-            <p className="font-mono text-xs text-gray-700 break-all mb-2">{waypoint.filePath}</p>
+            <div className="font-medium text-gray-600 mb-1">
+              Linked artifact
+            </div>
+            <p className="font-mono text-xs text-gray-700 break-all mb-2">
+              {waypoint.filePath}
+            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
-                  navigator.clipboard.writeText(waypoint.filePath!).catch(() => {});
+                  navigator.clipboard
+                    .writeText(waypoint.filePath!)
+                    .catch(() => {});
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
                 className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50"
               >
-                {copied ? <span className="text-green-600 font-medium">Copied!</span> : 'Copy path'}
+                {copied ? (
+                  <span className="text-green-600 font-medium">Copied!</span>
+                ) : (
+                  "Copy path"
+                )}
               </button>
               {webLink ? (
                 <a
@@ -358,19 +419,27 @@ export default function WaypointDetail({
                   type="text"
                   aria-label="Your code folder"
                   value={folderDraft}
-                  onChange={e => setFolderDraft(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') { setCodeFolder(folderDraft); setEditingFolder(false); }
-                    if (e.key === 'Escape') setEditingFolder(false);
+                  onChange={(e) => setFolderDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setCodeFolder(folderDraft);
+                      setEditingFolder(false);
+                    }
+                    if (e.key === "Escape") setEditingFolder(false);
                   }}
                   placeholder="e.g. /Users/you/code/your-repo"
                   className="border border-gray-300 rounded px-2 py-1 text-xs font-mono"
                   autoFocus
                 />
-                <p className="text-gray-400">Where your copy of the repo lives. Saved in this browser only.</p>
+                <p className="text-gray-400">
+                  Where your copy of the repo lives. Saved in this browser only.
+                </p>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => { setCodeFolder(folderDraft); setEditingFolder(false); }}
+                    onClick={() => {
+                      setCodeFolder(folderDraft);
+                      setEditingFolder(false);
+                    }}
                     className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 font-medium"
                   >
                     Save
@@ -398,23 +467,32 @@ export default function WaypointDetail({
                   type="text"
                   aria-label="Your team's GitHub repo"
                   value={repoDraft}
-                  onChange={e => { setRepoDraft(e.target.value); setRepoError(false); }}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') saveRepo();
-                    if (e.key === 'Escape') setEditingRepo(false);
+                  onChange={(e) => {
+                    setRepoDraft(e.target.value);
+                    setRepoError(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") saveRepo();
+                    if (e.key === "Escape") setEditingRepo(false);
                   }}
                   placeholder="https://github.com/your-org/your-repo"
                   className="border border-gray-300 rounded px-2 py-1 text-xs font-mono"
                   autoFocus
                 />
                 {repoError ? (
-                  <p className="text-red-600">That doesn&apos;t look like a GitHub repo link.</p>
+                  <p className="text-red-600">
+                    That doesn&apos;t look like a GitHub repo link.
+                  </p>
                 ) : !isOwnSetting && SITE_REPO_URL ? (
                   <p className="text-gray-400">
-                    Your team&apos;s default is set by your instructor. Saving here overrides it in this browser only.
+                    Your team&apos;s default is set by your instructor. Saving
+                    here overrides it in this browser only.
                   </p>
                 ) : (
-                  <p className="text-gray-400">Paste the address of your repo on GitHub. Saved in this browser only.</p>
+                  <p className="text-gray-400">
+                    Paste the address of your repo on GitHub. Saved in this
+                    browser only.
+                  </p>
                 )}
                 <div className="flex gap-2">
                   <button
@@ -435,8 +513,8 @@ export default function WaypointDetail({
                       className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50"
                     >
                       {SITE_REPO_URL
-                        ? `Use team default (${SITE_REPO_URL.replace('https://github.com/', '')})`
-                        : 'Remove my repo setting'}
+                        ? `Use team default (${SITE_REPO_URL.replace("https://github.com/", "")})`
+                        : "Remove my repo setting"}
                     </button>
                   )}
                 </div>

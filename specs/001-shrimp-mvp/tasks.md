@@ -124,10 +124,12 @@ Phase 8 (T022–T024)  ← after all phases
 ```
 
 Within Phase 3:
+
 - T007 (WaypointNode) → T008 (WaypointGraph) → T010 (wire into ShrimpApp)
 - T009 (WaypointDetail) can run in parallel with T008
 
 Within Phase 5:
+
 - T014 (WaypointForm) → T015 (create) → T016 (edit) → T017 (delete)
 
 ## Parallel Execution Opportunities

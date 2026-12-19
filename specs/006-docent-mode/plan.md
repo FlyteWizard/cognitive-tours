@@ -28,7 +28,7 @@ Add an optional per-stop narrative field to tours so that tour authors can write
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design._
 
 - [x] **I. Simplicity**: One new nullable DB field, one new TypeScript type (`TourStop`), one conditional UI element. No premature abstraction. `TourStop` is justified by two concrete use cases (editor + reader).
 - [x] **II. Incremental Growth**: The feature is a single self-contained PR. Each implementation task leaves the codebase in a compiling, runnable state.
@@ -83,20 +83,24 @@ app/
 **A1 — Prisma schema**: Add `narrative String?` to `TourWaypoint`. Run `prisma db push` locally (and separately against Turso using production env vars). Regenerate Prisma client.
 
 **A2 — TypeScript types**: In `app/lib/types.ts`:
+
 - Add `export interface TourStop { waypointId: string; narrative?: string; }`
 - Change `Tour.waypointIds: string[]` → `Tour.stops: TourStop[]`
 
 **A3 — Mapper**: In `app/lib/db-mappers.ts`, update `toTour()` to produce `stops: TourStop[]` from the sorted `TourWaypoint` rows, mapping `tw.narrative ?? undefined` per stop.
 
-**A4 — Fix type errors — mock data and seed**: 
+**A4 — Fix type errors — mock data and seed**:
+
 - `app/lib/mock-data.ts`: Update `INITIAL_TOURS` — each tour replaces `waypointIds: string[]` with `stops: TourStop[]` (narrative left undefined for all seed stops).
 - `app/api/data/route.ts`: Update the seed loop's `waypoints.create` call — now maps `t.stops` instead of `t.waypointIds`.
 
 **A5 — Fix type errors — API routes**:
+
 - `app/api/tours/route.ts` (POST): Read `body.stops` instead of `body.waypointIds`. Map to `{ waypointId, order, narrative: s.narrative?.trim() || null }` in the `create` call.
 - `app/api/tours/[id]/route.ts` (PUT): When `body.stops !== undefined`, delete existing `TourWaypoint` rows and recreate from `body.stops`. Normalize empty narrative to null.
 
 **A6 — Fix type errors — CognitiveToursApp.tsx**: Update all call sites that reference `tour.waypointIds`:
+
 - `activeTourLength`: `activeTour?.stops.length`
 - `selectTour`: `tour?.stops[0]?.waypointId`
 - `onNext` / `onPrev`: index into `activeTour.stops[n].waypointId`
@@ -111,6 +115,7 @@ At the end of Phase A, the app compiles and all existing functionality works —
 **B1**: In `TourBar.tsx`, change `TourEditorState.waypointIds: string[]` to `stops: TourStop[]`. Update all internal editor helpers (`addWaypointToTour`, `removeWaypointFromTour`, `moveWaypoint`, `openCreate`, `openEdit`, `saveEditor`) to operate on `stops: TourStop[]`.
 
 **B2**: In the editor modal's waypoint list (`editor.stops.map(...)`), add a `<textarea>` below each stop's label row:
+
 - `placeholder="Narrative for this stop (optional)"`
 - `value={stop.narrative ?? ''}`
 - `onChange` updates `stops[idx].narrative`
@@ -123,17 +128,22 @@ At the end of Phase B, authors can write and save narrative. Readers don't see i
 ### Phase C — Reader: narrative display below tour bar
 
 **C1**: In `CognitiveToursApp.tsx`, compute the current narrative:
+
 ```typescript
-const currentNarrative = activeTour?.stops[activeTourStep]?.narrative?.trim() ?? '';
+const currentNarrative =
+  activeTour?.stops[activeTourStep]?.narrative?.trim() ?? "";
 ```
 
 **C2**: Render the narrative area conditionally, immediately below the `<TourBar .../>` element and above the `<div className="flex flex-1 ...">`:
+
 ```tsx
-{currentNarrative && (
-  <div className="bg-amber-50 border-l-4 border-amber-400 text-sm text-amber-900 px-4 py-2 shrink-0">
-    {currentNarrative}
-  </div>
-)}
+{
+  currentNarrative && (
+    <div className="bg-amber-50 border-l-4 border-amber-400 text-sm text-amber-900 px-4 py-2 shrink-0">
+      {currentNarrative}
+    </div>
+  );
+}
 ```
 
 At the end of Phase C, the full feature is complete. Narrative shows below the tour bar when present, disappears when absent.

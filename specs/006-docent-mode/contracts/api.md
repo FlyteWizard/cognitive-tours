@@ -39,7 +39,10 @@ These contracts describe the changed API surface for the Docent Mode feature. On
   "description": "string",
   "stops": [
     { "waypointId": "w1" },
-    { "waypointId": "w2", "narrative": "Optional narrative text for this stop." }
+    {
+      "waypointId": "w2",
+      "narrative": "Optional narrative text for this stop."
+    }
   ]
 }
 ```
@@ -51,6 +54,7 @@ These contracts describe the changed API surface for the Docent Mode feature. On
 Same shape as GET /api/data Tour object above.
 
 ### Validation
+
 - `id` and `name` are required (unchanged).
 - `stops` may be an empty array.
 - `narrative` values that are empty strings are normalised to null before storage.

@@ -8,7 +8,7 @@
 
 **Input**: User description: "Two graph UX improvements: (1) Tour Focus Mode — when a tour is active, waypoints not in the tour are dimmed to ~20% opacity; edges between non-tour nodes also dimmed; full opacity when no tour is selected. (2) Edge Labels — existing labels should be visible on the graph, and users should be prompted to optionally add a label when creating a new connection."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 — Focus on a Tour Without Losing the Map (Priority: P1)
 
@@ -81,7 +81,7 @@ without typing — verify the unlabelled connection is created normally with no 
 - What if an edge label is very long? The label is truncated or wrapped to fit; it does not
   occlude other graph elements.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -108,7 +108,7 @@ without typing — verify the unlabelled connection is created normally with no 
 - **FR-010**: After the prompt is submitted, the edge MUST appear on the graph with its label
   (if any) visible immediately.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

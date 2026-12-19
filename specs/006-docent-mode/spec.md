@@ -8,7 +8,7 @@
 
 **Input**: User description: "Feature: Docent Mode -- Per-step narrative for tours"
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 — Author Writes Narrative Per Stop During Tour Creation/Edit (Priority: P1)
 
@@ -66,7 +66,7 @@ A tour author returns to a previously created tour and wants to refine the narra
 
 ---
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -88,7 +88,7 @@ A tour author returns to a previously created tour and wants to refine the narra
 
 ---
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

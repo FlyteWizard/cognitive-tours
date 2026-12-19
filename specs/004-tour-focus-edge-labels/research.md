@@ -18,6 +18,7 @@ standard mechanism for per-element visual customisation without custom renderers
 with the user's intent to visually de-emphasise the element as a whole.
 
 **Alternatives considered**:
+
 - CSS class toggle on a wrapping element: would require custom node types and class injection,
   much more code for the same result.
 - Dimming via custom `WaypointNode` prop: would require adding an `isDimmed` prop to the node
@@ -35,6 +36,7 @@ including the `label` property on the edge. It handles positioning, wrapping, an
 automatically. No custom `EdgeLabel` component is needed at this scale.
 
 **Alternatives considered**:
+
 - Custom edge component with a `<EdgeLabelRenderer>`: more control over styling but far more
   code for what amounts to plain text display.
 
@@ -50,6 +52,7 @@ drag-release and edge confirmation. It does not need to be in ShrimpApp state, p
 or stored in a context. Local state is the simplest correct solution.
 
 **Alternatives considered**:
+
 - Modal component in ShrimpApp triggered by a callback: would require lifting state up and
   adding a new callback prop, adding complexity with no benefit.
 - Storing pending connection in ShrimpApp: unnecessary — ShrimpApp only needs to know about

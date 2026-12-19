@@ -1,0 +1,120 @@
+{
+  "waypoints": [
+    {
+      "id": "example-import-need",
+      "origin": "example-import-origin-need",
+      "label": "Carry a map backup into another site",
+      "type": "User Need",
+      "description": "Move a map between sites without losing work already on the destination map.",
+      "position": { "x": 0, "y": 0 }
+    },
+    {
+      "id": "example-import-feature",
+      "origin": "example-import-origin-feature",
+      "label": "Import a JSON map backup",
+      "type": "Feature",
+      "description": "Read a backup, preview what will be added or matched, and merge it into the current map.",
+      "position": { "x": 320, "y": 0 }
+    },
+    {
+      "id": "example-import-adr",
+      "origin": "example-import-origin-adr",
+      "label": "Use source identities to recognize imported records",
+      "type": "ADR",
+      "description": "Unique origin values match records from the same source backup without relying on destination IDs.",
+      "position": { "x": 320, "y": -180 }
+    },
+    {
+      "id": "example-import-risk",
+      "origin": "example-import-origin-risk",
+      "label": "Avoid duplicates and accidental tour replacement",
+      "type": "Risk",
+      "description": "Repeated backups can create duplicates, and replacing a changed tour can discard local edits if its versions are not reviewed.",
+      "position": { "x": 640, "y": 180 }
+    },
+    {
+      "id": "example-import-tour-review",
+      "origin": "example-import-origin-tour-review",
+      "label": "Review changed tours before replacing",
+      "type": "Test",
+      "description": "Checks that a changed tour is shown for comparison and is replaced only when selected.",
+      "position": { "x": 640, "y": 0 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "example-import-supports",
+      "origin": "example-import-origin-supports",
+      "source": "example-import-need",
+      "target": "example-import-feature",
+      "label": "supported by"
+    },
+    {
+      "id": "example-import-adr-leads",
+      "origin": "example-import-origin-adr-leads",
+      "source": "example-import-adr",
+      "target": "example-import-feature",
+      "label": "leads to"
+    },
+    {
+      "id": "example-import-risk-threatens",
+      "origin": "example-import-origin-risk-threatens",
+      "source": "example-import-risk",
+      "target": "example-import-feature",
+      "label": "threatens"
+    },
+    {
+      "id": "example-import-validates-review",
+      "origin": "example-import-origin-validates-review",
+      "source": "example-import-tour-review",
+      "target": "example-import-feature",
+      "label": "validates"
+    }
+  ],
+  "tours": [
+    {
+      "id": "example-import-tour",
+      "origin": "example-import-origin-tour",
+      "name": "Importing a map safely",
+      "description": "See why import uses source identities, how the preview protects the destination map, and what to review before replacing a changed tour.",
+      "stops": [
+        {
+          "waypointId": "example-import-need",
+          "narrative": "A backup should add what is missing without erasing the destination's existing map."
+        },
+        {
+          "waypointId": "example-import-adr",
+          "narrative": "Stable origin values distinguish records from the same source backup, even when their destination IDs differ."
+        },
+        {
+          "waypointId": "example-import-feature",
+          "narrative": "The preview uses those identities to label additions and matches before the merge runs atomically."
+        },
+        {
+          "waypointId": "example-import-risk",
+          "narrative": "Replacing a changed tour can discard local edits, so inspect both versions before making that choice."
+        },
+        {
+          "waypointId": "example-import-tour-review",
+          "narrative": "The Test waypoint, present only in this modified backup, represents checking that comparison and optional replacement."
+        }
+      ]
+    },
+    {
+      "id": "example-import-review-tour",
+      "origin": "example-import-origin-review-tour",
+      "name": "Reviewing a changed tour",
+      "description": "What to check when an imported tour differs from the local copy.",
+      "stops": [
+        {
+          "waypointId": "example-import-feature",
+          "narrative": "The preview keeps existing records and identifies the tour whose backup content changed."
+        },
+        {
+          "waypointId": "example-import-tour-review",
+          "narrative": "Review both versions first; leave the local tour untouched unless the backup version is selected."
+        }
+      ]
+    }
+  ]
+}

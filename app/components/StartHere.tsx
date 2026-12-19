@@ -1,13 +1,20 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 // A short "Start here" walkthrough of the screen (Nov 7, after floorplan's
 // one-minute intro). It runs on a browser's first visit to a site and can be
 // replayed from the header button. Each step highlights one part of the
 // screen, found by a CSS selector; nothing about the map's data changes.
 
-export const START_HERE_SEEN_KEY = 'cognitive-tours:start-here-seen';
+export const START_HERE_SEEN_KEY = "cognitive-tours:start-here-seen";
 
 type Step = {
   target: string;
@@ -25,55 +32,49 @@ function stepsFor(mapIsEmpty: boolean, hasTours: boolean): Step[] {
     return [
       {
         target: MAP,
-        title: 'This map is empty',
-        body:
-          'A map holds waypoints, the places worth knowing in a project: goals, needs, decisions, code, tests and open questions. Tours are guided walks through them, written by people. Start with Add first waypoint.',
+        title: "This map is empty",
+        body: "A map holds waypoints, the places worth knowing in a project: goals, needs, decisions, code, tests and open questions. Tours are guided walks through them, written by people. Start with Add first waypoint.",
       },
       {
         target: SKILLS,
-        title: 'Or start from a draft',
-        body:
-          'Claude Code skills shows how to draft a starting map from your repo with Claude Code, for you to check and rewrite in your own words.',
+        title: "Or start from a draft",
+        body: "Claude Code skills shows how to draft a starting map from your repo with Claude Code, for you to check and rewrite in your own words.",
       },
     ];
   }
   const steps: Step[] = [
     {
       target: MAP,
-      title: 'The map',
-      body:
-        'Each box is a waypoint: a goal, a need, a decision, some code, a test or an open question. Lines show how they relate. Drag to move around, scroll to zoom, click a box to read it.',
+      title: "The map",
+      body: "Each box is a waypoint: a goal, a need, a decision, some code, a test or an open question. Lines show how they relate. Drag to move around, scroll to zoom, click a box to read it.",
     },
   ];
   if (hasTours) {
     steps.push(
       {
-        target: '#tour-select',
-        title: 'Tours',
-        body:
-          'A tour is a guided walk through the map, written by a person to explain how the pieces connect, from why to code. Pick one here.',
+        target: "#tour-select",
+        title: "Tours",
+        body: "A tour is a guided walk through the map, written by a person to explain how the pieces connect, from why to code. Pick one here.",
       },
       {
         target: '[data-start-here="tour-controls"]',
-        title: 'Step through a tour',
-        body:
-          'Each stop speaks in a bubble on the map: the tour author\'s words, with Next and Prev to move along. The panel on the right says more about the waypoint and links to its code. Exit tour (or Esc) takes you back to the whole map.',
+        title: "Step through a tour",
+        body: "Each stop speaks in a bubble on the map: the tour author's words, with Next and Prev to move along. The panel on the right says more about the waypoint and links to its code. Exit tour (or Esc) takes you back to the whole map.",
         showTour: true,
       },
     );
   }
   steps.push({
     target: SKILLS,
-    title: 'Make your own',
-    body:
-      'Add Waypoint and + New Tour let you write your own. Claude Code skills drafts a starting map from your repo, for you to check and rewrite in your own words.',
+    title: "Make your own",
+    body: "Add Waypoint and + New Tour let you write your own. Claude Code skills drafts a starting map from your repo, for you to check and rewrite in your own words.",
   });
   return steps;
 }
 
 function readSeen(): boolean {
   try {
-    return localStorage.getItem(START_HERE_SEEN_KEY) === '1';
+    return localStorage.getItem(START_HERE_SEEN_KEY) === "1";
   } catch {
     return true; // storage blocked: don't pop up on every visit
   }
@@ -81,7 +82,7 @@ function readSeen(): boolean {
 
 function markSeen() {
   try {
-    localStorage.setItem(START_HERE_SEEN_KEY, '1');
+    localStorage.setItem(START_HERE_SEEN_KEY, "1");
   } catch {
     // storage blocked; nothing to remember
   }
@@ -104,7 +105,10 @@ export function StartHere({
   const [rect, setRect] = useState<DOMRect | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
-  const steps = useMemo(() => stepsFor(mapIsEmpty, hasTours), [mapIsEmpty, hasTours]);
+  const steps = useMemo(
+    () => stepsFor(mapIsEmpty, hasTours),
+    [mapIsEmpty, hasTours],
+  );
   const step = open ? steps[Math.min(index, steps.length - 1)] : null;
 
   // First visit to this site in this browser: open once. The timeout keeps
@@ -127,12 +131,12 @@ export function StartHere({
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== "Escape") return;
       e.stopPropagation();
       close();
     };
-    window.addEventListener('keydown', handler, true);
-    return () => window.removeEventListener('keydown', handler, true);
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
   }, [open, close]);
 
   // Show the tour this step needs, then find the step's target. The stop bubble
@@ -163,11 +167,11 @@ export function StartHere({
       const el = document.querySelector(step.target);
       setRect(el ? el.getBoundingClientRect() : null);
     };
-    window.addEventListener('resize', onResize);
+    window.addEventListener("resize", onResize);
     return () => {
       if (timer) clearTimeout(timer);
       clearTimeout(settle);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener("resize", onResize);
     };
   }, [step, onShowTour]);
 
@@ -183,7 +187,7 @@ export function StartHere({
   const last = index >= steps.length - 1;
 
   let cardStyle: React.CSSProperties;
-  if (rect && typeof window !== 'undefined') {
+  if (rect && typeof window !== "undefined") {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const big = rect.width * rect.height > vw * vh * 0.3;
@@ -196,16 +200,20 @@ export function StartHere({
       // Tall and narrow (a side panel): beside it, on whichever side has room.
       const roomLeft = rect.left - GAP - CARD_WIDTH >= 16;
       cardStyle = {
-        left: roomLeft ? rect.left - GAP - CARD_WIDTH : Math.min(rect.right + GAP, vw - CARD_WIDTH - 16),
+        left: roomLeft
+          ? rect.left - GAP - CARD_WIDTH
+          : Math.min(rect.right + GAP, vw - CARD_WIDTH - 16),
         top: Math.max(16, rect.top + 40),
       };
     } else {
       const left = Math.max(16, Math.min(rect.left, vw - CARD_WIDTH - 16));
       const below = rect.bottom + GAP + 220 < vh;
-      cardStyle = below ? { left, top: rect.bottom + GAP } : { left, bottom: vh - rect.top + GAP };
+      cardStyle = below
+        ? { left, top: rect.bottom + GAP }
+        : { left, bottom: vh - rect.top + GAP };
     }
   } else {
-    cardStyle = { left: '50%', top: '30%', transform: 'translateX(-50%)' };
+    cardStyle = { left: "50%", top: "30%", transform: "translateX(-50%)" };
   }
 
   return (
@@ -229,7 +237,7 @@ export function StartHere({
                 top: rect.top - 4,
                 width: rect.width + 8,
                 height: rect.height + 8,
-                boxShadow: '0 0 0 9999px rgba(0,0,0,0.35)',
+                boxShadow: "0 0 0 9999px rgba(0,0,0,0.35)",
               }}
             />
           )}
@@ -242,16 +250,21 @@ export function StartHere({
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
               Intro · {index + 1} of {steps.length}
             </p>
-            <h2 className="mt-1 text-base font-semibold text-gray-900">{step.title}</h2>
+            <h2 className="mt-1 text-base font-semibold text-gray-900">
+              {step.title}
+            </h2>
             <p className="mt-1">{step.body}</p>
             <div className="mt-3 flex items-center gap-2">
-              <button onClick={close} className="text-xs text-gray-500 underline hover:text-gray-700">
+              <button
+                onClick={close}
+                className="text-xs text-gray-500 underline hover:text-gray-700"
+              >
                 Skip
               </button>
               <span className="flex-1" />
               {index > 0 && (
                 <button
-                  onClick={() => setIndex(i => i - 1)}
+                  onClick={() => setIndex((i) => i - 1)}
                   className="rounded border border-gray-300 px-3 py-1 text-xs text-gray-700 hover:bg-gray-50"
                 >
                   Back
@@ -259,10 +272,10 @@ export function StartHere({
               )}
               <button
                 ref={nextRef}
-                onClick={() => (last ? close() : setIndex(i => i + 1))}
+                onClick={() => (last ? close() : setIndex((i) => i + 1))}
                 className="rounded bg-gray-900 px-3 py-1 text-xs font-semibold text-white hover:bg-gray-700"
               >
-                {last ? 'Done' : 'Next'}
+                {last ? "Done" : "Next"}
               </button>
             </div>
           </div>

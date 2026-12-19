@@ -8,7 +8,7 @@
 
 **Input**: User description: "Build Shrimp 2.0 MVP: a lightweight understanding map for software projects. Waypoints are meaningful places in a software project that help a human understand intent, rationale, architecture, tests, risks, or AI instructions. Tours are ordered paths through waypoints that guide understanding. The first version is manual: users create waypoints, connect them, and build tours. The app should have a graph view on the left, a waypoint detail panel on the right, and a tour selector at the top. Waypoint types: User Need, Feature, ADR, Code Component, Test, Risk, AI Instruction, Open Question. Two sample tours: New Developer Orientation and Why Waypoints and Tours Exist. Do not implement authentication, GitHub integration, AI summarization, repo parsing, or database persistence yet. Use mock data and local state only."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Explore the Understanding Map (Priority: P1)
 
@@ -153,7 +153,7 @@ order, reorder them, and verify the tour appears in the selector and navigates i
   automatically, and the waypoint MUST be removed from any tour that contains it. Tours that become
   empty as a result of deletion MUST remain in the tour selector (the tour itself is not deleted).
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -199,7 +199,7 @@ order, reorder them, and verify the tour appears in the selector and navigates i
 - **Tour**: An ordered sequence of Waypoints. Has: unique ID, name, and an ordered list of waypoint IDs.
 - **AppState**: The top-level state container holding all Waypoints, Connections, and Tours.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

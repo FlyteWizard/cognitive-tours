@@ -8,6 +8,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test:unit && npm run test:browser && npm run test:import-e2e",
+    "test:unit": "node --import tsx --test tests/import-map.test.ts tests/playwright-setup.test.ts",
+    "test:browser": "playwright test",
+    "test:import-e2e": "tsx tests/run-import-e2e.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -35,7 +41,9 @@
     "dotenv-cli": "^11.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "eslint-config-prettier": "^10.2.0",
     "playwright": "^1.60.0",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4",
     "tsx": "^4.22.3",
     "typescript": "^5"

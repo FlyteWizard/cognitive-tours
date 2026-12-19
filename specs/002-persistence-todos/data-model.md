@@ -11,14 +11,14 @@ component layer — components still receive and mutate the same `Waypoint`, `Wa
 ```ts
 // app/lib/types.ts (no changes required)
 export type WaypointType =
-  | 'User Need'
-  | 'Feature'
-  | 'ADR'
-  | 'Code Component'
-  | 'Test'
-  | 'Risk'
-  | 'AI Instruction'
-  | 'Open Question';
+  | "User Need"
+  | "Feature"
+  | "ADR"
+  | "Code Component"
+  | "Test"
+  | "Risk"
+  | "AI Instruction"
+  | "Open Question";
 
 export interface Waypoint {
   id: string;
@@ -51,9 +51,9 @@ since they are lifecycle/transient concerns):
 
 ```ts
 // Inside ShrimpApp:
-type LoadState = 'loading' | 'ready' | 'error';
+type LoadState = "loading" | "ready" | "error";
 
-const [loadState, setLoadState] = useState<LoadState>('loading');
+const [loadState, setLoadState] = useState<LoadState>("loading");
 const [errorMessage, setErrorMessage] = useState<string | null>(null);
 ```
 
@@ -105,6 +105,7 @@ model TourWaypoint {
 ```
 
 **Notes**:
+
 - `Waypoint.type` is stored as a plain `String`. The `WaypointType` union is enforced at the
   TypeScript layer by the `db-mappers.ts` mapping function.
 - `Waypoint.posX` / `posY` store the React Flow node position. This satisfies the assumption
@@ -120,8 +121,13 @@ model TourWaypoint {
 These pure functions convert between Prisma model shapes and AppState types:
 
 ```ts
-import type { Waypoint as PrismaWaypoint, Edge as PrismaEdge, Tour as PrismaTour, TourWaypoint } from '@prisma/client';
-import type { Waypoint, WaypointEdge, Tour, WaypointType } from './types';
+import type {
+  Waypoint as PrismaWaypoint,
+  Edge as PrismaEdge,
+  Tour as PrismaTour,
+  TourWaypoint,
+} from "@prisma/client";
+import type { Waypoint, WaypointEdge, Tour, WaypointType } from "./types";
 
 export function toWaypoint(row: PrismaWaypoint): Waypoint {
   return {
@@ -149,7 +155,7 @@ export function toTour(row: PrismaTour & { waypoints: TourWaypoint[] }): Tour {
     id: row.id,
     name: row.name,
     description: row.description,
-    waypointIds: sorted.map(tw => tw.waypointId),
+    waypointIds: sorted.map((tw) => tw.waypointId),
   };
 }
 ```

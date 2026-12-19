@@ -37,13 +37,14 @@ Usage: `/suggest-tour`, optionally `since YYYY-MM-DD` and/or
    write the address anywhere else (a tracked file, a commit, an
    issue): a site has no login, so its address is the key to editing
    its map.
+
 2. **Read the map, fresh.** Fetch `<site>/api/data` with a plain GET
    (`curl -sS <site>/api/data`) into a scratch file, even if it was
    read earlier in the conversation: the user may have just added
    waypoints. It holds `waypoints`, `edges` (`source`, `target`,
    `label`) and `tours` (`name`, `description`, `stops` in order, each
    `{waypointId, narrative}`). Nothing is written until step 3, and then
-only what the user approved.
+   only what the user approved.
 3. **Since when.** Use the `since` argument if given. Otherwise use the
    date of the newest `backups/backup-*.json` if there is one, or else
    today. Use `git log --since='<date> 00:00'` (the `00:00` matters: a bare date means that day at the current time) (and `.bram/worklist-history/`, or `resources/worklist-history/`
@@ -153,13 +154,14 @@ or leave it in a file.
 
 The tour description and the narratives are where the understanding
 goes, so they're the user's. First say exactly what changed, **always
-naming the tour**: "Added stops 4 and 7 (*Team sites*, *Skills plugin*)
+naming the tour**: "Added stops 4 and 7 (_Team sites_, _Skills plugin_)
 to the tour **Architecture**" or "Created the tour **Skills** with 5
 stops". Never just "the tour has changed". Then, briefly:
 
 > Open the map (refresh it if it was open), pick **<tour name>** from
 > the tour menu, and click **Edit tour**; the new stops have a **red
 > halo** and a "new" label. Write:
+>
 > - the **tour description** (new tour): what it's for and who it's for;
 > - the narrative for stops <N, M, …> (each new stop, and any stop
 >   before one): each box is headed "→ to stop N+1: <label>". Why does

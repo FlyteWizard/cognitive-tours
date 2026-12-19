@@ -3,12 +3,12 @@
 ## New utility: app/lib/tour-markdown.ts
 
 ```ts
-export function tourSlug(name: string): string
+export function tourSlug(name: string): string;
 // Input:  "Triple Debt Tour"
 // Output: "triple-debt-tour"
 // Rules: lowercase, replace non-alphanumeric runs with '-', trim leading/trailing '-'
 
-export function generateTourMarkdown(tour: Tour, waypoints: Waypoint[]): string
+export function generateTourMarkdown(tour: Tour, waypoints: Waypoint[]): string;
 // Returns a complete markdown string for the tour.
 // Format:
 //   # <tour.name>
@@ -34,7 +34,10 @@ interface TourMarkdownViewProps {
   waypoints: Waypoint[];
 }
 
-export default function TourMarkdownView({ tour, waypoints }: TourMarkdownViewProps): JSX.Element
+export default function TourMarkdownView({
+  tour,
+  waypoints,
+}: TourMarkdownViewProps): JSX.Element;
 // Read-only. No callbacks. Renders tour as styled prose JSX.
 // Scrollable. Replaces WaypointGraph in the left panel.
 ```
@@ -49,11 +52,13 @@ onToggleMarkdownView: () => void;
 ```
 
 Toggle button behaviour:
+
 - Only rendered when `activeTourId !== null`
 - Visual state: active/pressed when `markdownViewOpen === true`
 - Label: "Markdown" (active) / "Graph" (inactive) — or a single toggle label, designer's choice
 
 Export button behaviour:
+
 - Only rendered when `activeTourId !== null`
 - Label: "Export ↓"
 - On click: generates markdown string, triggers `<a download="...">` browser download
@@ -66,12 +71,13 @@ const [markdownViewOpen, setMarkdownViewOpen] = useState(false);
 // Reset to false inside selectTour() when id changes.
 
 const onToggleMarkdownView = useCallback(
-  () => setMarkdownViewOpen(v => !v),
-  []
+  () => setMarkdownViewOpen((v) => !v),
+  [],
 );
 ```
 
 Left panel render:
+
 ```tsx
 {markdownViewOpen && activeTour
   ? <TourMarkdownView tour={activeTour} waypoints={waypoints} />

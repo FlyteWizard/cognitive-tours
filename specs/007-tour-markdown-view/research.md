@@ -25,10 +25,11 @@
 **Rationale**: `TourBar` already receives `tours`, `activeTourId`, and `waypoints`. All data needed to generate the markdown string and trigger the download is in scope. A lift-up would add indirection with no benefit.
 
 **Browser download pattern** (no library needed):
+
 ```ts
-const blob = new Blob([markdown], { type: 'text/markdown' });
+const blob = new Blob([markdown], { type: "text/markdown" });
 const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
+const a = document.createElement("a");
 a.href = url;
 a.download = filename;
 a.click();

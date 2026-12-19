@@ -10,8 +10,8 @@ disable-model-invocation: false
 Purpose: the intent-layer counterpart to `/audit-waypoints` and
 `/audit-tours`. Those check the map against the code (technical
 drift). This one checks the **intent**, the reasons the code exists,
-against what the code now does: the Triple Debt model's *intent
-debt*. It finds two kinds of gap, and lets the user say which each
+against what the code now does: the Triple Debt model's _intent
+debt_. It finds two kinds of gap, and lets the user say which each
 one is:
 
 - **The code may work against the intent:** a change that goes
@@ -47,6 +47,7 @@ Usage: `/audit-intent`, optionally `since YYYY-MM-DD` and/or
    write the address anywhere else (a tracked file, a commit, an
    issue): a site has no login, so its address is the key to editing
    its map.
+
 2. **Read the map.** Fetch `<site>/api/data` with a plain GET
    (`curl -sS <site>/api/data`) into a scratch file and work from it
    with `jq`. It holds `waypoints` (`id`, `label`, `type`,
@@ -63,8 +64,8 @@ Usage: `/audit-intent`, optionally `since YYYY-MM-DD` and/or
 
 - **From the map:** every Goal, User Need, Feature and ADR waypoint
   (label, description, notes, file path), and their edges to Code
-  Components and Tests: *motivates*, *supported by*, *implemented by*,
-  *leads to*, *validates*, and labels that mean the same (e.g.
+  Components and Tests: _motivates_, _supported by_, _implemented by_,
+  _leads to_, _validates_, and labels that mean the same (e.g.
   "implemented in", "addressed by", "validated by").
 - **From the repo, if present:** a constitution
   (`.specify/memory/constitution.md` or similar), specs (`specs/`), ADR
@@ -103,7 +104,7 @@ flag:
   toward is not drift);
 - an ADR for describing history: an ADR that a later decision
   replaced is a finding only if nothing on the map or in the repo says
-  it was replaced (no *supersedes* edge, no "Superseded" or "Reversed"
+  it was replaced (no _supersedes_ edge, no "Superseded" or "Reversed"
   note, no newer ADR);
 - style, tone or wording.
 
@@ -139,7 +140,7 @@ them").
 
 Do not ask which ones to fix, and do not offer to apply anything. If
 the user says the intent is out of date, the fix is theirs: rewrite
-the waypoint in the app, add a *supersedes* edge and a new ADR
+the waypoint in the app, add a _supersedes_ edge and a new ADR
 waypoint, or edit the intent document. If they say the code works
 against the intent, the fix is a code change they decide on, outside
 this skill.

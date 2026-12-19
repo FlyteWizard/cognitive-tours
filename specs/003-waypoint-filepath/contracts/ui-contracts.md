@@ -34,8 +34,8 @@ onSave({
   type,
   description,
   notes: notes.trim() || undefined,
-  filePath: filePath.trim() || undefined,   // empty → undefined (absent)
-})
+  filePath: filePath.trim() || undefined, // empty → undefined (absent)
+});
 ```
 
 ---

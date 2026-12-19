@@ -8,7 +8,7 @@
 
 ## Why
 
-- **Code outruns understanding.** With AI writing more of it, teams ship code nobody fully understands, and lose track of *why* it is the way it is (cognitive debt and intent debt).
+- **Code outruns understanding.** With AI writing more of it, teams ship code nobody fully understands, and lose track of _why_ it is the way it is (cognitive debt and intent debt).
 - **Writing the tour is how you get it back.** You place waypoints (goals, needs, decisions, code, tests, risks, open questions), connect them, and write guided tours that walk from why to how. Tours you write yourself rebuild your own understanding; tours you share pass some of it on.
 - **AI is a scaffold, not a substitute.** Claude Code skills can draft a starting map or ask you the right questions, but the understanding stays yours.
 
@@ -25,7 +25,7 @@ More in **[Getting started](docs/GETTING-STARTED.md)**, including a map of Flask
 
 The Claude Code plugin **cognitive-tours** works in any repo. In your terminal:
 
-```
+```sh
 claude plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
@@ -39,53 +39,80 @@ Then restart Claude Code. Details, other ways to install, and updating: [Skills 
 
 ## Things to try
 
-| Ask Claude Code | On the map |
-|---|---|
-| "Make a starting map of this repo" | Click **Intro** for the walkthrough |
-| "Help me record what I just did" | Pick a tour and step through it with **Next** |
-| "Add this to a tour" | Open a stop's file in VS Code or on GitHub |
-| "Is my map out of date with the code?" | Write the bridge from one stop to the next in **Edit tour** |
-| "Which of my tours are stale?" | Filter by layer (intent, technical) to see one view of the map |
+| Ask Claude Code                        | On the map                                                     |
+| -------------------------------------- | -------------------------------------------------------------- |
+| "Make a starting map of this repo"     | Click **Intro** for the walkthrough                            |
+| "Help me record what I just did"       | Pick a tour and step through it with **Next**                  |
+| "Add this to a tour"                   | Open a stop's file in VS Code or on GitHub                     |
+| "Is my map out of date with the code?" | Write the bridge from one stop to the next in **Edit tour**    |
+| "Which of my tours are stale?"         | Filter by layer (intent, technical) to see one view of the map |
 
 ## The research
 
 - [From Technical Debt to Cognitive and Intent Debt](https://queue.acm.org/doi/10.1145/3807966) (Storey, ACM Queue, 2026), the research foundation.
-- [*Cognitive Tours: Making Understanding a Deliverable in AI-Assisted Development*](https://arxiv.org/abs/2611.08456) (arXiv, 2026), a longer version of the ICSE 2027 demo paper, which is under review.
+- [_Cognitive Tours: Making Understanding a Deliverable in AI-Assisted Development_](https://arxiv.org/abs/2611.08456) (arXiv, 2026), a longer version of the ICSE 2027 demo paper, which is under review.
 - [An early demo video](https://www.youtube.com/watch?v=I2S5Ee3bzi8) (4 min, Oct 23, 2026); newer walkthroughs coming soon.
-- **Earlier work, 20 years ago:** [*Shared waypoints and social tagging to support collaboration in software development*](https://doi.org/10.1145/1180875.1180906) (Storey, Cheng, Bull and Rigby, CSCW 2006), which introduced waypoints in TagSEA, and [*Presentations by programmers for programmers*](https://doi.org/10.1109/ICSE.2007.67) (Cheng, Desmond and Storey, ICSE 2007), which introduced tours of code ([PDF](docs/papers/tours-2006.pdf)).
+- **Earlier work, 20 years ago:** [_Shared waypoints and social tagging to support collaboration in software development_](https://doi.org/10.1145/1180875.1180906) (Storey, Cheng, Bull and Rigby, CSCW 2006), which introduced waypoints in TagSEA, and [_Presentations by programmers for programmers_](https://doi.org/10.1109/ICSE.2007.67) (Cheng, Desmond and Storey, ICSE 2007), which introduced tours of code ([PDF](docs/papers/tours-2006.pdf)).
 
 ---
 
 ## What it does
 
-Cognitive Tours lets you place waypoints on an interactive graph — each 
-waypoint is a meaningful place in your project: a user need, a design 
-decision, a risk, a key component, a test, or an open question. You then 
+Cognitive Tours lets you place waypoints on an interactive graph — each
+waypoint is a meaningful place in your project: a user need, a design
+decision, a risk, a key component, a test, or an open question. You then
 connect waypoints into guided tours that tell the story of your codebase.
 
-The app is self-documenting: the waypoints and tours in the live app 
+The app is self-documenting: the waypoints and tours in the live app
 describe Cognitive Tours itself.
 
-Tours support **docent mode** — per-step narrative written by the tour author 
-that guides the reader between waypoints, like a museum audio guide. Tours can 
-also be toggled to a **markdown view** and exported as dated snapshots to the 
-`tours/` folder. The graph panel has a **search/filter bar** to find nodes 
+Tours support **docent mode** — per-step narrative written by the tour author
+that guides the reader between waypoints, like a museum audio guide. Tours can
+also be toggled to a **markdown view** and exported as dated snapshots to the
+`tours/` folder. The graph panel has a **search/filter bar** to find nodes
 quickly as the map grows.
 
-New waypoints, whether a skill added them, a teammate did, or you just made 
-one, wear a **red halo** until you click into their description, so nothing 
-slips in unnoticed; the filter panel's **New to you only** shows just those. 
-Come back to the tab after running a skill and the map **reloads by itself**, 
-so what it added appears, with its halo. 
-When something new lands on top of others, the map **makes room** by nudging 
-only the waypoints in the way, so the layout you know stays put. Deleting a 
+New waypoints, whether a skill added them, a teammate did, or you just made
+one, wear a **red halo** until you click into their description, so nothing
+slips in unnoticed; the filter panel's **New to you only** shows just those.
+Come back to the tab after running a skill and the map **reloads by itself**,
+so what it added appears, with its halo.
+When something new lands on top of others, the map **makes room** by nudging
+only the waypoints in the way, so the layout you know stays put. Deleting a
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
+
+**Import backup** accepts the `{ waypoints, edges, tours }` JSON backup format
+returned by `/api/data` (also available from **Download backup**). Choose a
+file, check how many records will be added or skipped, and select **Import
+map**. On a populated map, select **Import backup** in the top bar while
+viewing the full map; on an empty map, the import control appears below
+**Add first waypoint**.
+
+Previously imported records are skipped without overwriting local edits;
+new records are added beside the map. If a matching tour differs, you can
+compare its details, stops and narratives with the backup and opt to replace
+it. Tours are skipped by default; replacing one discards its local tour edits
+but leaves its identity, creation date and existing waypoint content intact.
+If the reviewed data changes before import, review the refreshed preview and
+select again.
+
+Backups now include source identities. For older backups without them, only
+the same unchanged backup can be recognized on a later import; copies made
+before source tracking cannot be identified reliably. Arbitrary JSON and
+markdown exports are not supported.
+
+**Upgrading an existing site:** back up and migrate every affected database
+before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#import-origin-migration-and-rollback)
+for local SQLite, Turso, verification, and recovery.
+
+For an isolated automated test and a manual import checklist, see
+[Testing JSON import](./docs/RESTORE.md#testing-json-import).
 
 ---
 
 ## Ontology (in progress!)
 
-Waypoints are typed - and for now hardcoded.  Edges are not typed.
+Waypoints are typed - and for now hardcoded. Edges are not typed.
 Waypoints can be of type: Goal, User need, feature, ADR, risk, open question, code components
 Tours link waypoints according to a goal (name of the tour)
 
@@ -96,13 +123,13 @@ Tours link waypoints according to a goal (name of the tour)
 A Claude Code plugin, **cognitive-tours**, bundles six skills that work in
 any repo. Install it once, **in your terminal**:
 
-```
+```sh
 claude plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
 or **inside Claude Code** (at Claude's prompt, not the shell's):
 
-```
+```sh
 /plugin install cognitive-tours --marketplace margaretstorey/cognitive-tours
 ```
 
@@ -139,7 +166,7 @@ the right skill.
 **Try the skills on the demo.** The skills run in a copy of the repo a map
 describes, and the demo maps this repo. In a terminal:
 
-```
+```sh
 git clone https://github.com/margaretstorey/cognitive-tours && cd cognitive-tours && claude
 ```
 
@@ -154,6 +181,7 @@ The plugin's files are in [`plugins/cognitive-tours/`](plugins/cognitive-tours/)
 ---
 
 ## Running your own instance
+
 See [SETUP.md](./SETUP.md) for instructions on cloning this to run against your own database and project.
 
 ## Running locally
@@ -162,32 +190,65 @@ See [SETUP.md](./SETUP.md) for instructions on cloning this to run against your 
 git clone https://github.com/margaretstorey/cognitive-tours
 cd cognitive-tours
 npm install
+cp .env.example .env
 npx prisma generate
 npx prisma migrate dev
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open <http://localhost:3000>.
+
+### Development checks
+
+Prettier uses its default settings. Run `npm run format` to format the
+repository or `npm run format:check` to check it. To format a single file,
+run `npx prettier --write path/to/file`.
+
+Run `npm run lint` for ESLint and `npx tsc --noEmit` for the TypeScript
+check. Install Chromium with `npx playwright install chromium`, then run
+`npm test` for the unit, browser, and isolated import tests. To run just one
+group, use `npm run test:unit`, `npm run test:browser`, or
+`npm run test:import-e2e`. Pass Playwright options after `--`, for example
+`npm run test:browser -- tests/start-here.spec.ts`.
+The main browser suite can also be discovered and run with the Playwright
+VS Code extension or `npx playwright test`. Run the isolated import suite
+with its npm command rather than directly from the editor.
+
+The browser tests copy the checked-in test database to a temporary directory
+and never use your development or production database. They start a server
+on port 3000; the import tests use port 3101. GitHub Actions runs these tests
+and all three checks on pushes and pull requests, along with a production
+build using a disposable local database URL.
+
+On a browser-test failure, download `playwright-failures` from the GitHub
+Actions run's artifacts. It contains available screenshots and traces
+from both browser suites and expires after seven days. These artifacts can
+contain rendered test data; share them accordingly. Locally, failure output
+is in `playwright-results/` or `playwright-import-results/`.
+Each suite clears its own output directory when it next runs. To delete both
+directories manually from the repository root (macOS or Linux), run:
+
+```bash
+rm -rf -- playwright-results playwright-import-results
+```
+
+The `.nvmrc` selects Node 24, matching CI; run `nvm use` if you use nvm.
+VS Code recommends the Prettier extension and formats supported files on
+save; change the workspace settings if you prefer not to.
 
 ### Environment variables
 
-To connect to the shared Turso database, 
-create a `.env.local` file:
+The app uses local SQLite outside production. Copy `.env.example` to `.env`
+and set `DATABASE_URL` to your local database. For a separate local test
+server, see `.env.test.example` and [SETUP.md](./SETUP.md).
 
-TURSO_DATABASE_URL=your-turso-url
+Production uses Turso: set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in
+your deployment environment. Never commit credentials.
 
-TURSO_AUTH_TOKEN=your-turso-token
-
-Contact Margaret-Anne for the credentials.
-
-**Note:** The shared database has no conflict protection. If two people 
-edit simultaneously, changes can overwrite each other silently. Coordinate 
-with Margaret-Anne before making significant changes, and back up `/api/data` 
-first. Alternatively, create your own Turso database at turso.tech for 
-isolated local development.
-
-The app uses SQLite locally via Prisma. The production deployment uses 
-Turso (hosted SQLite) on Vercel.
+**Note:** The shared database has no conflict protection. If two people
+edit simultaneously, changes can overwrite each other silently. Coordinate
+with Margaret-Anne before making significant changes, and back up `/api/data`
+first.
 
 ---
 
@@ -204,26 +265,26 @@ See `CLAUDE.md` for the full project state, key decisions, and backlog.
 
 ## Contributing
 
-**If you are a new collaborator, start here:** open the demo and follow 
-the tours before reading any code. "A Research Story Behind Cognitive Tours" 
-explains the research motivation, and "Architecture of the Cognitive Tours 
-App Code" walks through the code. The app is self-documenting: the tours are 
+**If you are a new collaborator, start here:** open the demo and follow
+the tours before reading any code. "A Research Story Behind Cognitive Tours"
+explains the research motivation, and "Architecture of the Cognitive Tours
+App Code" walks through the code. The app is self-documenting: the tours are
 the onboarding.
 
-Read `CLAUDE.md` before touching any code. It is the cognitive layer — the 
+Read `CLAUDE.md` before touching any code. It is the cognitive layer — the
 bridge between intent, understanding, and code.
 
-This project uses a two-Claude workflow: one Claude instance handles 
-planning and architecture (working from CLAUDE.md), another handles 
-implementation via Claude Code. If you are contributing as a developer, 
-start Claude Code from the repo root and it will read CLAUDE.md 
+This project uses a two-Claude workflow: one Claude instance handles
+planning and architecture (working from CLAUDE.md), another handles
+implementation via Claude Code. If you are contributing as a developer,
+start Claude Code from the repo root and it will read CLAUDE.md
 automatically.
 
-**Note for collaborators:** Before making significant changes, visit 
-/api/data and save the JSON as a backup. Deleting a waypoint or a link can 
+**Note for collaborators:** Before making significant changes, visit
+/api/data and save the JSON as a backup. Deleting a waypoint or a link can
 be undone; nothing else can.
 
-The constitution (8 principles) lives at `.specify/memory/constitution.md`. 
+The constitution (8 principles) lives at `.specify/memory/constitution.md`.
 Read it before adding any feature.
 
 ## License
