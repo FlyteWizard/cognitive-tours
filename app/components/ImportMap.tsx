@@ -176,7 +176,7 @@ export default function ImportMap({
         </p>
         <div className="flex w-full flex-wrap items-center gap-3">
           <label className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 font-medium hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-[-2px] focus-within:outline-blue-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-            Choose backup file
+            {fileName ? "Change file" : "Choose backup file"}
             <input
               type="file"
               accept=".json,application/json"
@@ -192,19 +192,62 @@ export default function ImportMap({
         {checking && <p role="status">Checking backup…</p>}
         {data && preview && (
           <>
-            <p>
-              Waypoints: {preview.waypoints.add} to add,{" "}
-              {preview.waypoints.skip} to skip
-            </p>
-            <p>
-              Links: {preview.edges.add} to add, {preview.edges.skip} to skip
-            </p>
-            <p>
-              Tours: {preview.tours.add} to add,{" "}
-              {preview.tours.skip - selectedTours.length} to skip
-              {selectedTours.length > 0 &&
-                `, ${selectedTours.length} to replace`}
-            </p>
+            <section
+              className="w-full space-y-2"
+              aria-labelledby="import-preview"
+            >
+              <h3 id="import-preview" className="font-semibold">
+                Preview
+              </h3>
+              {preview.waypoints.add + preview.edges.add + preview.tours.add >
+                0 && <p>New items will be added to your current map.</p>}
+              <table className="w-full text-left">
+                <caption className="sr-only">Import preview counts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="sr-only">
+                      Item
+                    </th>
+                    <th scope="col" className="font-medium">
+                      Add
+                    </th>
+                    <th scope="col" className="font-medium">
+                      Already present
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" className="py-0.5 font-normal">
+                      Waypoints
+                    </th>
+                    <td>{preview.waypoints.add}</td>
+                    <td>{preview.waypoints.skip}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-0.5 font-normal">
+                      Links
+                    </th>
+                    <td>{preview.edges.add}</td>
+                    <td>{preview.edges.skip}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-0.5 font-normal">
+                      Tours
+                    </th>
+                    <td>{preview.tours.add}</td>
+                    <td>{preview.tours.skip}</td>
+                  </tr>
+                </tbody>
+              </table>
+              {selectedTours.length > 0 && (
+                <p>
+                  {selectedTours.length} already-present tour
+                  {selectedTours.length === 1 ? "" : "s"} selected for
+                  replacement.
+                </p>
+              )}
+            </section>
             {preview.tourChanges.length > 0 && (
               <div className="w-full space-y-2">
                 <p>
@@ -267,7 +310,7 @@ export default function ImportMap({
         )}
       </div>
       {onClose ? (
-        <div className="mt-4 flex shrink-0 justify-end gap-2 border-t pt-4">
+        <div className="mt-4 flex shrink-0 justify-end gap-2 border-t border-gray-200 pt-4">
           <button
             type="button"
             disabled={busy}

@@ -26,7 +26,7 @@ test("imports, reviews and replaces tours through the real application", async (
   );
   await page.goto("/");
 
-  const input = page.getByLabel("Choose backup file");
+  const input = page.getByLabel(/Choose backup file|Change file/);
   await input.setInputFiles({
     name: "invalid.json",
     mimeType: "application/json",
@@ -36,9 +36,9 @@ test("imports, reviews and replaces tours through the real application", async (
     page.getByRole("alert").filter({ hasText: "The file is not valid JSON." }),
   ).toBeVisible();
   await input.setInputFiles(original);
-  await expect(page.getByText("Waypoints: 2 to add, 0 to skip")).toBeVisible();
-  await expect(page.getByText("Links: 1 to add, 0 to skip")).toBeVisible();
-  await expect(page.getByText("Tours: 1 to add, 0 to skip")).toBeVisible();
+  await expect(page.getByRole("row", { name: "Waypoints 2 0" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Links 1 0" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Tours 1 0" })).toBeVisible();
   expect(
     ((await (await request.get("/api/data")).json()) as MapData).waypoints,
   ).toHaveLength(0);
@@ -68,10 +68,10 @@ test("imports, reviews and replaces tours through the real application", async (
   const initialWidth = (await dialog.boundingBox())!.width;
   await dialog.getByLabel("Choose backup file").setInputFiles(expanded);
   await expect(
-    dialog.getByText("Waypoints: 1 to add, 2 to skip"),
+    dialog.getByRole("row", { name: "Waypoints 1 2" }),
   ).toBeVisible();
-  await expect(dialog.getByText("Links: 1 to add, 1 to skip")).toBeVisible();
-  await expect(dialog.getByText("Tours: 1 to add, 1 to skip")).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Links 1 1" })).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Tours 1 1" })).toBeVisible();
   await dialog.getByRole("button", { name: "Import map" }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
@@ -105,10 +105,10 @@ test("imports, reviews and replaces tours through the real application", async (
   await page.getByRole("button", { name: "Import backup" }).click();
   await dialog.getByLabel("Choose backup file").setInputFiles(expanded);
   await expect(
-    dialog.getByText("Waypoints: 0 to add, 3 to skip"),
+    dialog.getByRole("row", { name: "Waypoints 0 3" }),
   ).toBeVisible();
-  await expect(dialog.getByText("Links: 0 to add, 2 to skip")).toBeVisible();
-  await expect(dialog.getByText("Tours: 0 to add, 2 to skip")).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Links 0 2" })).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Tours 0 2" })).toBeVisible();
   await expect(dialog.getByText("Nothing new to import.")).toBeVisible();
   expect((await dialog.boundingBox())!.width).toBeGreaterThan(initialWidth);
   await expect(
@@ -121,8 +121,9 @@ test("imports, reviews and replaces tours through the real application", async (
   const replace = dialog.getByLabel("Replace this tour with the backup");
   await expect(replace).not.toBeChecked();
   await replace.check();
+  await expect(dialog.getByRole("row", { name: "Tours 0 2" })).toBeVisible();
   await expect(
-    dialog.getByText("Tours: 0 to add, 1 to skip, 1 to replace"),
+    dialog.getByText("1 already-present tour selected for replacement."),
   ).toBeVisible();
   const concurrent = await request.put(
     `/api/tours/${data.tours.find((t) => t.origin === "test-origin-t1")?.id}`,

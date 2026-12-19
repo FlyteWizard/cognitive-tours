@@ -320,8 +320,9 @@ rehearse a Turso migration. Failure screenshots and traces remain in
 
 For a fictional example, import [`import-initial.json`](../examples/import-initial.json)
 first, then preview [`import-modified.json`](../examples/import-modified.json)
-in a disposable map. The second preview adds 1 waypoint, 1 link and 1 tour,
-and skips 2 waypoints, 1 link and 1 tour. Expand **Review tour: Ordering
+in a disposable map. The second preview shows 1 waypoint, 1 link and 1 tour
+under **Add**, and 2 waypoints, 1 link and 1 tour under **Already present**.
+Expand **Review tour: Ordering
 ahead** to compare the changed tour; replacing it is optional and discards
 its local edits. These examples add records, so don't use a map you want to
 keep clean.
