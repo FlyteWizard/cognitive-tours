@@ -586,7 +586,7 @@ test("source-aware import preserves data and skips existing records atomically",
       assert.deepEqual(next.edges, { add: 1, skip: 1 });
       assert.deepEqual(next.tours, { add: 1, skip: 1 });
       assert.equal(next.tourChanges.length, 1);
-      assert.equal(next.tourChanges[0].current.name, "Ordering ahead");
+      assert.equal(next.tourChanges[0].current.name, "Importing a map safely");
       assert.notEqual(
         next.tourChanges[0].current.description,
         next.tourChanges[0].backup.description,
