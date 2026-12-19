@@ -30,6 +30,7 @@ import type { Waypoint, WaypointEdge, FilterState } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
 import { makeRoom, type Box } from "@/app/lib/make-room";
+import type { WaypointSize } from "@/app/lib/elk-layout";
 import { CANVAS_COLOR } from "@/app/lib/project";
 import {
   CopyCommand,
@@ -44,6 +45,21 @@ type WaypointNodeData = {
   isCurrentMatch: boolean;
   isNew: boolean;
 };
+
+const WAYPOINT_NODE_CLASS =
+  "nopan px-3 py-2 rounded-lg border-2 transition-transform text-sm font-medium max-w-45 shadow-sm";
+
+function WaypointNodeContent({ waypoint }: { waypoint: Waypoint }) {
+  return (
+    <>
+      <div className="flex items-center gap-1 text-xs mb-0.5">
+        <WaypointTypeIcon type={waypoint.type} />
+        <span className="opacity-60">{waypoint.type}</span>
+      </div>
+      <div className="leading-tight break-words">{waypoint.label}</div>
+    </>
+  );
+}
 
 function WaypointNode({
   data,
@@ -62,7 +78,7 @@ function WaypointNode({
       }
       // nopan: React Flow's double-click zoom skips nodes, so a double-click
       // opens the edit form without also zooming in. Wheel zoom still works.
-      className={`nopan px-3 py-2 rounded-lg border-2 transition-transform text-sm font-medium max-w-45 shadow-sm ${colorClass} ${
+      className={`${WAYPOINT_NODE_CLASS} ${colorClass} ${
         data.isActiveTourStep || data.isCurrentMatch
           ? "scale-[1.2] ring-[6px] ring-offset-2 ring-blue-500 shadow-xl shadow-blue-500/60"
           : data.isNew
@@ -74,11 +90,7 @@ function WaypointNode({
       }`}
     >
       <Handle type="target" position={Position.Left} className="bg-gray-400!" />
-      <div className="flex items-center gap-1 text-xs mb-0.5">
-        <WaypointTypeIcon type={data.waypoint.type} />
-        <span className="opacity-60">{data.waypoint.type}</span>
-      </div>
-      <div className="leading-tight">{data.waypoint.label}</div>
+      <WaypointNodeContent waypoint={data.waypoint} />
       <Handle
         type="source"
         position={Position.Right}
@@ -221,6 +233,9 @@ interface WaypointGraphProps {
     position: { x: number; y: number },
   ) => void;
   positionsLocked?: boolean;
+  layoutMeasureRef?: React.MutableRefObject<
+    (() => Map<string, WaypointSize>) | null
+  >;
   onAddWaypointClick: () => void;
   importControl?: React.ReactNode;
   filterState: FilterState;
@@ -267,6 +282,7 @@ function Graph({
   onDeleteEdge,
   onNodePositionChange,
   positionsLocked = false,
+  layoutMeasureRef,
   onAddWaypointClick,
   importControl,
   filterState,
@@ -296,6 +312,34 @@ function Graph({
     getNodes,
   } = useReactFlow();
   const paneRef = useRef<HTMLDivElement>(null);
+  const layoutMeasurementsRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!layoutMeasureRef) return;
+    layoutMeasureRef.current = () => {
+      const elements =
+        layoutMeasurementsRef.current?.querySelectorAll<HTMLElement>(
+          "[data-layout-measure]",
+        );
+      if (!elements || elements.length !== waypoints.length)
+        throw new Error("Could not measure every waypoint.");
+      const sizes = new Map<string, WaypointSize>();
+      for (const element of elements) {
+        const id = element.dataset.layoutMeasure;
+        if (!id) throw new Error("Could not identify a waypoint.");
+        const visible = getInternalNode(id)?.measured;
+        const measured = element.getBoundingClientRect();
+        const width = Math.max(measured.width, visible?.width ?? 0);
+        const height = Math.max(measured.height, visible?.height ?? 0);
+        if (width <= 0 || height <= 0)
+          throw new Error("Could not measure every waypoint.");
+        sizes.set(id, { width, height });
+      }
+      return sizes;
+    };
+    return () => {
+      layoutMeasureRef.current = null;
+    };
+  }, [getInternalNode, layoutMeasureRef, waypoints]);
   const controlsRef = useRef<HTMLDivElement>(null);
   // Last cursor position over the map, in window coordinates, and whether it
   // was over the canvas's own controls (+ Add Waypoint, Search).
@@ -891,6 +935,21 @@ function Graph({
 
   return (
     <div className="h-full w-full flex flex-col">
+      <div
+        ref={layoutMeasurementsRef}
+        aria-hidden="true"
+        className="fixed invisible pointer-events-none -left-2500 top-0"
+      >
+        {waypoints.map((waypoint) => (
+          <div
+            key={waypoint.id}
+            data-layout-measure={waypoint.id}
+            className={`${WAYPOINT_NODE_CLASS} ${WAYPOINT_COLORS[waypoint.type]} w-max`}
+          >
+            <WaypointNodeContent waypoint={waypoint} />
+          </div>
+        ))}
+      </div>
       {tourHeader}
       <div
         // Waypoints slide aside while making room, and only then (drags stay instant).

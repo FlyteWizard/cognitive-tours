@@ -173,8 +173,9 @@ since the layout, so later moves are not overwritten. Tour views use the
 same saved positions. A map reset or backup restore clears the snapshot.
 JSON backups do not contain it.
 
-The ELK layout action is not implemented yet. When it is added, run its
-calculation and save through the same `withPositionsLocked` barrier used by
+**Arrange map** uses ELK to lay out all waypoints, including filtered-out
+ones. It asks for confirmation before replacing their saved positions.
+Its calculation and save use the same `withPositionsLocked` barrier as
 Undo layout in `CognitiveToursApp.tsx`: it waits for local position saves and
 prevents dragging until the operation finishes. `POST /api/layout` accepts
 the waypoints and edges used for the calculation and an array of

@@ -25,6 +25,7 @@
     "@vercel/blob": "^2.8.2",
     "@xyflow/react": "^12.10.2",
     "better-sqlite3": "^12.10.0",
+    "elkjs": "0.12.2",
     "lucide-react": "0.460.0",
     "next": "16.2.6",
     "prisma": "^7.8.0",

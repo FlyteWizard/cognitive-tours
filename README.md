@@ -81,6 +81,12 @@ When something new lands on top of others, the map **makes room** by nudging
 only the waypoints in the way, so the layout you know stays put. Deleting a
 waypoint or a link can be **undone** (Undo, or Ctrl/⌘-Z).
 
+On the full map, **Arrange map** uses ELK to arrange all waypoints, including
+filtered-out ones, from left to right. After confirmation it saves the new
+positions, which also changes their placement in tours. **Undo layout**
+restores the previous arrangement unless a waypoint was moved, added or
+deleted afterward. Links can still cross: their routes are not rearranged.
+
 **Import backup** accepts the `{ waypoints, edges, tours }` JSON backup format
 returned by `/api/data` (also available from **Download backup**). Choose a
 file, check how many records will be added or skipped, and select **Import
@@ -102,7 +108,7 @@ before source tracking cannot be identified reliably. Arbitrary JSON and
 markdown exports are not supported.
 
 **Upgrading an existing site:** back up and migrate every affected database
-before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#import-origin-migration-and-rollback)
+before deploying this version. See the [migration and rollback guide](./docs/RESTORE.md#layout-recovery-migration-and-rollback)
 for local SQLite, Turso, verification, and recovery.
 
 For an isolated automated test and a manual import checklist, see
