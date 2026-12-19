@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from "@playwright/test";
+import { resolve } from "node:path";
 
 async function expectVisibleFileFocus(input: Locator) {
   await input.focus();
@@ -115,6 +116,31 @@ test("previews a valid file and imports only after confirmation", async ({
     page.locator(".react-flow__node", { hasText: "Imported feature" }),
   ).toBeVisible();
   expect(posts).toBe(1);
+});
+
+test("retries the same backup after a preview error", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/import/preview", (route) => {
+    attempts++;
+    return attempts === 1
+      ? route.fulfill({ status: 500, json: { error: "Temporary failure" } })
+      : route.fulfill({ json: preview });
+  });
+  await page.goto("/");
+  const file = page.getByLabel(/Choose backup file|Change file/);
+  const backup = resolve(__dirname, "fixtures/import-original.json");
+  await file.setInputFiles(backup);
+  const error = page.getByRole("alert").filter({ hasText: "HTTP 500" });
+  await expect(error).toBeVisible();
+  await expect(page.getByText("import-original.json")).toBeVisible();
+  await file.setInputFiles(backup);
+  await expect(page.getByRole("row", { name: "Waypoints 2 0" })).toBeVisible();
+  await expect(error).toHaveCount(0);
+  expect(attempts).toBe(2);
+  await file.setInputFiles([]);
+  await expect(page.getByText("import-original.json")).toBeVisible();
+  await expect(page.getByRole("row", { name: "Waypoints 2 0" })).toBeVisible();
+  expect(attempts).toBe(2);
 });
 
 test("previews skipped records without hiding existing waypoints", async ({
