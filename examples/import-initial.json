@@ -15,6 +15,22 @@
       "type": "Feature",
       "description": "Read a backup, preview what will be added or matched, and merge it into the current map.",
       "position": { "x": 320, "y": 0 }
+    },
+    {
+      "id": "example-import-adr",
+      "origin": "example-import-origin-adr",
+      "label": "Use source identities to recognize imported records",
+      "type": "ADR",
+      "description": "Unique origin values match records from the same source backup without relying on destination IDs.",
+      "position": { "x": 320, "y": -180 }
+    },
+    {
+      "id": "example-import-risk",
+      "origin": "example-import-origin-risk",
+      "label": "Avoid duplicates and accidental tour replacement",
+      "type": "Risk",
+      "description": "Repeated backups can create duplicates, and replacing a changed tour can discard local edits if its versions are not reviewed.",
+      "position": { "x": 640, "y": 180 }
     }
   ],
   "edges": [
@@ -24,6 +40,20 @@
       "source": "example-import-need",
       "target": "example-import-feature",
       "label": "supported by"
+    },
+    {
+      "id": "example-import-adr-leads",
+      "origin": "example-import-origin-adr-leads",
+      "source": "example-import-adr",
+      "target": "example-import-feature",
+      "label": "leads to"
+    },
+    {
+      "id": "example-import-risk-threatens",
+      "origin": "example-import-origin-risk-threatens",
+      "source": "example-import-risk",
+      "target": "example-import-feature",
+      "label": "threatens"
     }
   ],
   "tours": [
@@ -38,8 +68,16 @@
           "narrative": "A backup should be useful on another site without blindly replacing that site's map."
         },
         {
+          "waypointId": "example-import-adr",
+          "narrative": "Stable origin values let a later backup match the same source records even when local IDs differ."
+        },
+        {
           "waypointId": "example-import-feature",
-          "narrative": "Import reads the backup and previews additions and matches before merging."
+          "narrative": "The preview labels additions and already-present matches before the map is merged."
+        },
+        {
+          "waypointId": "example-import-risk",
+          "narrative": "Changed tour content is the sharp edge: compare it with the local version before choosing whether to replace it."
         }
       ]
     }

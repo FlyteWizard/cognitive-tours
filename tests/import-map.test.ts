@@ -582,8 +582,8 @@ test("source-aware import preserves data and skips existing records atomically",
       const first = await preview(initial);
       assert.equal((await runImport(initial, first.token)).status, 200);
       const next = await preview(modified);
-      assert.deepEqual(next.waypoints, { add: 1, skip: 2 });
-      assert.deepEqual(next.edges, { add: 1, skip: 1 });
+      assert.deepEqual(next.waypoints, { add: 1, skip: 4 });
+      assert.deepEqual(next.edges, { add: 1, skip: 3 });
       assert.deepEqual(next.tours, { add: 1, skip: 1 });
       assert.equal(next.tourChanges.length, 1);
       assert.equal(next.tourChanges[0].current.name, "Importing a map safely");
