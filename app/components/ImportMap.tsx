@@ -72,6 +72,54 @@ export default function ImportMap({
   const [selectedTours, setSelectedTours] = useState<string[]>([]);
   const [fileName, setFileName] = useState("");
   const selection = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isModal = !!onClose;
+
+  useEffect(() => {
+    if (!isModal) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const previousFocus = document.activeElement;
+    const focusable = () =>
+      Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'input:not(:disabled), button:not(:disabled), summary, a[href], select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+    const focusFirst = () => (focusable()[0] ?? container).focus();
+    focusFirst();
+
+    const handleFocus = (event: FocusEvent) => {
+      if (event.target instanceof Node && !container.contains(event.target))
+        focusFirst();
+    };
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      if (items.length === 0) {
+        event.preventDefault();
+        container.focus();
+      } else if (event.shiftKey && current <= 0) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      } else if (
+        !event.shiftKey &&
+        (current === -1 || current === items.length - 1)
+      ) {
+        event.preventDefault();
+        items[0].focus();
+      }
+    };
+    document.addEventListener("focusin", handleFocus);
+    document.addEventListener("keydown", handleTab, true);
+    return () => {
+      document.removeEventListener("focusin", handleFocus);
+      document.removeEventListener("keydown", handleTab, true);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected)
+        previousFocus.focus();
+    };
+  }, [isModal]);
 
   useEffect(() => {
     if (!onClose) return;
@@ -127,6 +175,7 @@ export default function ImportMap({
     } catch (err) {
       if (err instanceof ImportPreviewChanged) {
         setSelectedTours([]);
+        setChecking(true);
         try {
           setPreview(await onPreview(data));
           setError(err.message);
@@ -137,6 +186,8 @@ export default function ImportMap({
               ? previewError.message
               : "Could not refresh the preview.",
           );
+        } finally {
+          setChecking(false);
         }
       } else {
         setError(err instanceof Error ? err.message : "Import failed.");
@@ -167,7 +218,11 @@ export default function ImportMap({
   );
 
   return (
-    <div className="flex min-h-0 flex-col text-sm text-gray-700">
+    <div
+      ref={containerRef}
+      tabIndex={isModal ? -1 : undefined}
+      className="flex min-h-0 flex-col text-sm text-gray-700"
+    >
       <div className="flex flex-col items-start gap-3 overflow-y-auto">
         <h2 className="font-semibold">Import a Cognitive Tours JSON backup</h2>
         <p>
@@ -189,7 +244,13 @@ export default function ImportMap({
             {fileName || "No file selected"}
           </span>
         </div>
-        {checking && <p role="status">Checking backup…</p>}
+        <p role="status" className={checking ? undefined : "sr-only"}>
+          {checking
+            ? "Checking backup…"
+            : preview
+              ? "Import preview ready."
+              : ""}
+        </p>
         {data && preview && (
           <>
             <section
@@ -300,7 +361,13 @@ export default function ImportMap({
               preview.edges.add +
               preview.tours.add +
               selectedTours.length ===
-              0 && <p>Nothing new to import.</p>}
+              0 && (
+              <p>
+                {preview.tourChanges.length > 0
+                  ? "No new items to import; changed tours are available to review."
+                  : "Nothing new to import."}
+              </p>
+            )}
           </>
         )}
         {error && (

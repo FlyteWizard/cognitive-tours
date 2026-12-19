@@ -101,6 +101,7 @@ test("previews a valid file and imports only after confirmation", async ({
     buffer: Buffer.from(JSON.stringify(map)),
   });
   await expect(page.getByRole("row", { name: "Waypoints 2 0" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Import preview ready.");
   await expect(
     page.getByText("New items will be added to your current map."),
   ).toBeVisible();
@@ -168,6 +169,15 @@ test("previews skipped records without hiding existing waypoints", async ({
   ).toHaveAttribute("data-new", "true");
   await page.getByRole("button", { name: "Import backup" }).click();
   const dialog = page.getByRole("dialog", { name: "Import backup" });
+  const trigger = page.getByRole("button", { name: "Import backup" });
+  const picker = dialog.getByLabel("Choose backup file");
+  await expect(picker).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(picker).toBeFocused();
+  await trigger.evaluate((button: HTMLButtonElement) => button.focus());
+  await expect(picker).toBeFocused();
   await expect(dialog).toContainText("Existing edits are kept");
   await expect(dialog.getByText("No file selected")).toBeVisible();
   await expectVisibleFileFocus(dialog.getByLabel("Choose backup file"));
@@ -182,7 +192,12 @@ test("previews skipped records without hiding existing waypoints", async ({
   expect(cancelBox!.x).toBeLessThan(importBox!.x);
   await cancel.click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: "Import backup" }).click();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
   await expect(importButton).toBeDisabled();
   await dialog.getByLabel("Choose backup file").setInputFiles({
     name: "backup.json",
@@ -192,9 +207,14 @@ test("previews skipped records without hiding existing waypoints", async ({
   await expect(
     dialog.getByRole("row", { name: "Waypoints 1 1" }),
   ).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("Import preview ready.");
   await expect(importButton).toBeEnabled();
+  await importButton.focus();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByLabel("Change file")).toBeFocused();
   await dialog.getByRole("button", { name: "Import map" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   await expect(
     page.locator(".react-flow__node", { hasText: "Existing waypoint" }),
   ).toBeVisible();
@@ -244,7 +264,9 @@ test("refreshes a stale preview before allowing another import", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "Review the updated preview" }),
   ).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Import preview ready.");
   await expect(page.getByRole("row", { name: "Waypoints 0 2" })).toBeVisible();
+  await expect(page.getByText("Nothing new to import.")).toBeVisible();
   await expect(
     page.getByText("New items will be added to your current map."),
   ).toHaveCount(0);

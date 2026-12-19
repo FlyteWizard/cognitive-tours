@@ -469,7 +469,10 @@ export default function TourBar({
           <div className="ml-auto flex gap-2">
             {onImportMap && (
               <button
-                onClick={onImportMap}
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  onImportMap();
+                }}
                 className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
               >
                 Import backup
