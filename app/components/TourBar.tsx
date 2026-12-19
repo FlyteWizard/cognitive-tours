@@ -73,6 +73,9 @@ interface TourBarProps {
   onImportMap?: () => void;
   onUndoLayout?: () => void;
   undoLayoutBusy?: boolean;
+  onArrangeLayout?: () => void;
+  arrangeLayoutBusy?: boolean;
+  layoutLocked?: boolean;
 }
 
 interface TourEditorState {
@@ -122,6 +125,9 @@ export default function TourBar({
   onImportMap,
   onUndoLayout,
   undoLayoutBusy,
+  onArrangeLayout,
+  arrangeLayoutBusy,
+  layoutLocked,
 }: TourBarProps) {
   const [editor, setEditor] = useState<TourEditorState>({
     open: false,
@@ -136,12 +142,24 @@ export default function TourBar({
     null,
   );
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [confirmLayout, setConfirmLayout] = useState(false);
+  const arrangeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasLayoutLocked = useRef(false);
   // Tour editor: which stops' descriptions are expanded (by waypoint id).
   // Closed by default, and closed again whenever the editor closes.
   const [shownDescriptions, setShownDescriptions] = useState<Set<string>>(
     new Set(),
   );
   const filterPanelRef = useRef<HTMLDivElement>(null);
+  const closeLayoutConfirmation = () => {
+    setConfirmLayout(false);
+    requestAnimationFrame(() => arrangeButtonRef.current?.focus());
+  };
+  useEffect(() => {
+    if (wasLayoutLocked.current && !layoutLocked)
+      arrangeButtonRef.current?.focus();
+    wasLayoutLocked.current = !!layoutLocked;
+  }, [layoutLocked]);
   // Hidden types, plus one for "New to you only" when it's on.
   const hiddenCount =
     WAYPOINT_TYPES.filter((t) => !filterState[t]).length + (newOnly ? 1 : 0);
@@ -471,10 +489,20 @@ export default function TourBar({
 
         {!activeTourId && (
           <div className="ml-auto flex gap-2">
+            {onArrangeLayout && (
+              <button
+                ref={arrangeButtonRef}
+                onClick={() => setConfirmLayout(true)}
+                disabled={layoutLocked}
+                className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
+              >
+                {arrangeLayoutBusy ? "Arranging map…" : "Arrange map"}
+              </button>
+            )}
             {onUndoLayout && (
               <button
                 onClick={onUndoLayout}
-                disabled={undoLayoutBusy}
+                disabled={layoutLocked}
                 className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
               >
                 {undoLayoutBusy ? "Restoring layout…" : "Undo layout"}
@@ -550,6 +578,62 @@ export default function TourBar({
           </div>
         )}
       </div>
+
+      {confirmLayout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arrange-map-title"
+            aria-describedby="arrange-map-description"
+            className="bg-white border rounded-lg shadow-lg p-5 flex flex-col gap-4 max-w-md"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                closeLayoutConfirmation();
+              }
+              if (event.key === "Tab") {
+                const buttons = event.currentTarget.querySelectorAll("button");
+                if (
+                  (event.shiftKey && document.activeElement === buttons[0]) ||
+                  (!event.shiftKey &&
+                    document.activeElement === buttons[buttons.length - 1])
+                ) {
+                  event.preventDefault();
+                  buttons[event.shiftKey ? buttons.length - 1 : 0]?.focus();
+                }
+              }
+            }}
+          >
+            <h2 id="arrange-map-title" className="font-semibold">
+              Arrange the full map?
+            </h2>
+            <p id="arrange-map-description" className="text-sm text-gray-800">
+              This saves new positions for every waypoint, including hidden
+              ones, and changes their positions in tours. Undo layout can
+              restore the previous arrangement unless positions change again.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                autoFocus
+                onClick={closeLayoutConfirmation}
+                className="px-4 py-1.5 text-sm border rounded hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  closeLayoutConfirmation();
+                  onArrangeLayout?.();
+                }}
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+              >
+                Arrange and save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {editor.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">

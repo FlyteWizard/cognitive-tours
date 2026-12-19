@@ -36,8 +36,11 @@ create yourself repair your own cognitive debt. AI is a scaffold, not a substitu
   positions atomically after checking the map used to calculate them. It
   keeps one server-side recovery snapshot; **Undo layout** restores it only
   if waypoint positions have not since changed. Pending local position
-  saves finish before undo. The ELK layout action is not built yet. Apply the
-  layout-recovery migration before deploying; see `docs/RESTORE.md`.
+  saves finish before undo. **Arrange map** uses ELK to lay out all waypoints
+  from left to right after confirmation, including filtered-out nodes; it
+  saves the positions for the full map and tours. Edges keep React Flow's
+  routing and may still cross. Apply the layout-recovery migration before
+  deploying; see `docs/RESTORE.md`.
 - **JSON backup import** (Dec 14): import the `{ waypoints, edges, tours }`
   backup from `/api/data` or **Download backup** into an empty or populated
   map. The full-map top bar has **Import JSON**; on an empty map the control
@@ -886,9 +889,10 @@ presets in "What is built and working" for the concrete implementation.
   replaces the whole stop list). Backups, Undo for deletes and an
   optional per-site passcode are the safety net for now.
 - **Turso for cloud, SQLite locally** — Vercel deployment live; Turso provides persistent SQLite across deploys.
-- **Layout adjustment, not auto-layout** (Nov 7): new waypoints get room
+- **Layout adjustment by default** (Nov 7): new waypoints get room
   by pushing neighbours aside (`app/lib/make-room.ts`), never by
-  re-laying out the map, to preserve the user's mental map.
+  re-laying out the map automatically, to preserve the user's mental map.
+  Since Dec 19, **Arrange map** offers an explicit, undoable ELK layout.
 - **Tours will move to their own tab** — the main graph is a map for exploration; tours are guided paths. These are different purposes and warrant separate views. Dimming non-tour nodes on the main graph is no longer the desired approach. Tours tab should use Dagre auto-layout (left-to-right or top-to-bottom) rather than manual positioning. But - a counterpoint is that "preserving the users' mental map" is also key... so not working on this for now!
 - **Waypoint content must be context-free.** A waypoint's description/notes should make sense regardless of which tour (or no tour) brought a reader to it. Tour-specific transition narrative ("now that you've seen X, let's look at Y") does not belong in waypoint notes — it contaminates the waypoint for every other entry point. For now, if a transition insight is worth keeping, prefer rephrasing it as a standalone true fact about the waypoint itself, or hold it in the tour's own description field as a stopgap.
 - **Tours as markdown.** Using live-render for a tour's markdown versus archived snapshot and the markodwn view is toggled from the tour bar.

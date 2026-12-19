@@ -39,7 +39,11 @@ import {
   type ImportPreview,
   type MapData,
 } from "@/app/lib/import-map";
-import type { LayoutPosition } from "@/app/lib/layout-save";
+import {
+  parseRecoveryPositions,
+  type LayoutPosition,
+} from "@/app/lib/layout-save";
+import type { WaypointSize } from "@/app/lib/elk-layout";
 
 type FormState =
   | { open: false }
@@ -227,6 +231,9 @@ export default function CognitiveToursApp() {
   const layoutRecoveryRequest = useRef(0);
   const [positionsLocked, setPositionsLocked] = useState(false);
   const positionsLockedRef = useRef(false);
+  const [layoutOperation, setLayoutOperation] = useState<
+    "apply" | "undo" | null
+  >(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   // During a tour the graph follows the current stop; overview fits every stop.
   const [tourOverview, setTourOverview] = useState(false);
@@ -245,6 +252,9 @@ export default function CognitiveToursApp() {
   );
   // Set by WaypointGraph while the map is shown: where a new waypoint should go.
   const placementRef = useRef<(() => { x: number; y: number } | null) | null>(
+    null,
+  );
+  const layoutMeasureRef = useRef<(() => Map<string, WaypointSize>) | null>(
     null,
   );
 
@@ -1249,7 +1259,19 @@ export default function CognitiveToursApp() {
     [savePosition],
   );
 
+  const focusVisibleMap = useCallback(() => {
+    const visibleIds = waypoints
+      .filter(
+        (w) => filterState[w.type] && (!newOnly || newWaypointIds.has(w.id)),
+      )
+      .map((w) => w.id);
+    if (visibleIds.length > 0)
+      setCreatedFocus({ ids: visibleIds, key: Date.now() });
+  }, [filterState, newOnly, newWaypointIds, waypoints]);
+
   const undoLayout = useCallback(async () => {
+    if (positionsLockedRef.current) return;
+    setLayoutOperation("undo");
     try {
       await withPositionsLocked(async () => {
         const response = await apiFetch("/api/layout", { method: "DELETE" });
@@ -1263,6 +1285,7 @@ export default function CognitiveToursApp() {
         );
         layoutRecoveryRequest.current++;
         setLayoutRecoveryAvailable(false);
+        focusVisibleMap();
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
@@ -1277,8 +1300,81 @@ export default function CognitiveToursApp() {
             : "Could not confirm layout restoration. Refresh the map before trying again.",
       );
       void refreshLayoutRecovery();
+    } finally {
+      setLayoutOperation(null);
     }
-  }, [refreshLayoutRecovery, withPositionsLocked]);
+  }, [focusVisibleMap, refreshLayoutRecovery, withPositionsLocked]);
+
+  const arrangeLayout = useCallback(async () => {
+    if (positionsLockedRef.current) return;
+    setLayoutOperation("apply");
+    let saveAttempted = false;
+    let saved = false;
+    try {
+      await withPositionsLocked(async () => {
+        if (pendingWrites > 0)
+          throw new Error("Wait for other changes to finish saving.");
+        const measure = layoutMeasureRef.current;
+        if (!measure) throw new Error("Could not measure every waypoint.");
+        const sizes = measure();
+        const { arrangeMap } = await import("@/app/lib/elk-layout");
+        const positions = await arrangeMap(waypoints, edges, sizes);
+        saveAttempted = true;
+        const response = await apiFetch("/api/layout", {
+          method: "POST",
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ waypoints, edges, positions }),
+        });
+        saved = true;
+        layoutRecoveryRequest.current++;
+        setLayoutRecoveryAvailable(true);
+        const data: unknown = await response.json();
+        if (!data || typeof data !== "object" || !("positions" in data))
+          throw new Error("Missing saved positions.");
+        const applied = parseRecoveryPositions(data.positions);
+        const waypointIds = new Set(waypoints.map((w) => w.id));
+        if (
+          applied.length !== waypointIds.size ||
+          applied.some((p) => !waypointIds.has(p.id))
+        )
+          throw new Error("Saved positions do not match the map.");
+        const byId = new Map(applied.map((p) => [p.id, p.position]));
+        setWaypoints((current) =>
+          current.map((w) => ({
+            ...w,
+            position: byId.get(w.id) ?? w.position,
+          })),
+        );
+        focusVisibleMap();
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "HTTP 409") {
+        setErrorMessage("The map changed. Refresh it before arranging again.");
+      } else if (
+        message === "A waypoint position could not be saved." ||
+        message === "Finish dragging before changing the layout." ||
+        message === "A layout operation is already in progress." ||
+        message === "Wait for other changes to finish saving." ||
+        message.startsWith("Edit cancelled:")
+      ) {
+        setErrorMessage(`${message} The map was not arranged.`);
+      } else if (saved) {
+        setErrorMessage(
+          "The layout was saved, but the map could not be refreshed. Reload the page.",
+        );
+      } else if (saveAttempted) {
+        setErrorMessage(
+          "Could not confirm layout save. Refresh the map before trying again.",
+        );
+      } else {
+        console.error("Could not calculate the map layout:", error);
+        setErrorMessage("Could not arrange the map. No layout was saved.");
+      }
+    } finally {
+      setLayoutOperation(null);
+    }
+  }, [edges, focusVisibleMap, waypoints, withPositionsLocked]);
 
   // The position is taken when the form opens, so moving the mouse while
   // filling it in doesn't change where the waypoint lands.
@@ -1339,6 +1435,7 @@ export default function CognitiveToursApp() {
           let a site, e.g. a demo, look different so nobody mistakes which one they're on. */}
       <div
         data-testid="app-header"
+        inert={positionsLocked}
         className={`relative px-4 py-2 border-b border-gray-200 shrink-0 text-center ${SITE_COLOR ? "" : "bg-black"}`}
         style={SITE_COLOR ? { backgroundColor: SITE_COLOR } : undefined}
       >
@@ -1402,42 +1499,59 @@ export default function CognitiveToursApp() {
           {errorMessage}
         </div>
       )}
-      <TourBar
-        tours={tours}
-        activeTourId={activeTourId}
-        onSelectTour={(id) => guardPanelEdit(() => selectTour(id))}
-        onCreateTour={createTour}
-        onUpdateTour={updateTour}
-        onDeleteTour={deleteTour}
-        waypoints={waypoints}
-        isNewStop={isNewStop}
-        onStopSeen={(tourId, waypointId) =>
-          markStopsSeen([stopKey(tourId, waypointId)])
-        }
-        markdownViewOpen={markdownViewOpen}
-        onToggleMarkdownView={onToggleMarkdownView}
-        onEditorOpenChange={setTourEditorOpen}
-        filterState={filterState}
-        onFilterChange={(type, visible) =>
-          setFilterState((prev) => ({ ...prev, [type]: visible }))
-        }
-        newOnly={newOnly}
-        newCount={newWaypointIds.size}
-        onNewOnlyChange={setNewOnly}
-        onExitTour={() => guardPanelEdit(() => selectTour(null))}
-        // Exit tour lives in the top bar, after Markdown View, throughout a tour.
-        showExitTour={!!activeTour}
-        onUndoLayout={
-          layoutRecoveryAvailable ? () => void undoLayout() : undefined
-        }
-        undoLayoutBusy={positionsLocked}
-        onImportMap={
-          waypoints.length > 0 || edges.length > 0 || tours.length > 0
-            ? () => setImportOpen(true)
-            : undefined
-        }
-      />
-      <div className="flex flex-1 overflow-hidden">
+      {positionsLocked && (
+        <div
+          role="status"
+          className="bg-blue-50 text-blue-800 px-4 py-2 text-sm"
+        >
+          {layoutOperation === "apply"
+            ? "Arranging and saving the map…"
+            : "Restoring the layout…"}
+        </div>
+      )}
+      <div className="shrink-0" inert={positionsLocked}>
+        <TourBar
+          tours={tours}
+          activeTourId={activeTourId}
+          onSelectTour={(id) => guardPanelEdit(() => selectTour(id))}
+          onCreateTour={createTour}
+          onUpdateTour={updateTour}
+          onDeleteTour={deleteTour}
+          waypoints={waypoints}
+          isNewStop={isNewStop}
+          onStopSeen={(tourId, waypointId) =>
+            markStopsSeen([stopKey(tourId, waypointId)])
+          }
+          markdownViewOpen={markdownViewOpen}
+          onToggleMarkdownView={onToggleMarkdownView}
+          onEditorOpenChange={setTourEditorOpen}
+          filterState={filterState}
+          onFilterChange={(type, visible) =>
+            setFilterState((prev) => ({ ...prev, [type]: visible }))
+          }
+          newOnly={newOnly}
+          newCount={newWaypointIds.size}
+          onNewOnlyChange={setNewOnly}
+          onExitTour={() => guardPanelEdit(() => selectTour(null))}
+          // Exit tour lives in the top bar, after Markdown View, throughout a tour.
+          showExitTour={!!activeTour}
+          onUndoLayout={
+            layoutRecoveryAvailable ? () => void undoLayout() : undefined
+          }
+          undoLayoutBusy={layoutOperation === "undo"}
+          onArrangeLayout={
+            waypoints.length > 0 ? () => void arrangeLayout() : undefined
+          }
+          arrangeLayoutBusy={layoutOperation === "apply"}
+          layoutLocked={positionsLocked}
+          onImportMap={
+            waypoints.length > 0 || edges.length > 0 || tours.length > 0
+              ? () => setImportOpen(true)
+              : undefined
+          }
+        />
+      </div>
+      <div className="flex flex-1 overflow-hidden" inert={positionsLocked}>
         <div data-start-here="map" className="flex-1 relative overflow-hidden">
           {showingMarkdown ? (
             <TourMarkdownView
@@ -1464,6 +1578,7 @@ export default function CognitiveToursApp() {
               onDeleteWaypoint={deleteWaypoint}
               onNodePositionChange={onNodePositionChange}
               positionsLocked={positionsLocked}
+              layoutMeasureRef={layoutMeasureRef}
               onAddWaypointClick={openCreateForm}
               importControl={
                 waypoints.length === 0 &&
