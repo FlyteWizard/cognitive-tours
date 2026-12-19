@@ -14,16 +14,39 @@ test.beforeEach(async ({ page }) => {
 const tourName = "Bubble Test Tour";
 
 test.afterEach(async ({ request }) => {
-  const { tours } = await (await request.get("/api/data")).json();
+  const { tours, waypoints } = await (await request.get("/api/data")).json();
   for (const t of tours.filter((t: { name: string }) => t.name === tourName)) {
     await request.delete(`/api/tours/${t.id}`);
+  }
+  for (const w of waypoints as { id: string }[]) {
+    if (w.id.startsWith("w-bubble-")) {
+      expect(
+        (await request.delete(`/api/waypoints/${w.id}`)).ok(),
+      ).toBeTruthy();
+    }
   }
 });
 
 /** A three-stop tour: words on stop 1, none on stop 2, closing words on stop 3. */
 async function makeTour(request: APIRequestContext) {
-  const { waypoints } = await (await request.get("/api/data")).json();
-  const [a, b, c] = waypoints as { id: string; label: string }[];
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const waypoints = [
+    { x: -3000, y: -3000 },
+    { x: -3000, y: -2760 },
+    { x: -2760, y: -2760 },
+    { x: -2760, y: -3000 },
+  ].map((position, index) => ({
+    id: `w-bubble-${suffix}-${index}`,
+    label: `Bubble waypoint ${suffix}-${index}`,
+    type: "Feature",
+    description: "A waypoint for the tour bubble tests.",
+    position,
+  }));
+  for (const waypoint of waypoints) {
+    const res = await request.post("/api/waypoints", { data: waypoint });
+    expect(res.ok()).toBeTruthy();
+  }
+  const [a, b, c] = waypoints;
   const res = await request.post("/api/tours", {
     data: {
       id: `t-bubble-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -37,7 +60,7 @@ async function makeTour(request: APIRequestContext) {
     },
   });
   expect(res.ok()).toBeTruthy();
-  return [a, b, c];
+  return waypoints;
 }
 
 test("the current stop speaks in a bubble on the map, with Prev and Next on it", async ({
@@ -95,21 +118,21 @@ test("the bubble hides while the tour is suspended and comes back on Resume", as
   page,
   request,
 }) => {
-  const [a, b, c] = await makeTour(request);
+  const [, , , other] = await makeTour(request);
   await page.goto("/");
   await page.getByLabel("Tour:").selectOption({ label: tourName });
   const bubble = page.getByTestId("tour-bubble");
   await expect(bubble).toBeVisible();
 
   // Click a waypoint that isn't in the tour.
-  const other = page
-    .locator(".react-flow__node")
-    .filter({ hasNotText: a.label })
-    .filter({ hasNotText: b.label })
-    .filter({ hasNotText: c.label })
-    .first();
-  await other.click({ force: true });
+  await page.getByTestId(`rf__node-${other.id}`).click();
   await expect(bubble).toHaveCount(0);
+  await expect(
+    page.getByTestId("about-this-waypoint").getByRole("heading", {
+      name: other.label,
+      exact: true,
+    }),
+  ).toBeVisible();
 
   // Suspended, the top bar offers Exit instead.
   await expect(page.getByTestId("topbar-exit-tour")).toBeVisible();
@@ -172,7 +195,7 @@ test("clicking the current stop shows it in the panel, and resumes a suspended t
   page,
   request,
 }) => {
-  const [a, b, c] = await makeTour(request);
+  const [a, , , other] = await makeTour(request);
   await page.goto("/");
   await page.getByLabel("Tour:").selectOption({ label: tourName });
   const bubble = page.getByTestId("tour-bubble");
@@ -188,18 +211,15 @@ test("clicking the current stop shows it in the panel, and resumes a suspended t
   await expect(bubble).toBeVisible();
 
   // Suspend by clicking a waypoint outside the tour, then click the stop again.
-  const other = page
-    .locator(".react-flow__node")
-    .filter({ hasNotText: a.label })
-    .filter({ hasNotText: b.label })
-    .filter({ hasNotText: c.label })
-    .first();
-  await other.click({ force: true });
+  await page.getByTestId(`rf__node-${other.id}`).click();
   await expect(bubble).toHaveCount(0);
-  await page
-    .locator(".react-flow__node", { hasText: a.label })
-    .first()
-    .click({ force: true });
+  await expect(
+    panel.getByRole("heading", { name: other.label, exact: true }),
+  ).toBeVisible();
+  await page.getByTestId(`rf__node-${a.id}`).click();
   await expect(bubble).toBeVisible();
   await expect(bubble).toContainText("Stop 1 of 3");
+  await expect(
+    panel.getByRole("heading", { name: a.label, exact: true }),
+  ).toBeVisible();
 });
