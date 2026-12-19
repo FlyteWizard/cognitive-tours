@@ -237,7 +237,11 @@ export default function ImportMap({
               accept=".json,application/json"
               disabled={busy}
               className="sr-only"
-              onChange={(event) => void selectFile(event.target.files?.[0])}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void selectFile(file);
+              }}
             />
           </label>
           <span className="min-w-0 break-all text-gray-600">
