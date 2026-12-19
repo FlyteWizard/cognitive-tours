@@ -165,6 +165,7 @@ export function restoreSql(
     `-- Generated ${new Date().toISOString()} by scripts/restore-production-from-backup.ts.`,
     "-- Replaces everything on the site with the backup; anything written since is lost.",
     "BEGIN;",
+    'DELETE FROM "LayoutRecovery";',
     'DELETE FROM "TourWaypoint";',
     'DELETE FROM "Tour";',
     'DELETE FROM "Edge";',

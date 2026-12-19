@@ -19,6 +19,12 @@ model Waypoint {
   posY        Float
 }
 
+model LayoutRecovery {
+  id       String @id
+  before   String
+  applied  String
+}
+
 model Edge {
   id     String  @id
   origin String? @unique @default(uuid())

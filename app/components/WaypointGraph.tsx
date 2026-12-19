@@ -220,6 +220,7 @@ interface WaypointGraphProps {
     id: string,
     position: { x: number; y: number },
   ) => void;
+  positionsLocked?: boolean;
   onAddWaypointClick: () => void;
   importControl?: React.ReactNode;
   filterState: FilterState;
@@ -265,6 +266,7 @@ function Graph({
   onConnect,
   onDeleteEdge,
   onNodePositionChange,
+  positionsLocked = false,
   onAddWaypointClick,
   importControl,
   filterState,
@@ -666,7 +668,7 @@ function Graph({
 
   // Once every waypoint to make room for has been drawn and measured.
   useEffect(() => {
-    if (!makeRoomFor || makeRoomFor.length === 0) return;
+    if (positionsLocked || !makeRoomFor || makeRoomFor.length === 0) return;
     let frame = 0;
     let tries = 0;
     const attempt = () => {
@@ -682,7 +684,14 @@ function Graph({
     };
     frame = requestAnimationFrame(attempt);
     return () => cancelAnimationFrame(frame);
-  }, [makeRoomFor, getInternalNode, hiddenNodeIds, runMakeRoom, onRoomMade]);
+  }, [
+    makeRoomFor,
+    getInternalNode,
+    hiddenNodeIds,
+    runMakeRoom,
+    onRoomMade,
+    positionsLocked,
+  ]);
 
   // Zoom to what was just added: one waypoint is centred at a readable zoom
   // (1.0 to 1.5, as for a tour stop); several are fitted. Waits a few
@@ -901,6 +910,7 @@ function Graph({
           onNodeClick={onNodeClick}
           onNodeDoubleClick={onNodeDoubleClick}
           onNodeDragStop={onNodeDragStop}
+          nodesDraggable={!positionsLocked}
           onPaneClick={onPaneClick}
           onEdgeDoubleClick={onEdgeDoubleClick}
           fitView

@@ -39,6 +39,7 @@ import {
   type ImportPreview,
   type MapData,
 } from "@/app/lib/import-map";
+import type { LayoutPosition } from "@/app/lib/layout-save";
 
 type FormState =
   | { open: false }
@@ -222,6 +223,10 @@ export default function CognitiveToursApp() {
   const [markdownViewOpen, setMarkdownViewOpen] = useState(false);
   const [tourEditorOpen, setTourEditorOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [layoutRecoveryAvailable, setLayoutRecoveryAvailable] = useState(false);
+  const layoutRecoveryRequest = useRef(0);
+  const [positionsLocked, setPositionsLocked] = useState(false);
+  const positionsLockedRef = useRef(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   // During a tour the graph follows the current stop; overview fits every stop.
   const [tourOverview, setTourOverview] = useState(false);
@@ -229,8 +234,15 @@ export default function CognitiveToursApp() {
   const [tourSuspended, setTourSuspended] = useState(false);
   // Per-node debounce map for position changes (onNodesChange fires on every drag frame).
   const positionDebounceMap = useRef<
-    Map<string, ReturnType<typeof setTimeout>>
+    Map<
+      string,
+      { timer: ReturnType<typeof setTimeout>; position: Waypoint["position"] }
+    >
   >(new Map());
+  const positionSaves = useRef<Map<string, Promise<boolean>>>(new Map());
+  const failedPositionSaves = useRef<Map<string, Waypoint["position"]>>(
+    new Map(),
+  );
   // Set by WaypointGraph while the map is shown: where a new waypoint should go.
   const placementRef = useRef<(() => { x: number; y: number } | null) | null>(
     null,
@@ -424,6 +436,28 @@ export default function CognitiveToursApp() {
     setTimeout(() => setErrorMessage(null), 5000);
   }, []);
 
+  const refreshLayoutRecovery = useCallback(async () => {
+    const requestId = ++layoutRecoveryRequest.current;
+    try {
+      const response = await fetch("/api/layout", { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data: { available: boolean } = await response.json();
+      if (requestId === layoutRecoveryRequest.current)
+        setLayoutRecoveryAvailable(data.available);
+    } catch (error) {
+      if (requestId !== layoutRecoveryRequest.current) return;
+      console.error("Failed to check layout recovery:", error);
+      setErrorMessage("Could not check whether a layout can be restored.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(refreshLayoutRecovery);
+    const onFocus = () => void refreshLayoutRecovery();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshLayoutRecovery]);
+
   // Undo for deletes: a stack of the last UNDO_LIMIT deletes (a ref, so two
   // quick Ctrl/⌘-Z presses never undo the same one twice), and a toast for
   // the most recent, shown for 10 seconds or until the next delete.
@@ -445,8 +479,10 @@ export default function CognitiveToursApp() {
     let lastTry = 0;
     const blocked = () =>
       busyRef.current ||
+      positionsLockedRef.current ||
       pendingWrites > 0 ||
       positionDebounceMap.current.size > 0 ||
+      failedPositionSaves.current.size > 0 ||
       !!document.querySelector('[role="dialog"], .react-flow__node.dragging');
     const refresh = async () => {
       if (document.visibilityState !== "visible" || blocked()) return;
@@ -1133,31 +1169,116 @@ export default function CognitiveToursApp() {
         }
       : null;
 
+  const savePosition = useCallback(
+    (id: string, position: Waypoint["position"]) => {
+      const previous = positionSaves.current.get(id) ?? Promise.resolve(true);
+      const save = previous.then(async () => {
+        try {
+          await apiFetch(`/api/waypoints/${id}`, {
+            method: "PUT",
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ position }),
+          });
+          failedPositionSaves.current.delete(id);
+          return true;
+        } catch {
+          failedPositionSaves.current.set(id, position);
+          setErrorMessage("Failed to save position.");
+          clearErrorAfterDelay();
+          return false;
+        }
+      });
+      positionSaves.current.set(id, save);
+      void save.then(() => {
+        if (positionSaves.current.get(id) === save)
+          positionSaves.current.delete(id);
+      });
+      return save;
+    },
+    [clearErrorAfterDelay],
+  );
+
   // T020 — debounced per node ID: onNodesChange fires on every drag frame.
   const onNodePositionChange = useCallback(
     (id: string, position: { x: number; y: number }) => {
+      if (positionsLockedRef.current) return;
       setWaypoints((prev) =>
         prev.map((w) => (w.id === id ? { ...w, position } : w)),
       );
       const existing = positionDebounceMap.current.get(id);
-      if (existing) clearTimeout(existing);
-      positionDebounceMap.current.set(
-        id,
-        setTimeout(() => {
-          positionDebounceMap.current.delete(id);
-          apiFetch(`/api/waypoints/${id}`, {
-            method: "PUT",
-            headers: JSON_HEADERS,
-            body: JSON.stringify({ position }),
-          }).catch(() => {
-            setErrorMessage("Failed to save position.");
-            clearErrorAfterDelay();
-          });
-        }, 500),
-      );
+      if (existing) clearTimeout(existing.timer);
+      const timer = setTimeout(() => {
+        positionDebounceMap.current.delete(id);
+        void savePosition(id, position);
+      }, 500);
+      positionDebounceMap.current.set(id, { timer, position });
     },
-    [clearErrorAfterDelay],
+    [savePosition],
   );
+
+  const withPositionsLocked = useCallback(
+    async (operation: () => Promise<void>) => {
+      if (positionsLockedRef.current)
+        throw new Error("A layout operation is already in progress.");
+      if (document.querySelector(".react-flow__node.dragging"))
+        throw new Error("Finish dragging before changing the layout.");
+      positionsLockedRef.current = true;
+      setPositionsLocked(true);
+      try {
+        for (const [id, position] of failedPositionSaves.current) {
+          if (
+            !positionSaves.current.has(id) &&
+            !positionDebounceMap.current.has(id)
+          )
+            void savePosition(id, position);
+        }
+        for (const [id, pending] of positionDebounceMap.current) {
+          clearTimeout(pending.timer);
+          void savePosition(id, pending.position);
+        }
+        positionDebounceMap.current.clear();
+        const results = await Promise.all(positionSaves.current.values());
+        if (results.some((saved) => !saved))
+          throw new Error("A waypoint position could not be saved.");
+        await operation();
+      } finally {
+        positionsLockedRef.current = false;
+        setPositionsLocked(false);
+      }
+    },
+    [savePosition],
+  );
+
+  const undoLayout = useCallback(async () => {
+    try {
+      await withPositionsLocked(async () => {
+        const response = await apiFetch("/api/layout", { method: "DELETE" });
+        const data: { positions: LayoutPosition[] } = await response.json();
+        const restored = new Map(data.positions.map((p) => [p.id, p.position]));
+        setWaypoints((current) =>
+          current.map((w) => ({
+            ...w,
+            position: restored.get(w.id) ?? w.position,
+          })),
+        );
+        layoutRecoveryRequest.current++;
+        setLayoutRecoveryAvailable(false);
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      setErrorMessage(
+        message === "HTTP 409"
+          ? "The map's positions changed, or there is no layout to undo. Nothing was restored."
+          : message === "A waypoint position could not be saved." ||
+              message === "Finish dragging before changing the layout." ||
+              message === "A layout operation is already in progress." ||
+              message.startsWith("Edit cancelled:")
+            ? `${message} Layout was not restored.`
+            : "Could not confirm layout restoration. Refresh the map before trying again.",
+      );
+      void refreshLayoutRecovery();
+    }
+  }, [refreshLayoutRecovery, withPositionsLocked]);
 
   // The position is taken when the form opens, so moving the mouse while
   // filling it in doesn't change where the waypoint lands.
@@ -1306,6 +1427,10 @@ export default function CognitiveToursApp() {
         onExitTour={() => guardPanelEdit(() => selectTour(null))}
         // Exit tour lives in the top bar, after Markdown View, throughout a tour.
         showExitTour={!!activeTour}
+        onUndoLayout={
+          layoutRecoveryAvailable ? () => void undoLayout() : undefined
+        }
+        undoLayoutBusy={positionsLocked}
         onImportMap={
           waypoints.length > 0 || edges.length > 0 || tours.length > 0
             ? () => setImportOpen(true)
@@ -1338,6 +1463,7 @@ export default function CognitiveToursApp() {
               onDeleteEdge={deleteEdge}
               onDeleteWaypoint={deleteWaypoint}
               onNodePositionChange={onNodePositionChange}
+              positionsLocked={positionsLocked}
               onAddWaypointClick={openCreateForm}
               importControl={
                 waypoints.length === 0 &&
