@@ -109,17 +109,27 @@ test("imports, reviews and replaces tours through the real application", async (
   ).toBeVisible();
   await expect(dialog.getByRole("row", { name: "Links 0 2" })).toBeVisible();
   await expect(dialog.getByRole("row", { name: "Tours 0 2" })).toBeVisible();
-  await expect(dialog.getByText("Nothing new to import.")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "No new items to import; changed tours are available to review.",
+    ),
+  ).toBeVisible();
   expect((await dialog.boundingBox())!.width).toBeGreaterThan(initialWidth);
   await expect(
     dialog.getByRole("button", { name: "Import map" }),
   ).toBeDisabled();
 
-  await dialog.getByText("Review tour: Import test tour").click();
+  const review = dialog.getByText("Review tour: Import test tour");
+  await review.click();
   await expect(dialog.getByText("Original narrative")).toBeVisible();
   await expect(dialog.getByText("Changed source narrative")).toBeVisible();
   const replace = dialog.getByLabel("Replace this tour with the backup");
   await expect(replace).not.toBeChecked();
+  await review.focus();
+  await page.keyboard.press("Tab");
+  await expect(replace).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await replace.check();
   await expect(dialog.getByRole("row", { name: "Tours 0 2" })).toBeVisible();
   await expect(
