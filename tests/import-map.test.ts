@@ -141,6 +141,8 @@ test("source-aware import preserves data and skips existing records atomically",
   const { applyReset } = await import("../app/api/reset-nightly/reset");
   const { POST: createWaypoint } = await import("../app/api/waypoints/route");
   const { POST: createEdge } = await import("../app/api/edges/route");
+  const { POST: saveLayout, DELETE: undoLayout } =
+    await import("../app/api/layout/route");
   const { prisma } = await import("../app/lib/db");
   disconnect = () => prisma.$disconnect();
   const post = (
@@ -174,6 +176,24 @@ test("source-aware import preserves data and skips existing records atomically",
     await prisma.edge.deleteMany();
     await prisma.waypoint.deleteMany();
   };
+
+  await t.test("layout changes require the edit passcode", async () => {
+    const request = (method: string, passcode?: string) =>
+      new Request("http://localhost/api/layout", {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(passcode ? { "x-edit-passcode": passcode } : {}),
+        },
+        ...(method === "POST" ? { body: "{}" } : {}),
+      });
+    assert.equal((await saveLayout(request("POST"))).status, 401);
+    assert.equal((await undoLayout(request("DELETE"))).status, 401);
+    assert.equal(
+      (await saveLayout(request("POST", "test-passcode"))).status,
+      400,
+    );
+  });
 
   await t.test("rejects invalid input and requires the passcode", async () => {
     assert.throws(
@@ -313,17 +333,25 @@ test("source-aware import preserves data and skips existing records atomically",
       assert.equal((await preview(expanded)).waypoints.skip, 3);
 
       const saved = (await (await getData()).json()) as MapData;
+      await prisma.layoutRecovery.create({
+        data: { id: "full-map", before: "[]", applied: "[]" },
+      });
       await applyReset(prisma, saved);
+      assert.equal(await prisma.layoutRecovery.count(), 0);
       assert.deepEqual((await preview(expanded)).waypoints, {
         add: 0,
         skip: 3,
       });
       const db = new DatabaseSync(join(dir, "test.db"));
+      await prisma.layoutRecovery.create({
+        data: { id: "full-map", before: "[]", applied: "[]" },
+      });
       try {
         db.exec(restoreSql(saved, "test.json", "test"));
       } finally {
         db.close();
       }
+      assert.equal(await prisma.layoutRecovery.count(), 0);
       assert.deepEqual((await preview(expanded)).waypoints, {
         add: 0,
         skip: 3,

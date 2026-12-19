@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test:unit && npm run test:browser && npm run test:import-e2e",
-    "test:unit": "node --import tsx --test tests/import-map.test.ts tests/playwright-setup.test.ts",
+    "test:unit": "node --import tsx --test tests/import-map.test.ts tests/layout-libsql.test.ts tests/playwright-setup.test.ts",
     "test:browser": "playwright test",
     "test:import-e2e": "tsx tests/run-import-e2e.ts",
     "postinstall": "prisma generate"

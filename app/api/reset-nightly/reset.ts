@@ -52,6 +52,7 @@ export async function applyReset(
   data: SiteData,
 ): Promise<void> {
   await prisma.$transaction([
+    prisma.layoutRecovery.deleteMany(),
     prisma.tourWaypoint.deleteMany(),
     prisma.tour.deleteMany(),
     prisma.edge.deleteMany(),

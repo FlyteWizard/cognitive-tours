@@ -1,5 +1,5 @@
 @AGENTS.md
-Last updated: December 14 2026
+Last updated: December 19 2026
 
 # CLAUDE.md — The Cognitive Bridge
 
@@ -32,6 +32,12 @@ create yourself repair your own cognitive debt. AI is a scaffold, not a substitu
 
 ### What is built and working
 
+- **Safe layout saving and recovery** (Dec 19): `/api/layout` saves full-map
+  positions atomically after checking the map used to calculate them. It
+  keeps one server-side recovery snapshot; **Undo layout** restores it only
+  if waypoint positions have not since changed. Pending local position
+  saves finish before undo. The ELK layout action is not built yet. Apply the
+  layout-recovery migration before deploying; see `docs/RESTORE.md`.
 - **JSON backup import** (Dec 14): import the `{ waypoints, edges, tours }`
   backup from `/api/data` or **Download backup** into an empty or populated
   map. The full-map top bar has **Import JSON**; on an empty map the control

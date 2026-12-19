@@ -125,8 +125,8 @@ The restore script itself refuses a backup that looks broken (for
 example, a tour stop pointing at a waypoint that isn't in the backup) and
 lists what's wrong. If that happens, pick a different backup.
 
-The current restore script requires the import-origin migration on the
-target database. Backups with source identities retain them after restore;
+The current restore script requires the import-origin and layout-recovery
+migrations on the target database. Backups with source identities retain them after restore;
 older backups receive new identities and cannot identify copies imported
 before source tracking existed.
 
@@ -161,6 +161,52 @@ On **Nov 3, 2026**:
 
 Not yet tried: restoring a student site or your own map for real, and
 using a nightly backup.
+
+## Full-map layout recovery
+
+The layout API saves a full-map arrangement and its previous positions in
+one transaction. **Undo layout** appears on the full map when a recovery
+snapshot exists, including after a reload or in another browser. It restores
+only the most recent saved layout; another successful layout replaces that
+snapshot. Undo is refused if the waypoint set or any position has changed
+since the layout, so later moves are not overwritten. Tour views use the
+same saved positions. A map reset or backup restore clears the snapshot.
+JSON backups do not contain it.
+
+The ELK layout action is not implemented yet. When it is added, run its
+calculation and save through the same `withPositionsLocked` barrier used by
+Undo layout in `CognitiveToursApp.tsx`: it waits for local position saves and
+prevents dragging until the operation finishes. `POST /api/layout` accepts
+the waypoints and edges used for the calculation and an array of
+`{ id, position: { x, y } }` for every waypoint. It rejects a stale map
+instead of saving; the next attempt must recalculate from current data.
+Edits from another browser made **after** the transaction can still change
+positions; undo then refuses rather than overwriting them.
+
+### Layout-recovery migration and rollback
+
+Before deploying this code, back up every site and pause edits as described
+under [Before migrating](#before-migrating). Apply
+`prisma/migrations/20261219000000_add_layout_recovery/migration.sql` to
+**every** site's database; the previous application can use the database
+with this additive table. For each Turso database, run:
+
+```sh
+turso db shell <database-name> < prisma/migrations/20261219000000_add_layout_recovery/migration.sql
+```
+
+Stop on an error and check `PRAGMA table_info("LayoutRecovery");` on each
+database before deploying. For local SQLite, back up the database first, then
+run `NODE_ENV=development npx prisma migrate deploy` with `DATABASE_URL`
+pointing to the intended database and run `npx prisma generate`. Never run
+the new code or the current restore script against a database without this
+migration.
+
+If the code needs rolling back, roll back the deployment and leave the
+additive table in place. The older app cannot use the undo snapshot. A
+database-level restore can lose edits made since its backup; follow the
+precautions in [Rollback or restore](#rollback-or-restore). Neither a JSON
+backup nor restoring one preserves layout recovery history.
 
 ## Import-origin migration and rollback
 
