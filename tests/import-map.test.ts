@@ -216,20 +216,23 @@ test("source-aware import preserves data and skips existing records atomically",
           a.id.localeCompare(b.id);
         assert.deepEqual(
           seeded.edges
-            .map(({ id, source, target }) => ({
+            .map(({ id, source, target, label }) => ({
               id,
               source,
               target,
+              label,
             }))
             .sort(byId),
-          INITIAL_EDGES.map(({ id, source, target }) => ({
+          INITIAL_EDGES.map(({ id, source, target, label }) => ({
             id,
             source,
             target,
+            label,
           })).sort(byId),
         );
         for (const edge of seeded.edges) {
           assert.ok(ids.has(edge.source) && ids.has(edge.target));
+          assert.ok(edge.label?.trim());
         }
         assert.equal(seeded.tours.length, INITIAL_TOURS.length);
         for (const expected of INITIAL_TOURS) {
