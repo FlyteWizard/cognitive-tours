@@ -1,5 +1,10 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { arrangeMap, type WaypointSize } from "../app/lib/elk-layout";
+import {
+  INITIAL_EDGES,
+  INITIAL_TOURS,
+  INITIAL_WAYPOINTS,
+} from "../app/lib/mock-data";
 import { START_HERE_SEEN_KEY } from "../app/components/StartHere";
 import type { Waypoint, WaypointEdge, Tour } from "../app/lib/types";
 import { keepPositions } from "./keep-positions";
@@ -46,6 +51,46 @@ function expectNoOverlap(
     }
   }
 }
+
+test("the default map has room for every rendered waypoint", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, "1"),
+    START_HERE_SEEN_KEY,
+  );
+  await page.route("**/api/data", (route) =>
+    route.fulfill({
+      json: {
+        waypoints: INITIAL_WAYPOINTS,
+        edges: INITIAL_EDGES,
+        tours: INITIAL_TOURS,
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".react-flow__node")).toHaveCount(
+    INITIAL_WAYPOINTS.length,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const measured = await page
+    .locator("[data-layout-measure]")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const element = node as HTMLElement;
+        const bounds = element.getBoundingClientRect();
+        return {
+          id: element.dataset.layoutMeasure!,
+          width: bounds.width,
+          height: bounds.height,
+        };
+      }),
+    );
+  expectNoOverlap(
+    INITIAL_WAYPOINTS,
+    new Map(measured.map(({ id, width, height }) => [id, { width, height }])),
+  );
+});
 
 test("ELK arranges connected, cyclic and disconnected waypoints without overlap", async () => {
   const waypoints: Waypoint[] = ["a", "b", "c", "d", "separate"].map((id) => ({
