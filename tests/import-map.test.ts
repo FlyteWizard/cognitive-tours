@@ -9,6 +9,11 @@ import {
   type ImportPreview,
   type MapData,
 } from "../app/lib/import-map";
+import {
+  INITIAL_EDGES,
+  INITIAL_TOURS,
+  INITIAL_WAYPOINTS,
+} from "../app/lib/mock-data";
 import { restoreSql } from "../scripts/restore-production-from-backup";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -176,6 +181,99 @@ test("source-aware import preserves data and skips existing records atomically",
     await prisma.edge.deleteMany();
     await prisma.waypoint.deleteMany();
   };
+
+  await t.test(
+    "seeds coherent tours once without overwriting local edits",
+    async () => {
+      await clear();
+      process.env.SEED_ON_EMPTY = "true";
+      try {
+        await prisma.waypoint.create({
+          data: {
+            id: "local-only",
+            label: "Local waypoint",
+            type: "Feature",
+            posX: 0,
+            posY: 0,
+          },
+        });
+        const populated = await getData();
+        assert.equal(populated.status, 200);
+        const local = (await populated.json()) as MapData;
+        assert.deepEqual(
+          local.waypoints.map(({ id }) => id),
+          ["local-only"],
+        );
+        assert.deepEqual(local.tours, []);
+        await clear();
+
+        const response = await getData();
+        assert.equal(response.status, 200);
+        const seeded = (await response.json()) as MapData;
+        const ids = new Set(seeded.waypoints.map((waypoint) => waypoint.id));
+        assert.equal(ids.size, INITIAL_WAYPOINTS.length);
+        const byId = (a: { id: string }, b: { id: string }) =>
+          a.id.localeCompare(b.id);
+        assert.deepEqual(
+          seeded.edges
+            .map(({ id, source, target }) => ({
+              id,
+              source,
+              target,
+            }))
+            .sort(byId),
+          INITIAL_EDGES.map(({ id, source, target }) => ({
+            id,
+            source,
+            target,
+          })).sort(byId),
+        );
+        for (const edge of seeded.edges) {
+          assert.ok(ids.has(edge.source) && ids.has(edge.target));
+        }
+        assert.equal(seeded.tours.length, INITIAL_TOURS.length);
+        for (const expected of INITIAL_TOURS) {
+          const tour = seeded.tours.find(({ id }) => id === expected.id);
+          assert.ok(tour);
+          assert.deepEqual(tour.stops, expected.stops);
+          assert.ok(
+            tour.stops.every(
+              (stop) => ids.has(stop.waypointId) && stop.narrative?.trim(),
+            ),
+          );
+        }
+
+        await prisma.waypoint.update({
+          where: { id: INITIAL_WAYPOINTS[0].id },
+          data: { description: "Locally edited waypoint" },
+        });
+        await prisma.tour.update({
+          where: { id: INITIAL_TOURS[0].id },
+          data: { description: "Locally edited tour" },
+        });
+        const reread = await getData();
+        assert.equal(reread.status, 200);
+        const existing = (await reread.json()) as MapData;
+        assert.equal(
+          existing.waypoints.find(({ id }) => id === INITIAL_WAYPOINTS[0].id)
+            ?.description,
+          "Locally edited waypoint",
+        );
+        assert.equal(
+          existing.tours.find(({ id }) => id === INITIAL_TOURS[0].id)
+            ?.description,
+          "Locally edited tour",
+        );
+        assert.deepEqual(
+          existing.tours.find(({ id }) => id === INITIAL_TOURS[0].id)?.stops,
+          INITIAL_TOURS[0].stops,
+        );
+      } finally {
+        process.env.SEED_ON_EMPTY = "false";
+        await clear();
+      }
+    },
+  );
 
   await t.test("layout changes require the edit passcode", async () => {
     const request = (method: string, passcode?: string) =>
