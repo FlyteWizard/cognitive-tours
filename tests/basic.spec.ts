@@ -100,7 +100,9 @@ test.describe("create a waypoint", () => {
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText(waypointLabel)).toBeVisible();
+    await expect(
+      page.locator(".react-flow__node").getByText(waypointLabel),
+    ).toBeVisible();
   });
 
   test("a new waypoint appears where the cursor was on the map", async ({
@@ -350,7 +352,10 @@ test.describe("delete a waypoint", () => {
       .fill("Waypoint To Delete");
     await form.locator("select").selectOption("Feature");
     await form.getByRole("button", { name: "Save" }).click();
-    await page.getByText("Waypoint To Delete").click();
+    await page
+      .locator(".react-flow__node")
+      .getByText("Waypoint To Delete")
+      .click();
     await page.getByRole("button", { name: "Delete" }).click();
     // Gone from the map (the Undo toast still names it).
     await expect(
@@ -673,7 +678,9 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText(waypointLabel)).toBeAttached();
+    await expect(
+      page.locator(".react-flow__node").getByText(waypointLabel),
+    ).toBeAttached();
   });
 });
 
@@ -924,7 +931,7 @@ test.describe("code folder setting", () => {
     await form.locator("select").selectOption("Code Component");
     await form.getByPlaceholder(/MyComponent\.tsx/).fill("app/page.tsx");
     await form.getByRole("button", { name: "Save" }).click();
-    await page.getByText(label).click();
+    await page.locator(".react-flow__node").getByText(label).click();
 
     // No folder yet: no broken link, just the prompt to set one.
     await expect(
@@ -943,7 +950,7 @@ test.describe("code folder setting", () => {
     );
 
     await page.reload();
-    await page.getByText(label).click();
+    await page.locator(".react-flow__node").getByText(label).click();
     await expect(
       page.getByRole("link", { name: "Open in VS Code" }),
     ).toHaveAttribute("href", "vscode://file/tmp/repo/app/page.tsx");
@@ -1006,7 +1013,7 @@ test.describe("GitHub repo links", () => {
     await form.locator("select").selectOption("Code Component");
     await form.getByPlaceholder(/MyComponent\.tsx/).fill("app/page.tsx");
     await form.getByRole("button", { name: "Save" }).click();
-    await page.getByText(label).click();
+    await page.locator(".react-flow__node").getByText(label).click();
 
     await expect(
       page.getByRole("link", { name: "View on GitHub" }),
@@ -1031,7 +1038,7 @@ test.describe("GitHub repo links", () => {
     );
 
     await page.reload();
-    await page.getByText(label).click();
+    await page.locator(".react-flow__node").getByText(label).click();
     await expect(
       page.getByRole("link", { name: "View on GitHub" }),
     ).toHaveAttribute("href", `${acme}/blob/HEAD/app/page.tsx`);
@@ -1099,7 +1106,7 @@ test.describe("full links as file paths", () => {
       await form.getByRole("button", { name: "Save" }).click();
     }
 
-    await page.getByText(labels[0]).click();
+    await page.locator(".react-flow__node").getByText(labels[0]).click();
     await expect(
       page.getByRole("link", { name: "View on GitHub" }),
     ).toHaveAttribute("href", notes);
@@ -1112,7 +1119,7 @@ test.describe("full links as file paths", () => {
       }),
     ).toHaveCount(0);
 
-    await page.getByText(labels[1]).click();
+    await page.locator(".react-flow__node").getByText(labels[1]).click();
     await expect(page.getByRole("link", { name: "Open link" })).toHaveAttribute(
       "href",
       doc,
