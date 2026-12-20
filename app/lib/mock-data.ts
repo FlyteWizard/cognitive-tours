@@ -7,7 +7,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "User Need",
     description:
       "Reading code can show what a system does without explaining why it exists, how its parts fit together, or where the risks are. Cognitive Tours helps people record and navigate that understanding.",
-    position: { x: 100, y: 200 },
+    position: { x: 12, y: 721.92 },
   },
   {
     id: "w02",
@@ -15,7 +15,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Feature",
     description:
       "A waypoint marks something meaningful to understand, such as a user need, decision, code component, test, risk, or open question. Waypoints are the nodes of the map and can be linked to related artifacts.",
-    position: { x: 380, y: 80 },
+    position: { x: 322, y: 846.17 },
   },
   {
     id: "w03",
@@ -23,7 +23,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Feature",
     description:
       "A tour is an ordered path through waypoints. Its author can add a narrative at each stop to guide a reader toward the next one, while each waypoint remains useful outside the tour.",
-    position: { x: 380, y: 320 },
+    position: { x: 544.84, y: 721.67 },
   },
   {
     id: "w04",
@@ -33,7 +33,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
       "The original MVP kept data in React state and lost it on refresh to validate the concept before adding persistence. This decision was superseded: the app now uses SQLite with Prisma locally and Turso in production.",
     notes:
       "Historical decision: docs/adr/002-local-state-for-mvp.md. Its replacement: docs/adr/003-use-turso.md.",
-    position: { x: 660, y: 320 },
+    position: { x: 12, y: 12 },
   },
   {
     id: "w05",
@@ -42,7 +42,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     description:
       "React Flow provides the interactive graph canvas, including draggable nodes, connections, pan, and zoom. The optional Arrange map action uses ELK to position waypoints; React Flow still draws the connections.",
     notes: "Full decision record: docs/adr/001-use-react-flow.md",
-    position: { x: 660, y: 80 },
+    position: { x: 12, y: 375.5 },
   },
   {
     id: "w06",
@@ -50,7 +50,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Code Component",
     description:
       "CognitiveToursApp holds the map, selection, and active-tour state in the browser. It coordinates edits, persistence, and the graph, tour, and waypoint panels.",
-    position: { x: 940, y: 200 },
+    position: { x: 12, y: 518.5 },
   },
   {
     id: "w07",
@@ -58,7 +58,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Code Component",
     description:
       "WaypointGraph renders the interactive map with React Flow. Waypoints appear as typed nodes with connection handles; the graph also displays the current tour stop and its narrative bubble.",
-    position: { x: 1220, y: 80 },
+    position: { x: 322, y: 387.67 },
   },
   {
     id: "w08",
@@ -66,7 +66,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Code Component",
     description:
       "WaypointDetail shows the selected waypoint's type, description, notes, and linked artifact when available. It also offers editing and deletion; during a tour it shows the current stop.",
-    position: { x: 1220, y: 320 },
+    position: { x: 322, y: 530.67 },
   },
   {
     id: "w09",
@@ -75,7 +75,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     description:
       "The Playwright tour-bubble tests exercise the current stop, its narrative, Prev and Next navigation, and ending a tour.",
     notes: "Tests: tests/tour-bubble.spec.ts.",
-    position: { x: 660, y: 500 },
+    position: { x: 762.2, y: 703.67 },
   },
   {
     id: "w10",
@@ -83,7 +83,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Risk",
     description:
       "As a map grows, overlapping waypoints and crossing connections can make it harder to read. Search, filters, automatic room-making, and the optional Arrange map action help, but arranging nodes does not eliminate every crossing.",
-    position: { x: 380, y: 500 },
+    position: { x: 12, y: 193.75 },
   },
   {
     id: "w11",
@@ -91,7 +91,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "AI Instruction",
     description:
       "Agents working in this repository should consult AGENTS.md and the applicable project guidance and feature documents before making changes. The project constitution favors simple, incremental work.",
-    position: { x: 940, y: 500 },
+    position: { x: 292, y: 12 },
   },
   {
     id: "w13",
@@ -99,7 +99,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Feature",
     description:
       "Waypoints and tours can describe more than source code: they can connect needs, decisions, risks, and other meaningful artifacts. The format supports different kinds of guided understanding.",
-    position: { x: 100, y: 450 },
+    position: { x: 762.2, y: 846.67 },
   },
   {
     id: "w12",
@@ -107,7 +107,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Open Question",
     description:
       "An open design question is whether tours should have their own layout for a clearer path, or keep the positions people recognize from the full map.",
-    position: { x: 1220, y: 500 },
+    position: { x: 322, y: 185 },
   },
 ];
 
