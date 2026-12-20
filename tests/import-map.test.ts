@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -212,6 +212,16 @@ test("source-aware import preserves data and skips existing records atomically",
         const seeded = (await response.json()) as MapData;
         const ids = new Set(seeded.waypoints.map((waypoint) => waypoint.id));
         assert.equal(ids.size, INITIAL_WAYPOINTS.length);
+        for (const expected of INITIAL_WAYPOINTS) {
+          const waypoint = seeded.waypoints.find(
+            ({ id }) => id === expected.id,
+          );
+          assert.ok(waypoint);
+          assert.equal(waypoint.filePath, expected.filePath);
+          assert.equal(waypoint.description, expected.description);
+          assert.equal(waypoint.notes, expected.notes);
+          if (waypoint.filePath) assert.ok(existsSync(waypoint.filePath));
+        }
         const byId = (a: { id: string }, b: { id: string }) =>
           a.id.localeCompare(b.id);
         assert.deepEqual(
@@ -238,11 +248,23 @@ test("source-aware import preserves data and skips existing records atomically",
         for (const expected of INITIAL_TOURS) {
           const tour = seeded.tours.find(({ id }) => id === expected.id);
           assert.ok(tour);
+          assert.equal(tour.description, expected.description);
           assert.deepEqual(tour.stops, expected.stops);
           assert.ok(
             tour.stops.every(
               (stop) => ids.has(stop.waypointId) && stop.narrative?.trim(),
             ),
+          );
+        }
+        const walkthrough = seeded.tours.find(
+          ({ name }) => name === "Repository Walkthrough",
+        );
+        assert.ok(walkthrough);
+        assert.equal(walkthrough.stops.length, 9);
+        assert.ok(walkthrough.description.includes("Copilot"));
+        for (const stop of walkthrough.stops) {
+          assert.ok(
+            seeded.waypoints.find(({ id }) => id === stop.waypointId)?.filePath,
           );
         }
 

@@ -67,7 +67,8 @@ The app is self-documenting: the waypoints and tours in the live app
 describe Cognitive Tours itself.
 
 When a database has no waypoints, the default seed introduces the app with
-two tours: one for orientation and one about why waypoints and tours matter.
+three tours: orientation, why waypoints and tours matter, and a
+code-linked repository walkthrough for contributors.
 Its initial waypoint positions were arranged with ELK. Maps with existing
 waypoints are left unchanged; set `SEED_ON_EMPTY=false` to start with an empty
 map instead.
