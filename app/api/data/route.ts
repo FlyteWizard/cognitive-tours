@@ -21,6 +21,7 @@ export async function GET() {
             type: w.type,
             description: w.description,
             notes: w.notes ?? null,
+            filePath: w.filePath ?? null,
             posX: w.position.x,
             posY: w.position.y,
           },
