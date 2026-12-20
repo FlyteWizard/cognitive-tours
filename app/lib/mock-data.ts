@@ -112,17 +112,17 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
 ];
 
 export const INITIAL_EDGES: WaypointEdge[] = [
-  { id: "e01", source: "w01", target: "w02" },
-  { id: "e02", source: "w01", target: "w03" },
-  { id: "e03", source: "w02", target: "w03" },
-  { id: "e04", source: "w05", target: "w07" },
-  { id: "e05", source: "w06", target: "w07" },
-  { id: "e06", source: "w06", target: "w08" },
-  { id: "e07", source: "w03", target: "w09" },
-  { id: "e08", source: "w10", target: "w12" },
-  { id: "e09", source: "w01", target: "w13" },
-  { id: "e10", source: "w02", target: "w13" },
-  { id: "e11", source: "w03", target: "w13" },
+  { id: "e01", source: "w01", target: "w02", label: "supported by" },
+  { id: "e02", source: "w01", target: "w03", label: "supported by" },
+  { id: "e03", source: "w02", target: "w03", label: "sequenced in" },
+  { id: "e04", source: "w05", target: "w07", label: "leads to" },
+  { id: "e05", source: "w06", target: "w07", label: "uses" },
+  { id: "e06", source: "w06", target: "w08", label: "uses" },
+  { id: "e07", source: "w03", target: "w09", label: "validated by" },
+  { id: "e08", source: "w10", target: "w12", label: "raises" },
+  { id: "e09", source: "w01", target: "w13", label: "supported by" },
+  { id: "e10", source: "w02", target: "w13", label: "exemplifies" },
+  { id: "e11", source: "w03", target: "w13", label: "exemplifies" },
 ];
 
 export const INITIAL_TOURS: Tour[] = [
