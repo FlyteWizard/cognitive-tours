@@ -111,38 +111,57 @@ test.describe("create a waypoint", () => {
   }) => {
     waypointLabel = `Playwright Cursor Waypoint ${Date.now()}`;
     await page.goto("/");
-    const pane = (await page.locator(".react-flow__pane").boundingBox())!;
-    // A spot with room for a node around it: next to an existing waypoint
-    // the app (rightly) stacks the new one below it instead.
-    const nodeBoxes = await Promise.all(
-      (await page.locator(".react-flow__node").all()).map((n) =>
-        n.boundingBox(),
-      ),
-    );
-    const clear = (c: { x: number; y: number }) =>
-      nodeBoxes.every(
-        (b) =>
-          !b ||
-          c.x < b.x - 240 ||
-          c.x > b.x + b.width + 240 ||
-          c.y < b.y - 110 ||
-          c.y > b.y + b.height + 110,
+    await expect(page.locator(".react-flow__node").first()).toBeVisible();
+    const viewport = page.locator(".react-flow__viewport");
+    await expect
+      .poll(async () => {
+        const before = await viewport.getAttribute("style");
+        await page.waitForTimeout(500);
+        return before === (await viewport.getAttribute("style"));
+      })
+      .toBe(true);
+
+    const cursor = await page.evaluate(() => {
+      const pane = document.querySelector<HTMLElement>(".react-flow__pane");
+      const viewport = document.querySelector<HTMLElement>(
+        ".react-flow__viewport",
       );
-    let cursor = {
-      x: pane.x + pane.width * 0.4,
-      y: pane.y + pane.height * 0.6,
-    };
-    // From the lower left: other tests running alongside add waypoints
-    // mid-map and under the top-right controls.
-    search: for (let fy = 0.85; fy > 0.2; fy -= 0.05) {
-      for (let fx = 0.1; fx < 0.85; fx += 0.05) {
-        const c = { x: pane.x + pane.width * fx, y: pane.y + pane.height * fy };
-        if (clear(c)) {
-          cursor = c;
-          break search;
+      if (!pane || !viewport) throw new Error("Map is not ready.");
+      const bounds = pane.getBoundingClientRect();
+      const zoom = new DOMMatrix(getComputedStyle(viewport).transform).a;
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>(".react-flow__node"),
+        (node) => node.getBoundingClientRect(),
+      );
+      const width = 180 * zoom;
+      const height = 60 * zoom;
+      for (
+        let y = bounds.top + 16 + height / 2;
+        y < bounds.bottom - 16 - height / 2;
+        y += 20
+      ) {
+        for (
+          let x = bounds.left + 16 + width / 2;
+          x < bounds.right - 16 - width / 2;
+          x += 20
+        ) {
+          if (document.elementFromPoint(x, y) !== pane) continue;
+          const left = x - width / 2;
+          const top = y - height / 2;
+          const clear = nodes.every(
+            (node) =>
+              (left + width + 8 < node.left ||
+                left - 8 > node.right ||
+                top + height + 8 < node.top ||
+                top - 8 > node.bottom) &&
+              (Math.abs(node.left - left) >= width / 2 ||
+                Math.abs(node.top - top) >= height),
+          );
+          if (clear) return { x, y };
         }
       }
-    }
+      throw new Error("No unclamped, unoccupied point on the map.");
+    });
     await page.mouse.move(cursor.x, cursor.y);
     const expected = await toMap(page, cursor);
     // The waypoint panel's button, outside the map, so the last position the
@@ -154,14 +173,20 @@ test.describe("create a waypoint", () => {
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/waypoints") &&
+        response.request().method() === "POST",
+    );
     await form.getByRole("button", { name: "Save" }).click();
+    expect((await saved).ok()).toBe(true);
 
     await expect(
       page.locator(".react-flow__node", { hasText: waypointLabel }),
     ).toBeVisible();
     const got = await savedCentre(request, waypointLabel);
-    expect(Math.abs(got.x - expected.x)).toBeLessThan(180);
-    expect(Math.abs(got.y - expected.y)).toBeLessThan(60);
+    expect(Math.abs(got.x - expected.x)).toBeLessThan(5);
+    expect(Math.abs(got.y - expected.y)).toBeLessThan(5);
   });
 
   test("a waypoint you create glows and is centred, through a click, until its Description field is clicked", async ({
