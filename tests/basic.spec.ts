@@ -863,6 +863,62 @@ test.describe("tour live indicators", () => {
   });
 });
 
+test.describe("brand header layout", () => {
+  test("stays compact on desktop and fits a phone viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const header = page.getByTestId("app-header");
+    const heading = header.getByRole("heading", { name: "Cognitive Tours" });
+    const actions = header.getByTestId("app-header-actions");
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole("button", { name: "Intro" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Claude Code skills" }),
+    ).toBeVisible();
+
+    const desktopHeight = await header.evaluate(
+      (element) => element.getBoundingClientRect().height,
+    );
+    expect(desktopHeight).toBeLessThan(100);
+    const headingBounds = await heading.boundingBox();
+    const actionBounds = await actions.boundingBox();
+    expect(headingBounds).not.toBeNull();
+    expect(actionBounds).not.toBeNull();
+    if (!headingBounds || !actionBounds) {
+      throw new Error("Brand header elements are not measurable.");
+    }
+    expect(actionBounds.x).toBeGreaterThan(
+      headingBounds.x + headingBounds.width,
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect
+      .poll(() =>
+        header.evaluate((element) => element.scrollWidth <= element.clientWidth),
+      )
+      .toBe(true);
+    const mobileHeadingBounds = await heading.boundingBox();
+    const mobileTaglineBounds = await header
+      .getByText("Understanding as a Deliverable")
+      .boundingBox();
+    const mobileActionBounds = await actions.boundingBox();
+    expect(mobileHeadingBounds).not.toBeNull();
+    expect(mobileTaglineBounds).not.toBeNull();
+    expect(mobileActionBounds).not.toBeNull();
+    if (!mobileHeadingBounds || !mobileTaglineBounds || !mobileActionBounds) {
+      throw new Error("Mobile brand header elements are not measurable.");
+    }
+    expect(mobileTaglineBounds.y).toBeGreaterThan(mobileHeadingBounds.y);
+    expect(mobileActionBounds.y).toBeGreaterThan(mobileTaglineBounds.y);
+    await expect(page.getByRole("button", { name: "Intro" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Claude Code skills" }),
+    ).toBeVisible();
+  });
+});
+
 test.describe("project name", () => {
   test("no notice and a black header when the site settings are unset", async ({
     page,

@@ -1436,61 +1436,71 @@ export default function CognitiveToursApp() {
       <div
         data-testid="app-header"
         inert={positionsLocked}
-        className={`relative px-4 py-2 border-b border-gray-200 shrink-0 text-center ${SITE_COLOR ? "" : "bg-black"}`}
+        className={`shrink-0 border-b border-gray-200 px-4 py-2 ${SITE_COLOR ? "" : "bg-black"}`}
         style={SITE_COLOR ? { backgroundColor: SITE_COLOR } : undefined}
       >
-        <h1 className="text-4xl font-bold text-white">Cognitive Tours</h1>
-        <p className="text-lg font-bold text-gray-200 mt-1">
-          Understanding as a Deliverable
-        </p>
-        {SITE_NOTICE && (
-          <p
-            data-testid="site-notice"
-            role="note"
-            className="text-sm font-semibold text-yellow-200 mt-1"
-          >
-            {SITE_NOTICE}
-          </p>
-        )}
-        {PROJECT_NAME &&
-          // Pinned in the header's empty left side so it adds no height.
-          (() => {
-            const pillClass =
-              "absolute left-4 top-1/2 -translate-y-1/2 max-w-[30%] truncate px-3 py-0.5 rounded-full bg-white text-black text-sm font-semibold";
-            // With a known repo, the label opens it on GitHub.
-            return repoUrl ? (
-              <a
-                data-testid="project-name"
-                href={repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                title={`Project: ${PROJECT_NAME} (open repo on GitHub)`}
-                className={`${pillClass} hover:bg-gray-200 underline-offset-2 hover:underline`}
-              >
-                Project: {PROJECT_NAME} ↗
-              </a>
-            ) : (
-              <p
-                data-testid="project-name"
-                title={`Project: ${PROJECT_NAME}`}
-                className={pillClass}
-              >
-                Project: {PROJECT_NAME}
+        <div className="grid grid-cols-1 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-4">
+          <div className="min-w-0">
+            <div className="flex flex-col items-start gap-0.5 lg:flex-row lg:items-baseline lg:gap-3">
+              <h1 className="text-2xl font-bold text-white">Cognitive Tours</h1>
+              <p className="text-xs font-medium text-gray-300 lg:text-sm lg:font-bold lg:text-gray-200">
+                Understanding as a Deliverable
               </p>
-            );
-          })()}
-        {/* Pinned right, mirroring the Project pill: the Start here walkthrough, and the
-            plugin's commands with this site filled in. */}
-        {/* No transform here: it would make the fixed-position walkthrough and skills panel inside it position relative to this box. */}
-        <div className="absolute right-4 inset-y-0 flex items-center gap-2">
-          <StartHere
-            mapIsEmpty={waypoints.length === 0}
-            hasTours={tours.length > 0}
-            onShowTour={showTourForStartHere}
-          />
-          <span data-start-here="skills">
-            <ClaudeCodeSkillsButton mapIsEmpty={waypoints.length === 0} />
-          </span>
+            </div>
+            {SITE_NOTICE && (
+              <p
+                data-testid="site-notice"
+                role="note"
+                className="mt-1 break-words text-xs font-semibold text-yellow-200 lg:text-sm"
+              >
+                {SITE_NOTICE}
+              </p>
+            )}
+          </div>
+          {PROJECT_NAME &&
+            (() => {
+              const pillClass =
+                "inline-block max-w-full truncate whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-black lg:max-w-48 lg:px-3 lg:py-1 lg:text-sm";
+              return repoUrl ? (
+                <a
+                  data-testid="project-name"
+                  href={repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Project: ${PROJECT_NAME} (open repo on GitHub)`}
+                  className={`${pillClass} hover:bg-gray-200 underline-offset-2 hover:underline`}
+                >
+                  Project: {PROJECT_NAME} ↗
+                </a>
+              ) : (
+                <p
+                  data-testid="project-name"
+                  title={`Project: ${PROJECT_NAME}`}
+                  className={pillClass}
+                >
+                  Project: {PROJECT_NAME}
+                </p>
+              );
+            })()}
+          <div
+            data-testid="app-header-actions"
+            className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end"
+          >
+            {/* No transform here: it would make the fixed-position walkthrough and skills panel inside it position relative to this box. */}
+            <span className="shrink-0 whitespace-nowrap">
+              <StartHere
+                mapIsEmpty={waypoints.length === 0}
+                hasTours={tours.length > 0}
+                onShowTour={showTourForStartHere}
+              />
+            </span>
+            <span
+              data-start-here="skills"
+              className="shrink-0 whitespace-nowrap"
+            >
+              <ClaudeCodeSkillsButton mapIsEmpty={waypoints.length === 0} />
+            </span>
+          </div>
         </div>
       </div>
       {/* T017: Error banner for mutation failures */}
