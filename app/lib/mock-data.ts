@@ -68,6 +68,7 @@ export const INITIAL_WAYPOINTS: Waypoint[] = [
     type: "Code Component",
     description:
       "WaypointDetail shows the selected waypoint's type, description, notes, and linked artifact when available. It also offers editing and deletion; during a tour it shows the current stop.",
+    filePath: "app/components/WaypointDetail.tsx",
     position: { x: 592.06, y: 763 },
   },
   {
@@ -359,7 +360,7 @@ export const INITIAL_TOURS: Tour[] = [
     id: "t-1797762569150-ac3dbt",
     name: "Repository Walkthrough",
     description:
-      "Explore how Cognitive Tours moves from the app entry point through browser state, map data, persistence, the graph, and tests. Intended for contributors getting oriented in the repository.\n\nStop narratives 1–9 and tour description drafted with Copilot’s help, Dec 20, 2026.",
+      "Explore how Cognitive Tours moves from the app entry point through browser state, map data, persistence, the graph, and tests. Intended for contributors getting oriented in the repository.\n\nStop narratives 1–10 and tour description drafted with Copilot’s help, Dec 20, 2026.",
     stops: [
       {
         waypointId: "w-1797746959181-yfg11z",
@@ -394,7 +395,12 @@ export const INITIAL_TOURS: Tour[] = [
       {
         waypointId: "w07",
         narrative:
-          "The graph renders the map and supplies measurements; ELK can use those measurements to arrange it.",
+          "The graph is where the map can be explored; selecting a stop opens its explanation in the right panel.",
+      },
+      {
+        waypointId: "w08",
+        narrative:
+          "The detail panel explains individual waypoints; Arrange map uses ELK to position the whole map.",
       },
       {
         waypointId: "w-1797762293474-q1sgp8",

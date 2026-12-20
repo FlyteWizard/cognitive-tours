@@ -260,7 +260,11 @@ test("source-aware import preserves data and skips existing records atomically",
           ({ name }) => name === "Repository Walkthrough",
         );
         assert.ok(walkthrough);
-        assert.equal(walkthrough.stops.length, 9);
+        assert.equal(walkthrough.stops.length, 10);
+        assert.deepEqual(
+          walkthrough.stops.slice(6, 9).map((stop) => stop.waypointId),
+          ["w07", "w08", "w-1797762293474-q1sgp8"],
+        );
         assert.ok(walkthrough.description.includes("Copilot"));
         for (const stop of walkthrough.stops) {
           assert.ok(
