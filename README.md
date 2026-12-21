@@ -203,11 +203,16 @@ See [SETUP.md](./SETUP.md) for instructions on cloning this to run against your 
 git clone https://github.com/margaretstorey/cognitive-tours
 cd cognitive-tours
 npm install
-cp .env.example .env
+npm run setup:local
 npx prisma generate
 npx prisma migrate dev
 npm run dev
 ```
+
+Setup asks for a project name and creates `.env` from `.env.example` if
+needed. Existing settings are preserved; confirm `DATABASE_URL` points to your
+local SQLite database before running migrations. Rerun setup to change the
+name, then restart the dev server. See [SETUP.md](./SETUP.md) for details.
 
 Open <http://localhost:3000>.
 

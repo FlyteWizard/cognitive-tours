@@ -31,6 +31,7 @@ import {
 } from "@/app/lib/project";
 import { ClaudeCodeSkillsButton } from "@/app/components/ClaudeCodePanel";
 import { StartHere } from "@/app/components/StartHere";
+import { ProjectLabel } from "@/app/components/ProjectLabel";
 import { EDIT_PASSCODE_HEADER } from "@/app/lib/edit-passcode";
 import { useRepoUrl } from "@/app/lib/repo";
 import { stopKey, useSeen } from "@/app/lib/seen";
@@ -1442,11 +1443,14 @@ export default function CognitiveToursApp() {
         className={`shrink-0 border-b border-gray-200 px-4 py-2 ${SITE_COLOR ? "" : "bg-black"}`}
         style={SITE_COLOR ? { backgroundColor: SITE_COLOR } : undefined}
       >
-        <div className="grid grid-cols-1 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-4">
+        <div className="grid grid-cols-1 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
           <div className="min-w-0">
-            <div className="flex flex-col items-start gap-0.5 lg:flex-row lg:items-baseline lg:gap-3">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h1 className="text-2xl font-bold text-white">Cognitive Tours</h1>
-              <p className="text-xs font-medium text-gray-300 lg:text-sm lg:font-bold lg:text-gray-200">
+              {PROJECT_NAME && (
+                <ProjectLabel name={PROJECT_NAME} repoUrl={repoUrl} />
+              )}
+              <p className="w-full text-xs font-medium text-gray-300 lg:w-auto lg:text-sm lg:font-bold lg:text-gray-200">
                 Understanding as a Deliverable
               </p>
             </div>
@@ -1460,31 +1464,6 @@ export default function CognitiveToursApp() {
               </p>
             )}
           </div>
-          {PROJECT_NAME &&
-            (() => {
-              const pillClass =
-                "inline-block max-w-full truncate whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-black lg:max-w-48 lg:px-3 lg:py-1 lg:text-sm";
-              return repoUrl ? (
-                <a
-                  data-testid="project-name"
-                  href={repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={`Project: ${PROJECT_NAME} (open repo on GitHub)`}
-                  className={`${pillClass} hover:bg-gray-200 underline-offset-2 hover:underline`}
-                >
-                  Project: {PROJECT_NAME} ↗
-                </a>
-              ) : (
-                <p
-                  data-testid="project-name"
-                  title={`Project: ${PROJECT_NAME}`}
-                  className={pillClass}
-                >
-                  Project: {PROJECT_NAME}
-                </p>
-              );
-            })()}
           <div
             data-testid="app-header-actions"
             className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end"
