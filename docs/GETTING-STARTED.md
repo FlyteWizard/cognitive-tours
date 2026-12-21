@@ -21,8 +21,8 @@ yourself; writing it is how the understanding gets built. See the
   belongs to a file, the file's path in your repo.
 - Drag from one waypoint to another to connect them, and name the link
   (for example "motivates" or "implemented by").
-- **+ New Tour**: pick waypoints in order and write the narrative for each
-  stop. Then step through it with **Next**, or switch to **Markdown View**.
+- **+ New tour**: pick waypoints in order and write the narrative for each
+  stop. Then step through it with **Next**, or switch to **Markdown view**.
 
 **Point a sandbox at your code.** Both settings belong to your browser, so
 each person sets their own:

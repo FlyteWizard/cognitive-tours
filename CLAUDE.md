@@ -1,5 +1,5 @@
 @AGENTS.md
-Last updated: December 19 2026
+Last updated: December 20 2026
 
 # CLAUDE.md — The Cognitive Bridge
 
@@ -287,7 +287,7 @@ create yourself repair your own cognitive debt. AI is a scaffold, not a substitu
   anyone else can use them in their own repos:
   `/plugin install cognitive-tours --marketplace 
 margaretstorey/cognitive-tours` (this repo is the marketplace:
-  `.claude-plugin/marketplace.json` → `plugins/cognitive-tours/`, v0.3.0 since Dec 3, when audit-intent was added; v0.2.0 since Nov 7, when the suggest skills started adding what you approve to the map; 0.1.1 earlier the same day gave each skill's description the plain requests that should start it).
+  `.claude-plugin/marketplace.json` → `plugins/cognitive-tours/`, v0.3.1 since Dec 20 for toolbar label updates; v0.3.0 since Dec 3, when audit-intent was added; v0.2.0 since Nov 7, when the suggest skills started adding what you approve to the map; 0.1.1 earlier the same day gave each skill's description the plain requests that should start it).
   All six ship: first-tours, suggest-waypoint, suggest-tour,
   audit-waypoints, audit-tours and audit-intent, typed as
   `/cognitive-tours:<skill>`. **One copy of each:** the files live in

@@ -93,7 +93,7 @@ One tour at a time.
      asks for it.
 3. End with: "**Nothing has changed yet.** Reply **go ahead** to make
    this change to the tour, or tell me what to change. Or make it
-   yourself in **Edit tour** (or **+ New Tour**): the more you do by
+   yourself in **Edit tour** (or **+ New tour**): the more you do by
    hand, the more of it you'll remember." Offer the manual route every
    time, in that one line; never press it. Then wait, and adjust until
    the user says go ahead. The shape is theirs.

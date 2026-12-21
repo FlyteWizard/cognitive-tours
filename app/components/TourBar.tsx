@@ -32,11 +32,11 @@ function typeBorderColor(type: WaypointType): string {
 
 const FILTER_PRESETS: { label: string; types: WaypointType[] }[] = [
   {
-    label: "Intent Layer",
+    label: "Intent layer",
     types: ["Goal", "User Need", "Feature", "ADR", "Test", "AI Instruction"],
   },
   {
-    label: "Technical Layer",
+    label: "Technical layer",
     types: ["ADR", "Code Component", "Test", "Risk"],
   },
   { label: "Other", types: ["Open Question", "Deprecated"] },
@@ -397,7 +397,7 @@ export default function TourBar({
           ))}
         </optgroup>
       ) : (
-        <option disabled>No tours yet: use + New Tour</option>
+        <option disabled>No tours yet: use + New tour</option>
       )}
     </>
   );
@@ -536,7 +536,7 @@ export default function TourBar({
                 onClick={onToggleMarkdownView}
                 className={`${TOOLBAR_CONTROL} border-blue-400 bg-blue-50 text-blue-700 hover:bg-blue-100`}
               >
-                {markdownViewOpen ? "Graph View" : "Markdown View"}
+                {markdownViewOpen ? "Graph view" : "Markdown view"}
               </button>
               {showExitTour && (
                 <button
@@ -550,7 +550,7 @@ export default function TourBar({
             </>
           )}
           <button onClick={openCreate} className={TOOLBAR_BUTTON}>
-            + New Tour
+            + New tour
           </button>
           {!activeTourId && (
             <>
@@ -619,7 +619,7 @@ export default function TourBar({
                   }}
                   className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  {activeTourId ? "Export tour ↓" : "Export full map"}
+                  {activeTourId ? "Export tour" : "Export full map"}
                 </button>
                 {!activeTourId && (
                   <button
