@@ -1490,17 +1490,14 @@ export default function CognitiveToursApp() {
             className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end"
           >
             {/* No transform here: it would make the fixed-position walkthrough and skills panel inside it position relative to this box. */}
-            <span className="shrink-0 whitespace-nowrap">
+            <span className="shrink-0">
               <StartHere
                 mapIsEmpty={waypoints.length === 0}
                 hasTours={tours.length > 0}
                 onShowTour={showTourForStartHere}
               />
             </span>
-            <span
-              data-start-here="skills"
-              className="shrink-0 whitespace-nowrap"
-            >
+            <span data-start-here="skills" className="shrink-0">
               <ClaudeCodeSkillsButton mapIsEmpty={waypoints.length === 0} />
             </span>
           </div>

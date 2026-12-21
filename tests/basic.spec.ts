@@ -506,6 +506,63 @@ test.describe("tour editor asks before losing work", () => {
     }
   });
 
+  test("tour editor wraps long waypoint and tour names", async ({ page }) => {
+    const longName = "LongName".repeat(30);
+    const waypoints = [
+      {
+        id: "long-w1",
+        label: "First waypoint",
+        type: "Feature",
+        description: longName,
+        position: { x: 0, y: 0 },
+      },
+      {
+        id: "long-w2",
+        label: longName,
+        type: "Goal",
+        position: { x: 250, y: 0 },
+      },
+    ];
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.route("**/api/data", (route) =>
+      route.fulfill({
+        json: {
+          waypoints,
+          edges: [],
+          tours: [
+            {
+              id: "long-tour",
+              name: longName,
+              description: "",
+              stops: waypoints.map(({ id }) => ({ waypointId: id })),
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    await page.getByLabel("Tour:").selectOption("long-tour");
+    await page.getByRole("button", { name: "Edit tour" }).click();
+    const editor = page.locator(".fixed.inset-0.z-50");
+    await editor.getByRole("button", { name: "Show description" }).click();
+    const description = editor.getByText(longName, { exact: true }).first();
+    const bridge = editor.getByTestId("tour-editor-bridge-heading").first();
+    for (const element of [description, bridge]) {
+      expect(
+        await element.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+    await editor.getByRole("button", { name: "Delete tour" }).click();
+    const question = editor.getByRole("alertdialog");
+    const text = question.locator("p");
+    expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    expect(
+      await question.evaluate((el) => el.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(375);
+  });
+
   async function makeTour(
     request: import("@playwright/test").APIRequestContext,
   ) {
@@ -1863,6 +1920,22 @@ test.describe("Claude Code skills panel", () => {
     "audit-tours",
     "audit-intent",
   ];
+
+  for (const width of [375, 1280]) {
+    test(`wraps skills panel prose at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Claude Code skills" }).click();
+      const dialog = page.getByRole("dialog", {
+        name: "Claude Code skills for this map",
+      });
+      for (const paragraph of await dialog.locator("p, h3").all()) {
+        expect(
+          await paragraph.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+      }
+    });
+  }
 
   test("lists every skill with this site filled in, copies a command, and closes on Escape", async ({
     page,

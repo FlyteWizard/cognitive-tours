@@ -325,7 +325,7 @@ export default function ImportMap({
                     key={change.sourceId}
                     className="rounded border border-gray-300 p-3"
                   >
-                    <summary className="cursor-pointer font-semibold">
+                    <summary className="cursor-pointer font-semibold break-words">
                       Review tour: {change.current.name}
                     </summary>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">

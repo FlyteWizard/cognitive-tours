@@ -303,6 +303,49 @@ test("refreshes a stale preview before allowing another import", async ({
   await expect(page.getByRole("button", { name: "Import map" })).toBeDisabled();
 });
 
+test("wraps long tour names in the import review", async ({ page }) => {
+  const name = "LongTourName".repeat(25);
+  const version = { name, description: "", author: "", stops: [] };
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route("**/api/data", (route) =>
+    route.fulfill({
+      json: { waypoints: [map.waypoints[0]], edges: [], tours: [] },
+    }),
+  );
+  await page.route("**/api/import/preview", (route) =>
+    route.fulfill({
+      json: {
+        ...preview,
+        tourChanges: [{ sourceId: "tour", current: version, backup: version }],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Data", exact: true }).click();
+  await page.getByRole("button", { name: "Import backup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import backup" });
+  await dialog.getByLabel("Choose backup file").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(map)),
+  });
+  const summary = dialog.locator("summary");
+  await expect(summary).toContainText(name);
+  expect(
+    await summary.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  await summary.click();
+  for (const paragraph of await dialog.locator("details p").all()) {
+    expect(
+      await paragraph.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
 test("creates a waypoint when randomUUID is unavailable", async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(crypto, "randomUUID", { value: undefined }),
