@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -246,6 +247,7 @@ interface WaypointGraphProps {
   tourName?: string;
   tourDescription?: string;
   panelCollapsed?: boolean;
+  controlsTarget: HTMLDivElement | null;
   /** While a tour is active: true fits every stop, false follows the current stop. */
   tourOverview?: boolean;
   /** Filled in by the graph: where a new waypoint should go, in map coordinates (null while the map isn't shown). */
@@ -292,6 +294,7 @@ function Graph({
   tourName,
   tourDescription,
   panelCollapsed,
+  controlsTarget,
   tourOverview = false,
   placementRef,
   isNewWaypoint,
@@ -341,27 +344,34 @@ function Graph({
     };
   }, [getInternalNode, layoutMeasureRef, waypoints]);
   const controlsRef = useRef<HTMLDivElement>(null);
-  // Last cursor position over the map, in window coordinates, and whether it
-  // was over the canvas's own controls (+ Add Waypoint, Search).
+  // Last cursor position over the map and the canvas controls' bounds, if any.
   const lastCursorRef = useRef<{
     x: number;
     y: number;
-    overControls: boolean;
+    controls: { right: number; bottom: number } | null;
   } | null>(null);
   // Last click on the map, in map coordinates (so panning or zooming after
   // doesn't shift it): where the next new waypoint goes, while it's in view.
   const lastClickRef = useRef<{ x: number; y: number } | null>(null);
 
   const onPaneMouseMove = useCallback((e: React.MouseEvent) => {
-    const overControls =
-      e.target instanceof Element && !!controlsRef.current?.contains(e.target);
-    lastCursorRef.current = { x: e.clientX, y: e.clientY, overControls };
+    const controls =
+      e.target instanceof Element && controlsRef.current?.contains(e.target)
+        ? controlsRef.current.getBoundingClientRect()
+        : null;
+    lastCursorRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      controls: controls
+        ? { right: controls.right, bottom: controls.bottom }
+        : null,
+    };
   }, []);
 
   // A new waypoint goes where you last clicked on the map, if that's still
   // in view. Otherwise under the cursor's last position on the map; just
   // below the canvas controls if that's where the cursor was (the canvas's
-  // + Add Waypoint); or in the middle of the view if the cursor never came
+  // + Add waypoint); or in the middle of the view if the cursor never came
   // over the map. Always kept fully inside the visible map.
   useEffect(() => {
     if (!placementRef) return;
@@ -390,10 +400,9 @@ function Graph({
       if (clickInView) {
         left = pane.left + (click.x - topLeft.x) * zoom - w / 2;
         top = pane.top + (click.y - topLeft.y) * zoom - h / 2;
-      } else if (cursor?.overControls && controlsRef.current) {
-        const controls = controlsRef.current.getBoundingClientRect();
-        left = controls.right - w;
-        top = controls.bottom + NEW_NODE_MARGIN;
+      } else if (cursor?.controls) {
+        left = cursor.controls.right - w;
+        top = cursor.controls.bottom + NEW_NODE_MARGIN;
       } else if (cursor) {
         left = cursor.x - w / 2;
         top = cursor.y - h / 2;
@@ -470,14 +479,41 @@ function Graph({
       : 0;
   const currentMatchId = matchIds[matchIndex] ?? null;
   const searching = matchIds.length > 0;
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const restoreSearchFocus = useRef<{ start: number; end: number } | null>(
+    null,
+  );
+
+  const rememberSearchFocus = useCallback(() => {
+    const input = searchInputRef.current;
+    if (panelCollapsed && input && document.activeElement === input) {
+      restoreSearchFocus.current = {
+        start: input.selectionStart ?? input.value.length,
+        end: input.selectionEnd ?? input.value.length,
+      };
+    }
+  }, [panelCollapsed]);
+
+  useLayoutEffect(() => {
+    const selection = restoreSearchFocus.current;
+    const input = searchInputRef.current;
+    if (!panelCollapsed && controlsTarget && selection && input?.isConnected) {
+      input.focus();
+      input.setSelectionRange(selection.start, selection.end);
+      restoreSearchFocus.current = null;
+    }
+  }, [panelCollapsed, controlsTarget]);
 
   const onSearchInput = useCallback(
     (query: string) => {
       onSearchChange(query);
       const first = matchesFor(query)[0];
-      if (first) onSelectWaypoint(first);
+      if (first) {
+        rememberSearchFocus();
+        onSelectWaypoint(first);
+      }
     },
-    [onSearchChange, matchesFor, onSelectWaypoint],
+    [onSearchChange, matchesFor, onSelectWaypoint, rememberSearchFocus],
   );
 
   const stepMatch = useCallback(
@@ -485,9 +521,10 @@ function Graph({
       if (matchIds.length === 0) return;
       const index = (matchIndex + delta + matchIds.length) % matchIds.length;
       setMatchCursor({ query: searchQuery, index });
+      rememberSearchFocus();
       onSelectWaypoint(matchIds[index]);
     },
-    [matchIds, matchIndex, searchQuery, onSelectWaypoint],
+    [matchIds, matchIndex, searchQuery, onSelectWaypoint, rememberSearchFocus],
   );
 
   const nodes: Node[] = useMemo(
@@ -911,9 +948,82 @@ function Graph({
     </div>
   );
 
+  const waypointControls = (
+    <div
+      ref={controlsRef}
+      className={`flex flex-wrap gap-2 ${panelCollapsed ? "absolute top-3 right-3 z-10 max-w-[calc(100%-1.5rem)]" : ""}`}
+    >
+      <button
+        onClick={onAddWaypointClick}
+        data-testid={
+          panelCollapsed ? "canvas-add-waypoint" : "panel-add-waypoint"
+        }
+        className="h-10 shrink-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      >
+        + Add waypoint
+      </button>
+      <input
+        ref={searchInputRef}
+        type="text"
+        aria-label="Search waypoints"
+        value={searchQuery}
+        onChange={(e) => onSearchInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") stepMatch(e.shiftKey ? -1 : 1);
+          if (e.key === "Escape") onSearchChange("");
+        }}
+        placeholder="Search…"
+        className="h-10 min-w-0 basis-32 grow shrink rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      />
+      {searchQuery.trim() && (
+        <div
+          data-testid="search-counter"
+          className="flex h-10 items-center gap-1 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-700"
+        >
+          {searching ? (
+            <>
+              <button
+                onClick={() => stepMatch(-1)}
+                aria-label="Previous match"
+                className="px-1 hover:text-blue-600"
+              >
+                ‹
+              </button>
+              <span className="tabular-nums whitespace-nowrap">
+                {matchIndex + 1} of {matchIds.length}
+              </span>
+              <button
+                onClick={() => stepMatch(1)}
+                aria-label="Next match"
+                className="px-1 hover:text-blue-600"
+              >
+                ›
+              </button>
+            </>
+          ) : (
+            <span className="text-gray-500 whitespace-nowrap">No matches</span>
+          )}
+          <button
+            onClick={() => onSearchChange("")}
+            aria-label="Exit search"
+            title="Exit search"
+            className="px-1 ml-1 text-gray-400 hover:text-gray-700"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const panelControls =
+    !panelCollapsed && controlsTarget
+      ? createPortal(waypointControls, controlsTarget)
+      : null;
+
   if (waypoints.length === 0) {
     return (
       <div className="h-full w-full flex flex-col">
+        {panelControls}
         {tourHeader}
         <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-start pt-16 pb-8 px-4 text-gray-400 flex-col gap-3">
           <p>No waypoints yet.</p>
@@ -935,6 +1045,7 @@ function Graph({
 
   return (
     <div className="h-full w-full flex flex-col">
+      {panelControls}
       <div
         ref={layoutMeasurementsRef}
         aria-hidden="true"
@@ -983,71 +1094,7 @@ function Graph({
           <Controls />
           {/* A search with matches takes over the tour's spotlight, and its bubble. */}
           {tourBubble && !searching && <StopBubble bubble={tourBubble} />}
-          {/* Add Waypoint lives on the canvas too, so it stays reachable when
-              the waypoint panel is collapsed (e.g. while a tour is selected). */}
-          <div
-            ref={controlsRef}
-            className="absolute top-3 right-3 z-10 flex gap-2"
-          >
-            <button
-              onClick={onAddWaypointClick}
-              data-testid="canvas-add-waypoint"
-              className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm hover:bg-gray-50"
-            >
-              + Add Waypoint
-            </button>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") stepMatch(e.shiftKey ? -1 : 1);
-                if (e.key === "Escape") onSearchChange("");
-              }}
-              placeholder="Search…"
-              className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm w-40 focus:outline-none focus:border-gray-400"
-            />
-            {searchQuery.trim() && (
-              <div
-                data-testid="search-counter"
-                className="flex items-center gap-1 px-2 py-1 bg-white border border-gray-300 rounded-lg text-sm shadow-sm"
-              >
-                {searching ? (
-                  <>
-                    <button
-                      onClick={() => stepMatch(-1)}
-                      aria-label="Previous match"
-                      className="px-1 hover:text-blue-600"
-                    >
-                      ‹
-                    </button>
-                    <span className="tabular-nums whitespace-nowrap">
-                      {matchIndex + 1} of {matchIds.length}
-                    </span>
-                    <button
-                      onClick={() => stepMatch(1)}
-                      aria-label="Next match"
-                      className="px-1 hover:text-blue-600"
-                    >
-                      ›
-                    </button>
-                  </>
-                ) : (
-                  <span className="text-gray-500 whitespace-nowrap">
-                    No matches
-                  </span>
-                )}
-                <button
-                  onClick={() => onSearchChange("")}
-                  aria-label="Exit search"
-                  title="Exit search"
-                  className="px-1 ml-1 text-gray-400 hover:text-gray-700"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-          </div>
+          {panelCollapsed && waypointControls}
           {pendingConnection && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20">
               <div className="bg-white rounded-xl shadow-xl p-5 flex flex-col gap-3 w-72">

@@ -235,6 +235,8 @@ export default function CognitiveToursApp() {
     "apply" | "undo" | null
   >(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [waypointControlsTarget, setWaypointControlsTarget] =
+    useState<HTMLDivElement | null>(null);
   // During a tour the graph follows the current stop; overview fits every stop.
   const [tourOverview, setTourOverview] = useState(false);
   const { repoUrl } = useRepoUrl();
@@ -1604,6 +1606,7 @@ export default function CognitiveToursApp() {
               tourName={activeTour?.name}
               tourDescription={activeTour?.description}
               panelCollapsed={panelCollapsed}
+              controlsTarget={waypointControlsTarget}
               tourOverview={tourOverview}
               placementRef={placementRef}
               isNewWaypoint={isNewWaypoint}
@@ -1629,8 +1632,24 @@ export default function CognitiveToursApp() {
           ) : (
             <div
               data-testid="about-this-waypoint"
-              className="w-96 border-l border-gray-200 bg-white overflow-hidden shrink-0"
+              className="w-96 max-w-[50%] border-l border-gray-200 bg-white overflow-hidden shrink-0 flex flex-col"
             >
+              <div className="p-4 border-b border-gray-200 flex items-center justify-between shrink-0">
+                <h2 className="text-lg font-bold text-gray-900">
+                  {selectedWaypoint ? "About this waypoint" : "Waypoint panel"}
+                </h2>
+                <button
+                  onClick={() => setPanelCollapsed(true)}
+                  title="Collapse waypoint panel"
+                  className="text-gray-400 hover:text-gray-700 text-xs px-1"
+                >
+                  »
+                </button>
+              </div>
+              <div
+                ref={setWaypointControlsTarget}
+                className="p-4 border-b border-gray-200 shrink-0"
+              />
               <WaypointDetail
                 // A fresh panel per waypoint, so an in-place edit never carries over.
                 key={selectedWaypoint?.id ?? "none"}
@@ -1644,8 +1663,6 @@ export default function CognitiveToursApp() {
                 onEdit={openEditForm}
                 onDelete={deleteWaypoint}
                 hasActiveTour={!!activeTour}
-                onAddWaypointClick={openCreateForm}
-                onCollapse={() => setPanelCollapsed(true)}
                 tourSuspended={tourSuspended}
                 onResumeTour={resumeTour}
               />

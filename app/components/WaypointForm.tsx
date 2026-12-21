@@ -58,7 +58,7 @@ export default function WaypointForm({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <h2 className="text-base font-semibold px-6 pt-6 pb-4 shrink-0">
-          {mode === "create" ? "Add Waypoint" : "Edit Waypoint"}
+          {mode === "create" ? "Add waypoint" : "Edit waypoint"}
         </h2>
 
         <div className="flex flex-col gap-4 px-6 pb-4 overflow-y-auto">

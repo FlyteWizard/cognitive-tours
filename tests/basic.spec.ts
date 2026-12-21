@@ -95,7 +95,7 @@ test.describe("create a waypoint", () => {
   test("create a waypoint", async ({ page }) => {
     waypointLabel = `Playwright Test Waypoint ${Date.now()}`;
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
@@ -166,10 +166,7 @@ test.describe("create a waypoint", () => {
     const expected = await toMap(page, cursor);
     // The waypoint panel's button, outside the map, so the last position the
     // map saw is the one above.
-    await page
-      .getByRole("button", { name: "+ Add Waypoint" })
-      .and(page.locator(":not([data-testid])"))
-      .click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
@@ -194,7 +191,7 @@ test.describe("create a waypoint", () => {
   }) => {
     waypointLabel = `Playwright Glow Waypoint ${Date.now()}`;
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
@@ -245,7 +242,7 @@ test.describe("create a waypoint", () => {
   }) => {
     waypointLabel = `Playwright Described Waypoint ${Date.now()}`;
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
     await form.locator("select").selectOption("Feature");
@@ -288,7 +285,8 @@ test.describe("create a waypoint", () => {
     if (!click) throw new Error("no empty canvas point found");
     await page.mouse.click(click.x, click.y);
     const expected = await toMap(page, click);
-    // The canvas's own button, top right: the cursor ends up there, not at the click.
+    // The collapsed panel puts the button on the canvas.
+    await page.getByTitle("Collapse waypoint panel").click();
     await page.getByTestId("canvas-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
@@ -318,7 +316,7 @@ test.describe("double-click a waypoint", () => {
   }) => {
     label = `Waypoint To Double-Click ${Date.now()}`;
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(label);
     await form.locator("select").selectOption("Feature");
@@ -370,7 +368,7 @@ test.describe("delete a waypoint", () => {
 
   test("delete a waypoint", async ({ page }) => {
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form
       .getByPlaceholder("Short descriptive title")
@@ -670,7 +668,7 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
     if (wp) await request.delete(`/api/waypoints/${wp.id}`);
   });
 
-  test("canvas Add Waypoint stays reachable after selecting a tour", async ({
+  test("Add waypoint stays reachable during a tour and with the panel collapsed", async ({
     page,
   }) => {
     await page.goto("/");
@@ -690,14 +688,16 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
     await expect(
       panel.getByRole("heading", { name: "About this waypoint" }),
     ).toBeVisible();
-    // Edit and Delete are at its foot; adding a waypoint is the map's job.
     await expect(
       panel.getByRole("button", { name: "Edit", exact: true }),
     ).toBeVisible();
     await expect(
-      panel.getByRole("button", { name: "+ Add Waypoint" }),
-    ).toHaveCount(0);
+      panel.getByRole("button", { name: "+ Add waypoint" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("canvas-add-waypoint")).toHaveCount(0);
 
+    await page.getByTitle("Collapse waypoint panel").click();
+    await expect(page.getByTestId("panel-add-waypoint")).toHaveCount(0);
     await page.getByTestId("canvas-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
@@ -1138,6 +1138,58 @@ test.describe("responsive tour toolbar", () => {
   });
 });
 
+test("waypoint controls remain reachable on narrow screens", async ({
+  page,
+}) => {
+  await page.route("**/api/data", (route) =>
+    route.fulfill({
+      json: {
+        waypoints: [
+          {
+            id: "narrow-controls",
+            label: "Narrow controls waypoint",
+            type: "Feature",
+            position: { x: 0, y: 0 },
+          },
+        ],
+        edges: [],
+        tours: [],
+      },
+    }),
+  );
+  await page.goto("/");
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const panel = page.getByTestId("about-this-waypoint");
+    const add = panel.getByRole("button", { name: "+ Add waypoint" });
+    const search = panel.getByRole("textbox", { name: "Search waypoints" });
+    await expect(add).toBeVisible();
+    await expect(search).toBeVisible();
+    const panelBounds = await panel.boundingBox();
+    const searchBounds = await search.boundingBox();
+    const mapBounds = await page.locator(".react-flow__pane").boundingBox();
+    if (!panelBounds || !searchBounds || !mapBounds)
+      throw new Error("Waypoint controls are not measurable.");
+    expect(mapBounds.width).toBeGreaterThan(0);
+    expect(searchBounds.width).toBeGreaterThanOrEqual(80);
+    expect(searchBounds.x + searchBounds.width).toBeLessThanOrEqual(
+      panelBounds.x + panelBounds.width,
+    );
+    await search.fill("not found");
+    await expect(page.getByTestId("search-counter")).toHaveText(/No matches/);
+
+    await page.getByTitle("Collapse waypoint panel").click();
+    await expect(page.getByTestId("canvas-add-waypoint")).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Search waypoints" }),
+    ).toHaveValue("not found");
+    await page.getByTitle("Expand waypoint panel").click();
+    await expect(page.getByTestId("panel-add-waypoint")).toBeVisible();
+    await page.getByRole("textbox", { name: "Search waypoints" }).clear();
+  }
+});
+
 test.describe("project name", () => {
   test("no notice and a black header when the site settings are unset", async ({
     page,
@@ -1225,7 +1277,7 @@ test.describe("code folder setting", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(label);
     await form.locator("select").selectOption("Code Component");
@@ -1307,7 +1359,7 @@ test.describe("GitHub repo links", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(label);
     await form.locator("select").selectOption("Code Component");
@@ -1398,7 +1450,7 @@ test.describe("full links as file paths", () => {
       [labels[0], notes],
       [labels[1], doc],
     ]) {
-      await page.getByTestId("canvas-add-waypoint").click();
+      await page.getByTestId("panel-add-waypoint").click();
       const form = page.locator(".fixed.inset-0.z-50");
       await form.getByPlaceholder("Short descriptive title").fill(label);
       await form.locator("select").selectOption("User Need");
@@ -1509,7 +1561,11 @@ test.describe("search highlights instead of hiding", () => {
     const before = await nodes.count();
 
     const search = page.getByPlaceholder("Search…");
-    await search.fill(word);
+    await expect(
+      page.getByTestId("about-this-waypoint").getByPlaceholder("Search…"),
+    ).toBeVisible();
+    await search.pressSequentially(word);
+    await expect(search).toBeFocused();
     await expect(nodes).toHaveCount(before);
     await expect(page.getByTestId("search-counter")).toHaveText(/1 of 2/);
     await expect(page.locator("[data-current-match]")).toHaveText(
@@ -1539,6 +1595,17 @@ test.describe("search highlights instead of hiding", () => {
       "style",
       /opacity/,
     );
+
+    // Searching from the collapsed panel opens it on the match without
+    // interrupting typing or losing the search.
+    await page.getByTitle("Collapse waypoint panel").click();
+    await expect(page.getByTestId("canvas-add-waypoint")).toBeVisible();
+    await page.getByPlaceholder("Search…").pressSequentially(word);
+    await expect(
+      page.getByTestId("about-this-waypoint").getByPlaceholder("Search…"),
+    ).toBeFocused();
+    await expect(page.getByPlaceholder("Search…")).toHaveValue(word);
+    await expect(page.getByTestId("search-counter")).toHaveText(/1 of 2/);
 
     // Clicking empty canvas ends the search too.
     await search.fill(word);
