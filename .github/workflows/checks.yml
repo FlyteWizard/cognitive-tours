@@ -6,9 +6,34 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  checks:
+  decide:
+    runs-on: ubuntu-24.04
+    outputs:
+      run_checks: ${{ steps.decide.outputs.run_checks }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" != "$DEFAULT_BRANCH" ]; then
+            open_prs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open -f "head=$GITHUB_REPOSITORY_OWNER:$REF_NAME" --jq 'length')
+            if [ "$open_prs" -gt 0 ]; then
+              echo "run_checks=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "run_checks=true" >> "$GITHUB_OUTPUT"
+
+  static:
+    needs: decide
+    if: needs.decide.outputs.run_checks == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -25,15 +50,69 @@ jobs:
           TURSO_DATABASE_URL: file:${{ runner.temp }}/ci-build.db
           TURSO_AUTH_TOKEN: ""
           NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm run test:unit
+
+  browser:
+    needs: decide
+    if: needs.decide.outputs.run_checks == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run test:browser -- --shard=${{ matrix.shard }}/2
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-failures
-          path: |
-            playwright-results/
-            playwright-import-results/
+          name: playwright-browser-failures-${{ matrix.shard }}
+          path: playwright-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  import:
+    needs: decide
+    if: needs.decide.outputs.run_checks == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:import-e2e
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-import-failures
+          path: playwright-import-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  checks:
+    needs: [decide, static, browser, import]
+    if: always() && (needs.decide.result != 'success' || needs.decide.outputs.run_checks == 'true')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify all checks passed
+        env:
+          DECIDE_RESULT: ${{ needs.decide.result }}
+          STATIC_RESULT: ${{ needs.static.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          IMPORT_RESULT: ${{ needs.import.result }}
+        run: |
+          [ "$DECIDE_RESULT" = success ] &&
+          [ "$STATIC_RESULT" = success ] &&
+          [ "$BROWSER_RESULT" = success ] &&
+          [ "$IMPORT_RESULT" = success ]
