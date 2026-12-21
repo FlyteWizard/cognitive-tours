@@ -589,9 +589,9 @@ export default function TourBar({
               aria-expanded={dataMenuOpen}
               aria-controls="data-actions"
               onClick={() => setDataMenuOpen((open) => !open)}
-              className={TOOLBAR_BUTTON}
+              className={`${TOOLBAR_BUTTON} inline-flex items-center gap-2`}
             >
-              Data <span aria-hidden="true">▾</span>
+              Data <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </button>
             {dataMenuOpen && (
               <div
