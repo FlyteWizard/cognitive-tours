@@ -63,6 +63,7 @@ test("imports, reviews and replaces tours through the real application", async (
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saved;
 
+  await page.getByRole("button", { name: "Data", exact: true }).click();
   await page.getByRole("button", { name: "Import backup" }).click();
   const dialog = page.getByRole("dialog", { name: "Import backup" });
   const initialWidth = (await dialog.boundingBox())!.width;
@@ -102,6 +103,7 @@ test("imports, reviews and replaces tours through the real application", async (
       ?.stops.map((s) => s.waypointId),
   ).toEqual([feature?.id, addition?.id]);
 
+  await page.getByRole("button", { name: "Data", exact: true }).click();
   await page.getByRole("button", { name: "Import backup" }).click();
   await dialog.getByLabel("Choose backup file").setInputFiles(expanded);
   await expect(
