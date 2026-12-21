@@ -1143,7 +1143,7 @@ test.describe("responsive tour toolbar", () => {
   });
 });
 
-test("waypoint controls remain reachable on narrow screens", async ({
+test("waypoint controls remain reachable at different widths", async ({
   page,
 }) => {
   await page.route("**/api/data", (route) =>
@@ -1164,18 +1164,27 @@ test("waypoint controls remain reachable on narrow screens", async ({
   );
   await page.goto("/");
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const panel = page.getByTestId("about-this-waypoint");
     const add = panel.getByRole("button", { name: "+ Add waypoint" });
     const search = panel.getByRole("textbox", { name: "Search waypoints" });
+    const collapse = panel.getByRole("button", {
+      name: "Collapse waypoint panel",
+    });
     await expect(add).toBeVisible();
     await expect(search).toBeVisible();
     const panelBounds = await panel.boundingBox();
     const searchBounds = await search.boundingBox();
     const mapBounds = await page.locator(".react-flow__pane").boundingBox();
-    if (!panelBounds || !searchBounds || !mapBounds)
+    const collapseBounds = await collapse.boundingBox();
+    if (!panelBounds || !searchBounds || !mapBounds || !collapseBounds)
       throw new Error("Waypoint controls are not measurable.");
+    expect(collapseBounds.width).toBeGreaterThanOrEqual(40);
+    expect(collapseBounds.height).toBeGreaterThanOrEqual(40);
+    expect(collapseBounds.x + collapseBounds.width).toBeLessThanOrEqual(
+      panelBounds.x + panelBounds.width,
+    );
     expect(mapBounds.width).toBeGreaterThan(0);
     expect(searchBounds.width).toBeGreaterThanOrEqual(80);
     expect(searchBounds.x + searchBounds.width).toBeLessThanOrEqual(
@@ -1184,12 +1193,28 @@ test("waypoint controls remain reachable on narrow screens", async ({
     await search.fill("not found");
     await expect(page.getByTestId("search-counter")).toHaveText(/No matches/);
 
-    await page.getByTitle("Collapse waypoint panel").click();
+    await collapse.focus();
+    await expect(collapse).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByTestId("canvas-add-waypoint")).toBeVisible();
     await expect(
       page.getByRole("textbox", { name: "Search waypoints" }),
     ).toHaveValue("not found");
-    await page.getByTitle("Expand waypoint panel").click();
+    const expand = page.getByRole("button", { name: "Expand waypoint panel" });
+    await expect(expand.getByText("Waypoints")).toBeVisible();
+    const expandBounds = await expand.boundingBox();
+    if (!expandBounds) throw new Error("Expand control is not measurable.");
+    expect(expandBounds.width).toBeGreaterThanOrEqual(40);
+    expect(expandBounds.height).toBeGreaterThanOrEqual(40);
+    if (width === 320) {
+      await expand.focus();
+      await expect(expand).toBeFocused();
+      await page.keyboard.press("Enter");
+    } else {
+      await expand.click({
+        position: { x: expandBounds.width / 2, y: expandBounds.height - 10 },
+      });
+    }
     await expect(page.getByTestId("panel-add-waypoint")).toBeVisible();
     await page.getByRole("textbox", { name: "Search waypoints" }).clear();
   }
