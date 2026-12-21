@@ -36,8 +36,8 @@ A file path can also be a full `https://` link (a doc, notes in another
 repo); it's used as it is.
 
 **Keep your work.** Anyone can edit a sandbox, and its map may be cleared.
-Use **Download backup** (top right) to save a copy, and **Export tour** or
-**Export full map** for a readable Markdown version.
+Use **Data → Download backup** to save a copy, and **Data → Export tour** or
+**Data → Export full map** for a readable Markdown version.
 
 ## 2. Use it on your own project
 

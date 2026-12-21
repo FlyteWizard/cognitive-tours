@@ -142,8 +142,11 @@ export default function TourBar({
     null,
   );
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [confirmLayout, setConfirmLayout] = useState(false);
   const arrangeButtonRef = useRef<HTMLButtonElement>(null);
+  const dataMenuRef = useRef<HTMLDivElement>(null);
+  const dataButtonRef = useRef<HTMLButtonElement>(null);
   const wasLayoutLocked = useRef(false);
   // Tour editor: which stops' descriptions are expanded (by waypoint id).
   // Closed by default, and closed again whenever the editor closes.
@@ -185,6 +188,30 @@ export default function TourBar({
     return () =>
       document.removeEventListener("pointerdown", handleClickOutside, true);
   }, [filterPanelOpen]);
+
+  useEffect(() => {
+    if (!dataMenuOpen) return;
+    const handleClickOutside = (event: PointerEvent) => {
+      if (
+        dataMenuRef.current &&
+        !dataMenuRef.current.contains(event.target as Node)
+      ) {
+        setDataMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setDataMenuOpen(false);
+      dataButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", handleClickOutside, true);
+    document.addEventListener("keydown", handleEscape, true);
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside, true);
+      document.removeEventListener("keydown", handleEscape, true);
+    };
+  }, [dataMenuOpen]);
 
   useEffect(() => {
     onEditorOpenChange?.(editor.open);
@@ -339,6 +366,11 @@ export default function TourBar({
     downloadFile(json, filename, "application/json");
   };
 
+  const closeDataMenu = () => {
+    dataButtonRef.current?.focus();
+    setDataMenuOpen(false);
+  };
+
   // Green while a tour is live, so it's visible at a glance.
   const selectClass = activeTourId
     ? "text-sm border border-green-600 rounded px-2 py-1 bg-green-50 text-green-800 font-medium"
@@ -365,218 +397,236 @@ export default function TourBar({
 
   return (
     <>
-      <div className="flex items-center gap-3 px-4 h-14 border-b-2 border-gray-200 bg-slate-50 shrink-0">
-        <label
-          htmlFor="tour-select"
-          className="text-sm font-medium text-gray-700"
-        >
-          Tour:
-        </label>
-        {activeTourId ? (
+      <div
+        data-testid="tour-toolbar"
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 border-b-2 border-gray-200 bg-slate-50 shrink-0"
+      >
+        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto">
+          <label
+            htmlFor="tour-select"
+            className="text-sm font-medium text-gray-700"
+          >
+            Tour:
+          </label>
           <select
             id="tour-select"
-            className={selectClass}
+            className={`${selectClass} min-w-0 flex-1 lg:max-w-72 lg:flex-none`}
             value={activeTourId ?? ""}
             onChange={(e) => onSelectTour(e.target.value || null)}
           >
             {tourOptions}
           </select>
-        ) : (
-          <>
-            <select
-              id="tour-select"
-              className={selectClass}
-              value={activeTourId ?? ""}
-              onChange={(e) => onSelectTour(e.target.value || null)}
-            >
-              {tourOptions}
-            </select>
-            <button
-              onClick={openCreate}
-              className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded bg-white text-gray-700 hover:bg-gray-100 shadow-sm"
-            >
-              + New Tour
-            </button>
-          </>
-        )}
 
-        {!markdownViewOpen && (
-          <div className="relative" ref={filterPanelRef}>
-            <button
-              onClick={() => setFilterPanelOpen((o) => !o)}
-              className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm hover:bg-gray-50"
-            >
-              {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
-            </button>
-            {filterPanelOpen && (
-              <div className="absolute z-10 top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5">
-                <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
-                  <button
-                    onClick={() =>
-                      WAYPOINT_TYPES.forEach((type) =>
-                        onFilterChange(type, true),
-                      )
-                    }
-                    className="text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    Select all
-                  </button>
-                  <button
-                    onClick={() =>
-                      WAYPOINT_TYPES.forEach((type) =>
-                        onFilterChange(type, false),
-                      )
-                    }
-                    className="text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    Select none
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
-                  {FILTER_PRESETS.map((preset) => (
+          {!markdownViewOpen && (
+            <div className="relative" ref={filterPanelRef}>
+              <button
+                onClick={() => setFilterPanelOpen((o) => !o)}
+                className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm hover:bg-gray-50"
+              >
+                {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
+              </button>
+              {filterPanelOpen && (
+                <div
+                  data-testid="filter-panel"
+                  className="absolute z-10 top-full right-0 lg:left-0 lg:right-auto mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5"
+                >
+                  <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
                     <button
-                      key={preset.label}
                       onClick={() =>
                         WAYPOINT_TYPES.forEach((type) =>
-                          onFilterChange(type, preset.types.includes(type)),
+                          onFilterChange(type, true),
                         )
                       }
-                      className="text-xs font-medium text-gray-600 border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50"
+                      className="text-xs font-medium text-blue-600 hover:underline"
                     >
-                      {preset.label}
+                      Select all
                     </button>
+                    <button
+                      onClick={() =>
+                        WAYPOINT_TYPES.forEach((type) =>
+                          onFilterChange(type, false),
+                        )
+                      }
+                      className="text-xs font-medium text-blue-600 hover:underline"
+                    >
+                      Select none
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
+                    {FILTER_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        onClick={() =>
+                          WAYPOINT_TYPES.forEach((type) =>
+                            onFilterChange(type, preset.types.includes(type)),
+                          )
+                        }
+                        className="text-xs font-medium text-gray-600 border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  {WAYPOINT_TYPES.map((type) => (
+                    <label
+                      key={type}
+                      className="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={filterState[type]}
+                        onChange={(e) => onFilterChange(type, e.target.checked)}
+                        className="rounded"
+                      />
+                      <span
+                        className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 ${WAYPOINT_COLORS[type]}`}
+                      />
+                      <WaypointTypeIcon type={type} />
+                      <span>{type}</span>
+                    </label>
                   ))}
-                </div>
-                {WAYPOINT_TYPES.map((type) => (
                   <label
-                    key={type}
-                    className="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer"
+                    className={`flex items-center gap-2 text-sm px-2 pt-1.5 mt-0.5 border-t border-gray-100 ${
+                      newCount === 0
+                        ? "text-gray-400 cursor-default"
+                        : "cursor-pointer"
+                    }`}
                   >
                     <input
                       type="checkbox"
-                      checked={filterState[type]}
-                      onChange={(e) => onFilterChange(type, e.target.checked)}
+                      checked={newOnly}
+                      disabled={newCount === 0}
+                      onChange={(e) => onNewOnlyChange(e.target.checked)}
                       className="rounded"
                     />
-                    <span
-                      className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 ${WAYPOINT_COLORS[type]}`}
-                    />
-                    <WaypointTypeIcon type={type} />
-                    <span>{type}</span>
+                    <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-red-500" />
+                    <span>New to you only ({newCount})</span>
                   </label>
-                ))}
-                <label
-                  className={`flex items-center gap-2 text-sm px-2 pt-1.5 mt-0.5 border-t border-gray-100 ${
-                    newCount === 0
-                      ? "text-gray-400 cursor-default"
-                      : "cursor-pointer"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={newOnly}
-                    disabled={newCount === 0}
-                    onChange={(e) => onNewOnlyChange(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-red-500" />
-                  <span>New to you only ({newCount})</span>
-                </label>
-              </div>
-            )}
-          </div>
-        )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-        {!activeTourId && (
-          <div className="ml-auto flex gap-2">
-            {onArrangeLayout && (
-              <button
-                ref={arrangeButtonRef}
-                onClick={() => setConfirmLayout(true)}
-                disabled={layoutLocked}
-                className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
-              >
-                {arrangeLayoutBusy ? "Arranging map…" : "Arrange map"}
-              </button>
-            )}
-            {onUndoLayout && (
-              <button
-                onClick={onUndoLayout}
-                disabled={layoutLocked}
-                className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
-              >
-                {undoLayoutBusy ? "Restoring layout…" : "Undo layout"}
-              </button>
-            )}
-            {onImportMap && (
-              <button
-                onClick={(event) => {
-                  event.currentTarget.focus();
-                  onImportMap();
-                }}
-                className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
-              >
-                Import backup
-              </button>
-            )}
-            <button
-              onClick={handleExportFullMap}
-              className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
-            >
-              Export full map ↓
-            </button>
-            <button
-              onClick={handleDownloadBackup}
-              title="Save a copy of your team's whole map (waypoints, edges and tours) to your computer"
-              className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
-            >
-              Download backup ↓
-            </button>
-          </div>
-        )}
-
-        {activeTourId ? (
-          <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
+          {activeTourId && (
             <button
               onClick={openEdit}
-              className="ml-1 px-2.5 py-1 text-xs font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
+              className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
             >
               Edit tour
             </button>
-            <button
-              onClick={openCreate}
-              className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded bg-white text-gray-700 hover:bg-gray-100 shadow-sm"
-            >
-              + New Tour
-            </button>
-            <button
-              onClick={onToggleMarkdownView}
-              className="px-2.5 py-1 text-xs font-medium border border-blue-400 bg-blue-50 text-blue-700 rounded hover:bg-blue-100"
-            >
-              {markdownViewOpen ? "Graph View" : "Markdown View"}
-            </button>
-            {showExitTour && (
+          )}
+          {activeTourId && (
+            <>
               <button
-                onClick={onExitTour}
-                data-testid="topbar-exit-tour"
-                className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 rounded shadow-sm hover:bg-red-700"
+                onClick={onToggleMarkdownView}
+                className="px-2.5 py-1 text-xs font-medium border border-blue-400 bg-blue-50 text-blue-700 rounded hover:bg-blue-100"
               >
-                Exit tour
+                {markdownViewOpen ? "Graph View" : "Markdown View"}
               </button>
-            )}
-          </div>
-        ) : null}
-
-        {activeTourId && (
-          <div className="ml-auto flex gap-2">
+              {showExitTour && (
+                <button
+                  onClick={onExitTour}
+                  data-testid="topbar-exit-tour"
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 rounded shadow-sm hover:bg-red-700"
+                >
+                  Exit tour
+                </button>
+              )}
+            </>
+          )}
+          <button
+            onClick={openCreate}
+            className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded bg-white text-gray-700 hover:bg-gray-100 shadow-sm"
+          >
+            + New Tour
+          </button>
+          {!activeTourId && (
+            <>
+              {onArrangeLayout && (
+                <button
+                  ref={arrangeButtonRef}
+                  onClick={() => setConfirmLayout(true)}
+                  disabled={layoutLocked}
+                  className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {arrangeLayoutBusy ? "Arranging map…" : "Arrange map"}
+                </button>
+              )}
+              {onUndoLayout && (
+                <button
+                  onClick={onUndoLayout}
+                  disabled={layoutLocked}
+                  className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
+                >
+                  {undoLayoutBusy ? "Restoring layout…" : "Undo layout"}
+                </button>
+              )}
+            </>
+          )}
+          <div
+            ref={dataMenuRef}
+            className="relative ml-auto"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setDataMenuOpen(false);
+            }}
+          >
             <button
-              onClick={handleExport}
+              ref={dataButtonRef}
+              type="button"
+              aria-expanded={dataMenuOpen}
+              aria-controls="data-actions"
+              onClick={() => setDataMenuOpen((open) => !open)}
               className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
             >
-              Export tour ↓
+              Data <span aria-hidden="true">▾</span>
             </button>
+            {dataMenuOpen && (
+              <div
+                id="data-actions"
+                role="group"
+                aria-label="Data actions"
+                className="absolute right-0 top-full z-20 mt-1 flex min-w-48 flex-col rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+              >
+                {!activeTourId && onImportMap && (
+                  <button
+                    onClick={() => {
+                      closeDataMenu();
+                      onImportMap();
+                    }}
+                    className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Import backup
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    closeDataMenu();
+                    if (activeTourId) handleExport();
+                    else handleExportFullMap();
+                  }}
+                  className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  {activeTourId ? "Export tour ↓" : "Export full map ↓"}
+                </button>
+                {!activeTourId && (
+                  <button
+                    onClick={() => {
+                      closeDataMenu();
+                      void handleDownloadBackup();
+                    }}
+                    title="Save a copy of your team's whole map (waypoints, edges and tours) to your computer"
+                    className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Download backup ↓
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {confirmLayout && (

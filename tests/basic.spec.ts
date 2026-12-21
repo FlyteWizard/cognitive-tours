@@ -896,7 +896,9 @@ test.describe("brand header layout", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect
       .poll(() =>
-        header.evaluate((element) => element.scrollWidth <= element.clientWidth),
+        header.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
       )
       .toBe(true);
     const mobileHeadingBounds = await heading.boundingBox();
@@ -916,6 +918,160 @@ test.describe("brand header layout", () => {
     await expect(
       page.getByRole("button", { name: "Claude Code skills" }),
     ).toBeVisible();
+  });
+});
+
+test.describe("responsive tour toolbar", () => {
+  test("keeps navigation and data actions reachable in map and tour modes", async ({
+    page,
+  }) => {
+    await page.route("**/api/data", (route) =>
+      route.fulfill({
+        json: {
+          waypoints: [
+            {
+              id: "toolbar-waypoint",
+              label: "Toolbar waypoint",
+              type: "Feature",
+              position: { x: 0, y: 0 },
+            },
+          ],
+          edges: [],
+          tours: [
+            {
+              id: "toolbar-tour",
+              name: "A long tour name for testing toolbar resizing",
+              description: "",
+              stops: [{ waypointId: "toolbar-waypoint" }],
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    const toolbar = page.getByTestId("tour-toolbar");
+    const selector = page.getByLabel("Tour:");
+    const filter = toolbar.getByRole("button", { name: /^Filter/ });
+    const data = toolbar.getByRole("button", { name: "Data", exact: true });
+
+    const expectInsideViewport = async (
+      locator: import("@playwright/test").Locator,
+    ) => {
+      await expect(locator).toBeVisible();
+      const bounds = await locator.boundingBox();
+      const viewport = page.viewportSize();
+      if (!bounds || !viewport) throw new Error("Element is not measurable.");
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+    };
+
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectInsideViewport(selector);
+      await expectInsideViewport(filter);
+      await expectInsideViewport(
+        toolbar.getByRole("button", { name: "+ New Tour" }),
+      );
+      await expectInsideViewport(
+        toolbar.getByRole("button", { name: "Arrange map" }),
+      );
+      await expectInsideViewport(data);
+      await expect
+        .poll(() => toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        .toBe(true);
+
+      await data.focus();
+      await page.keyboard.press("Enter");
+      await expect(data).toHaveAttribute("aria-expanded", "true");
+      await expectInsideViewport(
+        page.getByRole("group", { name: "Data actions" }),
+      );
+      await expect(
+        page.getByRole("button", { name: "Import backup" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Export full map ↓" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Download backup ↓" }),
+      ).toBeVisible();
+      if (width === 1440) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("button", { name: "Export full map ↓" }).click(),
+        ]);
+        expect(download.suggestedFilename()).toMatch(/full-map-.*\.md$/);
+        await data.click();
+      }
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "Import backup" }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(data).toBeFocused();
+      await expect(data).toHaveAttribute("aria-expanded", "false");
+
+      await filter.click();
+      await expectInsideViewport(page.getByTestId("filter-panel"));
+      if (width === 320) {
+        await page.getByRole("button", { name: "Select none" }).click();
+        await expect(filter).toHaveText("Filter (10 hidden)");
+        await expectInsideViewport(filter);
+        await expectInsideViewport(selector);
+        await page.getByRole("button", { name: "Select all" }).click();
+      }
+      await page.getByRole("heading", { name: "Cognitive Tours" }).click();
+      await expect(page.getByText("New to you only (0)")).toHaveCount(0);
+      await data.click();
+      await page.getByRole("heading", { name: "Cognitive Tours" }).click();
+      await expect(data).toHaveAttribute("aria-expanded", "false");
+
+      await selector.selectOption("toolbar-tour");
+      for (const name of [
+        "Edit tour",
+        "+ New Tour",
+        "Markdown View",
+        "Exit tour",
+        "Data",
+      ]) {
+        await expectInsideViewport(
+          toolbar.getByRole("button", { name, exact: true }),
+        );
+      }
+      await expect
+        .poll(() => toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        .toBe(true);
+      await data.click();
+      await expectInsideViewport(
+        page.getByRole("group", { name: "Data actions" }),
+      );
+      await expect(
+        page.getByRole("button", { name: "Export tour ↓" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Download backup ↓" }),
+      ).toHaveCount(0);
+      if (width === 1440) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("button", { name: "Export tour ↓" }).click(),
+        ]);
+        expect(download.suggestedFilename()).toMatch(/\.md$/);
+        await data.click();
+      }
+      await page.keyboard.press("Escape");
+      await expect(selector).toHaveValue("toolbar-tour");
+      await expect(data).toBeFocused();
+      await toolbar.getByRole("button", { name: "Markdown View" }).click();
+      await expect(
+        toolbar.getByRole("button", { name: "Graph View" }),
+      ).toBeVisible();
+      await expectInsideViewport(
+        toolbar.getByRole("button", { name: "Exit tour" }),
+      );
+      await toolbar.getByRole("button", { name: "Exit tour" }).click();
+      await expect(selector).toHaveValue("");
+    }
   });
 });
 
@@ -1211,6 +1367,7 @@ test.describe("full links as file paths", () => {
 test.describe("download backup", () => {
   test("downloads this site's map as restorable JSON", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Data", exact: true }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Download backup ↓" }).click(),

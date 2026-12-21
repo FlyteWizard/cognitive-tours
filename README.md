@@ -97,7 +97,7 @@ deleted afterward. Links can still cross: their routes are not rearranged.
 **Import backup** accepts the `{ waypoints, edges, tours }` JSON backup format
 returned by `/api/data` (also available from **Download backup**). Choose a
 file, check how many records will be added or skipped, and select **Import
-map**. On a populated map, select **Import backup** in the top bar while
+map**. On a populated map, select **Data → Import backup** in the top bar while
 viewing the full map; on an empty map, the import control appears below
 **Add first waypoint**.
 
