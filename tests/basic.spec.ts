@@ -991,8 +991,13 @@ test.describe("responsive tour toolbar", () => {
       await expectInsideViewport(selector);
       const selectorBounds = await selector.boundingBox();
       const chevronBounds = await chevron.boundingBox();
-      if (!selectorBounds || !chevronBounds)
-        throw new Error("Tour selector is not measurable.");
+      const dataChevron = data.locator("svg");
+      const dataChevronBounds = await dataChevron.boundingBox();
+      if (!selectorBounds || !chevronBounds || !dataChevronBounds)
+        throw new Error("Toolbar chevrons are not measurable.");
+      await expect(dataChevron).toHaveAttribute("aria-hidden", "true");
+      expect(dataChevronBounds.width).toBe(chevronBounds.width);
+      expect(dataChevronBounds.height).toBe(chevronBounds.height);
       expect(
         selectorBounds.x +
           selectorBounds.width -
