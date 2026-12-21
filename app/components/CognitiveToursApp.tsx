@@ -1601,6 +1601,7 @@ export default function CognitiveToursApp() {
               newOnlyIds={newOnly ? newWaypointIds : null}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
+              tourId={activeTour?.id}
               tourName={activeTour?.name}
               tourDescription={activeTour?.description}
               panelCollapsed={panelCollapsed}

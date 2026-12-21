@@ -453,6 +453,145 @@ test("each graph node shows its type icon beside the type name", async ({
   }
 });
 
+test.describe("compact tour header", () => {
+  const longWord = "LongName".repeat(30);
+  const longDescription = `A long description ${"details ".repeat(80)}${longWord}`;
+  const responsiveDescription =
+    "A meaningful tour description with enough words to wrap on a narrow screen.";
+  const waypoint = {
+    id: "header-waypoint",
+    label: "Header test waypoint",
+    type: "Feature",
+    position: { x: 0, y: 0 },
+  };
+  const tours = [
+    { id: "short", name: "Short tour", description: "Brief." },
+    {
+      id: "responsive",
+      name: "Responsive tour",
+      description: responsiveDescription,
+    },
+    { id: "long", name: "Long tour", description: longDescription },
+    { id: "other", name: "Other tour", description: longDescription },
+    { id: "unbroken", name: longWord, description: longWord },
+  ].map((tour) => ({
+    ...tour,
+    stops: [{ waypointId: waypoint.id }],
+  }));
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/data", (route) =>
+      route.fulfill({ json: { waypoints: [waypoint], edges: [], tours } }),
+    );
+    await page.goto("/");
+  });
+
+  for (const width of [375, 1280]) {
+    test(`limits and expands long descriptions at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.getByLabel("Tour:").selectOption("short");
+      const header = page.getByTestId("tour-header");
+      await expect(header.getByText("Brief.")).toBeVisible();
+      expect((await header.boundingBox())!.height).toBeLessThanOrEqual(76);
+      expect(
+        await header.evaluate((element) => getComputedStyle(element).textAlign),
+      ).toBe("left");
+      await expect(
+        header.getByRole("button", { name: "Show more" }),
+      ).toHaveCount(0);
+
+      await page.getByLabel("Tour:").selectOption("long");
+      const description = header.locator("p");
+      const expand = header.getByRole("button", { name: "Show more" });
+      await expect(expand).toHaveAttribute("aria-expanded", "false");
+      expect(
+        await description.evaluate((element) => {
+          const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+          return (
+            element.clientHeight <= lineHeight * 2 + 1 &&
+            element.scrollHeight > element.clientHeight
+          );
+        }),
+      ).toBe(true);
+      await expand.focus();
+      await page.keyboard.press("Enter");
+      const collapse = header.getByRole("button", { name: "Show less" });
+      await expect(collapse).toHaveAttribute("aria-expanded", "true");
+      await expect(description).toHaveText(longDescription);
+      await description.focus();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() =>
+          description.evaluate(
+            (element) =>
+              element.scrollTop + element.clientHeight >=
+              element.scrollHeight - 1,
+          ),
+        )
+        .toBe(true);
+      await expect(collapse).toBeInViewport();
+      expect(
+        await header.evaluate(
+          (element) =>
+            element.clientHeight <=
+            element.parentElement!.clientHeight * 0.4 + 1,
+        ),
+      ).toBe(true);
+      await collapse.click();
+      await expect(
+        header.getByRole("button", { name: "Show more" }),
+      ).toHaveAttribute("aria-expanded", "false");
+      await header.getByRole("button", { name: "Show more" }).click();
+      await page.getByLabel("Tour:").selectOption("other");
+      await expect(
+        header.getByRole("button", { name: "Show more" }),
+      ).toHaveAttribute("aria-expanded", "false");
+    });
+  }
+
+  test("updates the expand control when the available width changes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByLabel("Tour:").selectOption("responsive");
+    const header = page.getByTestId("tour-header");
+    await expect(header.getByRole("button", { name: "Show more" })).toHaveCount(
+      0,
+    );
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(
+      header.getByRole("button", { name: "Show more" }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(header.getByRole("button", { name: "Show more" })).toHaveCount(
+      0,
+    );
+  });
+
+  test("wraps unbroken tour text in graph and Markdown views", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.getByLabel("Tour:").selectOption("unbroken");
+    const header = page.getByTestId("tour-header");
+    for (const element of [header.locator("h2"), header.locator("p")]) {
+      expect(
+        await element.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+    await page.getByRole("button", { name: "Markdown view" }).click();
+    const heading = page.getByRole("heading", { name: longWord, level: 1 });
+    const description = page.getByText(`Tour Description: ${longWord}`);
+    for (const element of [heading, description]) {
+      expect(
+        await element.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+  });
+});
+
 test.describe("tour editor bridges", () => {
   test("each narrative box names the stop it leads to, and follows a reorder", async ({
     page,

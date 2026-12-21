@@ -30,7 +30,9 @@ export default function TourMarkdownView({
   return (
     <div className="h-full overflow-y-auto p-6 bg-white">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">{tour.name}</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2 break-words">
+          {tour.name}
+        </h1>
         {tourByline(tour) && (
           <p
             className="text-sm italic text-gray-500 mb-3"
@@ -40,7 +42,7 @@ export default function TourMarkdownView({
           </p>
         )}
         {tour.description?.trim() && (
-          <p className="text-gray-600 mb-3">
+          <p className="text-gray-600 mb-3 break-words">
             <span className="font-bold">Tour Description: </span>
             {tour.description}
           </p>
