@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -244,6 +245,7 @@ interface WaypointGraphProps {
   newOnlyIds?: Set<string> | null;
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  tourId?: string;
   tourName?: string;
   tourDescription?: string;
   panelCollapsed?: boolean;
@@ -273,6 +275,66 @@ const NEW_NODE_WIDTH = 180;
 const NEW_NODE_HEIGHT = 60;
 const NEW_NODE_MARGIN = 16;
 
+function TourHeader({
+  name,
+  description,
+}: {
+  name: string;
+  description?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const element = descriptionRef.current;
+    if (!element) return;
+    const measure = () => {
+      const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+      setOverflows(element.scrollHeight > lineHeight * 2 + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [description]);
+
+  return (
+    <div
+      data-testid="tour-header"
+      tabIndex={0}
+      className="max-h-[40%] shrink-0 overflow-y-auto border-b border-gray-200 bg-white px-4 py-2 text-left"
+    >
+      <h2 className="break-words text-lg leading-6 font-bold text-gray-900">
+        {name}
+      </h2>
+      {description?.trim() && (
+        <>
+          <p
+            ref={descriptionRef}
+            id={descriptionId}
+            tabIndex={expanded ? 0 : undefined}
+            className={`mt-1 break-words text-sm leading-5 text-gray-600 ${expanded ? "max-h-[20vh] overflow-y-auto" : "line-clamp-2"}`}
+          >
+            {description}
+          </p>
+          {overflows && (
+            <button
+              type="button"
+              aria-controls={descriptionId}
+              aria-expanded={expanded}
+              onClick={() => setExpanded((previous) => !previous)}
+              className="mt-1 text-sm font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              {expanded ? "Show less" : "Show more"}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Graph({
   waypoints,
   edges,
@@ -291,6 +353,7 @@ function Graph({
   newOnlyIds,
   searchQuery,
   onSearchChange,
+  tourId,
   tourName,
   tourDescription,
   panelCollapsed,
@@ -934,18 +997,7 @@ function Graph({
   );
 
   const tourHeader = tourName && (
-    <div
-      data-testid="tour-header"
-      className="shrink-0 bg-white border-b border-gray-200 px-4 py-3 text-center"
-    >
-      <h2 className="text-2xl font-bold text-gray-900">{tourName}</h2>
-      {tourDescription?.trim() && (
-        <p className="text-gray-600 mt-1">
-          <span className="font-bold">Tour Description: </span>
-          {tourDescription}
-        </p>
-      )}
-    </div>
+    <TourHeader key={tourId} name={tourName} description={tourDescription} />
   );
 
   const waypointControls = (
