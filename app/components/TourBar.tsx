@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type {
   FilterState,
   Tour,
@@ -40,6 +41,10 @@ const FILTER_PRESETS: { label: string; types: WaypointType[] }[] = [
   },
   { label: "Other", types: ["Open Question", "Deprecated"] },
 ];
+
+const TOOLBAR_CONTROL =
+  "h-10 rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+const TOOLBAR_BUTTON = `${TOOLBAR_CONTROL} border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50`;
 
 interface TourBarProps {
   tours: Tour[];
@@ -372,9 +377,11 @@ export default function TourBar({
   };
 
   // Green while a tour is live, so it's visible at a glance.
-  const selectClass = activeTourId
-    ? "text-sm border border-green-600 rounded px-2 py-1 bg-green-50 text-green-800 font-medium"
-    : "text-sm border border-gray-300 rounded px-2 py-1 bg-white";
+  const selectClass = `${TOOLBAR_CONTROL} ${
+    activeTourId
+      ? "border-green-600 bg-green-50 text-green-800"
+      : "border-gray-300 bg-white text-gray-700"
+  }`;
 
   // Shared by both selector variants (tour active / full map) so the
   // "no tour" choice and the tours list read the same everywhere.
@@ -408,20 +415,29 @@ export default function TourBar({
           >
             Tour:
           </label>
-          <select
-            id="tour-select"
-            className={`${selectClass} min-w-0 flex-1 lg:max-w-72 lg:flex-none`}
-            value={activeTourId ?? ""}
-            onChange={(e) => onSelectTour(e.target.value || null)}
-          >
-            {tourOptions}
-          </select>
+          <div className="relative min-w-0 flex-1 lg:w-72 lg:flex-none">
+            <select
+              id="tour-select"
+              className={`${selectClass} w-full appearance-none pr-10`}
+              value={activeTourId ?? ""}
+              onChange={(e) => onSelectTour(e.target.value || null)}
+            >
+              {tourOptions}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              data-testid="tour-selector-chevron"
+              className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 ${
+                activeTourId ? "text-green-800" : "text-gray-700"
+              }`}
+            />
+          </div>
 
           {!markdownViewOpen && (
-            <div className="relative" ref={filterPanelRef}>
+            <div className="relative shrink-0" ref={filterPanelRef}>
               <button
                 onClick={() => setFilterPanelOpen((o) => !o)}
-                className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm shadow-sm hover:bg-gray-50"
+                className={`${TOOLBAR_BUTTON} whitespace-nowrap`}
               >
                 {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
               </button>
@@ -510,10 +526,7 @@ export default function TourBar({
 
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
           {activeTourId && (
-            <button
-              onClick={openEdit}
-              className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
-            >
+            <button onClick={openEdit} className={TOOLBAR_BUTTON}>
               Edit tour
             </button>
           )}
@@ -521,7 +534,7 @@ export default function TourBar({
             <>
               <button
                 onClick={onToggleMarkdownView}
-                className="px-2.5 py-1 text-xs font-medium border border-blue-400 bg-blue-50 text-blue-700 rounded hover:bg-blue-100"
+                className={`${TOOLBAR_CONTROL} border-blue-400 bg-blue-50 text-blue-700 hover:bg-blue-100`}
               >
                 {markdownViewOpen ? "Graph View" : "Markdown View"}
               </button>
@@ -529,17 +542,14 @@ export default function TourBar({
                 <button
                   onClick={onExitTour}
                   data-testid="topbar-exit-tour"
-                  className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 rounded shadow-sm hover:bg-red-700"
+                  className={`${TOOLBAR_CONTROL} border-red-600 bg-red-600 text-white hover:bg-red-700`}
                 >
                   Exit tour
                 </button>
               )}
             </>
           )}
-          <button
-            onClick={openCreate}
-            className="px-2.5 py-1 text-xs font-medium border border-gray-300 rounded bg-white text-gray-700 hover:bg-gray-100 shadow-sm"
-          >
+          <button onClick={openCreate} className={TOOLBAR_BUTTON}>
             + New Tour
           </button>
           {!activeTourId && (
@@ -549,7 +559,7 @@ export default function TourBar({
                   ref={arrangeButtonRef}
                   onClick={() => setConfirmLayout(true)}
                   disabled={layoutLocked}
-                  className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
+                  className={TOOLBAR_BUTTON}
                 >
                   {arrangeLayoutBusy ? "Arranging map…" : "Arrange map"}
                 </button>
@@ -558,7 +568,7 @@ export default function TourBar({
                 <button
                   onClick={onUndoLayout}
                   disabled={layoutLocked}
-                  className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100 disabled:opacity-50"
+                  className={TOOLBAR_BUTTON}
                 >
                   {undoLayoutBusy ? "Restoring layout…" : "Undo layout"}
                 </button>
@@ -579,7 +589,7 @@ export default function TourBar({
               aria-expanded={dataMenuOpen}
               aria-controls="data-actions"
               onClick={() => setDataMenuOpen((open) => !open)}
-              className="px-2.5 py-1 text-sm font-medium border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-100"
+              className={TOOLBAR_BUTTON}
             >
               Data <span aria-hidden="true">▾</span>
             </button>
@@ -609,7 +619,7 @@ export default function TourBar({
                   }}
                   className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  {activeTourId ? "Export tour ↓" : "Export full map ↓"}
+                  {activeTourId ? "Export tour ↓" : "Export full map"}
                 </button>
                 {!activeTourId && (
                   <button
@@ -620,7 +630,7 @@ export default function TourBar({
                     title="Save a copy of your team's whole map (waypoints, edges and tours) to your computer"
                     className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                   >
-                    Download backup ↓
+                    Download backup
                   </button>
                 )}
               </div>
