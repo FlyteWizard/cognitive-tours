@@ -193,9 +193,13 @@ test("previews skipped records without hiding existing waypoints", async ({
       .locator(".react-flow__node", { hasText: "Existing waypoint" })
       .locator("[data-new]"),
   ).toHaveAttribute("data-new", "true");
-  await page.getByRole("button", { name: "Import backup" }).click();
+  const trigger = page.getByRole("button", { name: "Data", exact: true });
+  const openImport = async () => {
+    await trigger.click();
+    await page.getByRole("button", { name: "Import backup" }).click();
+  };
+  await openImport();
   const dialog = page.getByRole("dialog", { name: "Import backup" });
-  const trigger = page.getByRole("button", { name: "Import backup" });
   const picker = dialog.getByLabel("Choose backup file");
   await expect(picker).toBeFocused();
   await page.keyboard.press("Shift+Tab");
@@ -219,11 +223,11 @@ test("previews skipped records without hiding existing waypoints", async ({
   await cancel.click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  await trigger.click();
+  await openImport();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  await trigger.click();
+  await openImport();
   await expect(importButton).toBeDisabled();
   await dialog.getByLabel("Choose backup file").setInputFiles({
     name: "backup.json",
