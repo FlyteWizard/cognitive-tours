@@ -951,6 +951,7 @@ test.describe("responsive tour toolbar", () => {
     await page.goto("/");
     const toolbar = page.getByTestId("tour-toolbar");
     const selector = page.getByLabel("Tour:");
+    const chevron = page.getByTestId("tour-selector-chevron");
     const filter = toolbar.getByRole("button", { name: /^Filter/ });
     const data = toolbar.getByRole("button", { name: "Data", exact: true });
 
@@ -965,9 +966,43 @@ test.describe("responsive tour toolbar", () => {
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
     };
 
+    const expectMatchingControls = async (names: string[]) => {
+      const style = (locator: import("@playwright/test").Locator) =>
+        locator.evaluate((element) => {
+          const computed = getComputedStyle(element);
+          return {
+            height: computed.height,
+            fontSize: computed.fontSize,
+            fontWeight: computed.fontWeight,
+            borderRadius: computed.borderRadius,
+          };
+        });
+      const selectorStyle = await style(selector);
+      expect(selectorStyle.height).toBe("40px");
+      for (const name of names) {
+        expect(
+          await style(toolbar.getByRole("button", { name, exact: true })),
+        ).toEqual(selectorStyle);
+      }
+    };
+
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expectInsideViewport(selector);
+      const selectorBounds = await selector.boundingBox();
+      const chevronBounds = await chevron.boundingBox();
+      if (!selectorBounds || !chevronBounds)
+        throw new Error("Tour selector is not measurable.");
+      expect(
+        selectorBounds.x +
+          selectorBounds.width -
+          (chevronBounds.x + chevronBounds.width),
+      ).toBe(12);
+      expect(
+        await selector.evaluate((element) =>
+          parseFloat(getComputedStyle(element).paddingRight),
+        ),
+      ).toBeGreaterThanOrEqual(40);
       await expectInsideViewport(filter);
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "+ New Tour" }),
@@ -976,6 +1011,12 @@ test.describe("responsive tour toolbar", () => {
         toolbar.getByRole("button", { name: "Arrange map" }),
       );
       await expectInsideViewport(data);
+      await expectMatchingControls([
+        "Filter",
+        "+ New Tour",
+        "Arrange map",
+        "Data",
+      ]);
       await expect
         .poll(() => toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth))
         .toBe(true);
@@ -990,15 +1031,17 @@ test.describe("responsive tour toolbar", () => {
         page.getByRole("button", { name: "Import backup" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Export full map ↓" }),
+        page.getByRole("button", { name: "Export full map", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Download backup ↓" }),
+        page.getByRole("button", { name: "Download backup", exact: true }),
       ).toBeVisible();
       if (width === 1440) {
         const [download] = await Promise.all([
           page.waitForEvent("download"),
-          page.getByRole("button", { name: "Export full map ↓" }).click(),
+          page
+            .getByRole("button", { name: "Export full map", exact: true })
+            .click(),
         ]);
         expect(download.suggestedFilename()).toMatch(/full-map-.*\.md$/);
         await data.click();
@@ -1038,6 +1081,14 @@ test.describe("responsive tour toolbar", () => {
           toolbar.getByRole("button", { name, exact: true }),
         );
       }
+      await expectMatchingControls([
+        "Filter",
+        "Edit tour",
+        "+ New Tour",
+        "Markdown View",
+        "Exit tour",
+        "Data",
+      ]);
       await expect
         .poll(() => toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth))
         .toBe(true);
@@ -1049,7 +1100,7 @@ test.describe("responsive tour toolbar", () => {
         page.getByRole("button", { name: "Export tour ↓" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Download backup ↓" }),
+        page.getByRole("button", { name: "Download backup", exact: true }),
       ).toHaveCount(0);
       if (width === 1440) {
         const [download] = await Promise.all([
@@ -1071,6 +1122,10 @@ test.describe("responsive tour toolbar", () => {
       );
       await toolbar.getByRole("button", { name: "Exit tour" }).click();
       await expect(selector).toHaveValue("");
+      await selector.focus();
+      await page.keyboard.press("a");
+      await expect(selector).toHaveValue("toolbar-tour");
+      await selector.selectOption("");
     }
   });
 });
@@ -1370,7 +1425,9 @@ test.describe("download backup", () => {
     await page.getByRole("button", { name: "Data", exact: true }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Download backup ↓" }).click(),
+      page
+        .getByRole("button", { name: "Download backup", exact: true })
+        .click(),
     ]);
     expect(download.suggestedFilename()).toMatch(
       /backup-\d{4}-\d{2}-\d{2}\.json$/,
