@@ -252,7 +252,7 @@ test.describe("red halo on new waypoints and stops", () => {
     request,
   }) => {
     await firstLoad(page);
-    await page.getByTestId("canvas-add-waypoint").click();
+    await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await expect(
       form.getByPlaceholder("Short descriptive title"),

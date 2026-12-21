@@ -19,8 +19,6 @@ interface WaypointDetailProps {
   onEdit: (waypoint: Waypoint) => void;
   onDelete: (id: string) => void;
   hasActiveTour: boolean;
-  onAddWaypointClick: () => void;
-  onCollapse?: () => void;
   tourSuspended?: boolean;
   onResumeTour?: () => void;
   /** Saves one field edited in place (description or notes). */
@@ -50,8 +48,6 @@ export default function WaypointDetail({
   onEdit,
   onDelete,
   hasActiveTour,
-  onAddWaypointClick,
-  onCollapse,
   tourSuspended,
   onResumeTour,
   onSaveField,
@@ -176,23 +172,6 @@ export default function WaypointDetail({
     setEditingRepo(false);
   };
 
-  const header = (
-    <div className="p-4 border-b border-gray-200 flex items-center justify-between shrink-0">
-      <h2 className="text-lg font-bold text-gray-900">
-        {waypoint ? "About this waypoint" : "Waypoint panel"}
-      </h2>
-      {onCollapse && (
-        <button
-          onClick={onCollapse}
-          title="Collapse waypoint panel"
-          className="text-gray-400 hover:text-gray-700 text-xs px-1"
-        >
-          »
-        </button>
-      )}
-    </div>
-  );
-
   const resumeTourBanner = tourSuspended && onResumeTour && (
     <div className="p-4 border-b border-gray-200 shrink-0">
       <button
@@ -204,24 +183,11 @@ export default function WaypointDetail({
     </div>
   );
 
-  const addWaypointButton = (
-    <button
-      onClick={onAddWaypointClick}
-      className="flex-1 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs shadow-sm hover:bg-gray-50"
-    >
-      + Add Waypoint
-    </button>
-  );
-
   if (!waypoint) {
     if (hasActiveTour) {
       return (
-        <div className="flex flex-col h-full">
-          {header}
+        <div className="flex flex-col flex-1 min-h-0">
           {resumeTourBanner}
-          <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">
-            {addWaypointButton}
-          </div>
           <div className="flex flex-1 items-center justify-center p-6 text-center text-gray-400 text-xs">
             Select a waypoint to see its details.
           </div>
@@ -230,12 +196,8 @@ export default function WaypointDetail({
     }
 
     return (
-      <div className="flex flex-col h-full">
-        {header}
+      <div className="flex flex-col flex-1 min-h-0">
         {resumeTourBanner}
-        <div className="flex gap-2 p-4 border-b border-gray-200 shrink-0">
-          {addWaypointButton}
-        </div>
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-3 text-xs text-gray-600">
           <p className="text-base text-red-700 font-bold">
             Select a tour to begin understanding, or create a new one
@@ -265,8 +227,7 @@ export default function WaypointDetail({
     : null;
 
   return (
-    <div className="flex flex-col h-full">
-      {header}
+    <div className="flex flex-col flex-1 min-h-0">
       {resumeTourBanner}
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
         <span

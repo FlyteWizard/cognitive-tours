@@ -17,7 +17,7 @@ yourself; writing it is how the understanding gets built. See the
 
 **Things to try in a sandbox:**
 
-- **Add Waypoint** (in the waypoint panel): give it a label, a type and, if it
+- **Add waypoint** (in the waypoint panel, or on the map when the panel is collapsed): give it a label, a type and, if it
   belongs to a file, the file's path in your repo.
 - Drag from one waypoint to another to connect them, and name the link
   (for example "motivates" or "implemented by").
