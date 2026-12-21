@@ -1,6 +1,6 @@
 {
   "name": "cognitive-tours",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Six skills for a Cognitive Tours map: first-tours drafts a starting map of an unfamiliar repo; suggest-waypoint and suggest-tour add your recent work to the map and leave the writing to you; audit-waypoints and audit-tours check the map against the code; audit-intent checks your goals, needs and decisions against what the code now does.",
   "author": {
     "name": "Margaret-Anne Storey",

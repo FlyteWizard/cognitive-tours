@@ -67,7 +67,7 @@ function stepsFor(mapIsEmpty: boolean, hasTours: boolean): Step[] {
   steps.push({
     target: SKILLS,
     title: "Make your own",
-    body: "Add Waypoint and + New Tour let you write your own. Claude Code skills drafts a starting map from your repo, for you to check and rewrite in your own words.",
+    body: "Add Waypoint and + New tour let you write your own. Claude Code skills drafts a starting map from your repo, for you to check and rewrite in your own words.",
   });
   return steps;
 }

@@ -1543,7 +1543,7 @@ export default function CognitiveToursApp() {
           newCount={newWaypointIds.size}
           onNewOnlyChange={setNewOnly}
           onExitTour={() => guardPanelEdit(() => selectTour(null))}
-          // Exit tour lives in the top bar, after Markdown View, throughout a tour.
+          // Exit tour lives in the top bar, after Markdown view, throughout a tour.
           showExitTour={!!activeTour}
           onUndoLayout={
             layoutRecoveryAvailable ? () => void undoLayout() : undefined

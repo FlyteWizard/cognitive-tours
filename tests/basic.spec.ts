@@ -415,7 +415,7 @@ test.describe("docent mode", () => {
     await page.goto("/");
 
     // Create a tour with a narrative on the first stop
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Docent Test Tour");
     await modal
@@ -460,7 +460,7 @@ test.describe("tour editor bridges", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Bridge Test Tour");
     const picker = modal
@@ -629,7 +629,7 @@ test.describe("tour author and updated date", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Author Test Tour");
     await modal.getByLabel("Author").fill("Playwright Author");
@@ -648,7 +648,7 @@ test.describe("tour author and updated date", () => {
     // Reload so the byline comes from the database, not optimistic state.
     await page.reload();
     await page.getByLabel("Tour:").selectOption({ label: "Author Test Tour" });
-    await page.getByRole("button", { name: "Markdown View" }).click();
+    await page.getByRole("button", { name: "Markdown view" }).click();
 
     const byline = page.getByTestId("tour-byline");
     await expect(byline).toContainText("By Playwright Author");
@@ -675,7 +675,7 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     await modal
@@ -757,7 +757,7 @@ test.describe("tour stop focus", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     const picker = modal
@@ -831,7 +831,7 @@ test.describe("tour live indicators", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     await modal
@@ -857,7 +857,7 @@ test.describe("tour live indicators", () => {
 
     // Markdown view has no bubble; the top bar still offers Exit.
     await selector.selectOption({ label: tourName });
-    await page.getByRole("button", { name: "Markdown View" }).click();
+    await page.getByRole("button", { name: "Markdown view" }).click();
     await topbarExit.click();
     await expect(selector).toHaveValue("");
   });
@@ -1005,7 +1005,7 @@ test.describe("responsive tour toolbar", () => {
       ).toBeGreaterThanOrEqual(40);
       await expectInsideViewport(filter);
       await expectInsideViewport(
-        toolbar.getByRole("button", { name: "+ New Tour" }),
+        toolbar.getByRole("button", { name: "+ New tour" }),
       );
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "Arrange map" }),
@@ -1013,7 +1013,7 @@ test.describe("responsive tour toolbar", () => {
       await expectInsideViewport(data);
       await expectMatchingControls([
         "Filter",
-        "+ New Tour",
+        "+ New tour",
         "Arrange map",
         "Data",
       ]);
@@ -1056,6 +1056,12 @@ test.describe("responsive tour toolbar", () => {
 
       await filter.click();
       await expectInsideViewport(page.getByTestId("filter-panel"));
+      await expect(
+        page.getByRole("button", { name: "Intent layer", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Technical layer", exact: true }),
+      ).toBeVisible();
       if (width === 320) {
         await page.getByRole("button", { name: "Select none" }).click();
         await expect(filter).toHaveText("Filter (10 hidden)");
@@ -1072,8 +1078,8 @@ test.describe("responsive tour toolbar", () => {
       await selector.selectOption("toolbar-tour");
       for (const name of [
         "Edit tour",
-        "+ New Tour",
-        "Markdown View",
+        "+ New tour",
+        "Markdown view",
         "Exit tour",
         "Data",
       ]) {
@@ -1084,8 +1090,8 @@ test.describe("responsive tour toolbar", () => {
       await expectMatchingControls([
         "Filter",
         "Edit tour",
-        "+ New Tour",
-        "Markdown View",
+        "+ New tour",
+        "Markdown view",
         "Exit tour",
         "Data",
       ]);
@@ -1097,7 +1103,7 @@ test.describe("responsive tour toolbar", () => {
         page.getByRole("group", { name: "Data actions" }),
       );
       await expect(
-        page.getByRole("button", { name: "Export tour ↓" }),
+        page.getByRole("button", { name: "Export tour", exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Download backup", exact: true }),
@@ -1105,7 +1111,9 @@ test.describe("responsive tour toolbar", () => {
       if (width === 1440) {
         const [download] = await Promise.all([
           page.waitForEvent("download"),
-          page.getByRole("button", { name: "Export tour ↓" }).click(),
+          page
+            .getByRole("button", { name: "Export tour", exact: true })
+            .click(),
         ]);
         expect(download.suggestedFilename()).toMatch(/\.md$/);
         await data.click();
@@ -1113,9 +1121,9 @@ test.describe("responsive tour toolbar", () => {
       await page.keyboard.press("Escape");
       await expect(selector).toHaveValue("toolbar-tour");
       await expect(data).toBeFocused();
-      await toolbar.getByRole("button", { name: "Markdown View" }).click();
+      await toolbar.getByRole("button", { name: "Markdown view" }).click();
       await expect(
-        toolbar.getByRole("button", { name: "Graph View" }),
+        toolbar.getByRole("button", { name: "Graph view" }),
       ).toBeVisible();
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "Exit tour" }),
@@ -1448,11 +1456,11 @@ test.describe("markdown view opens at the current stop", () => {
     if (tour) await request.delete(`/api/tours/${tour.id}`);
   });
 
-  test("switching to Markdown View jumps to the stop you are on", async ({
+  test("switching to Markdown view jumps to the stop you are on", async ({
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New Tour" }).click();
+    await page.getByRole("button", { name: "+ New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     const picker = modal
@@ -1465,7 +1473,7 @@ test.describe("markdown view opens at the current stop", () => {
     await page.getByLabel("Tour:").selectOption({ label: tourName });
     for (let i = 0; i < 9; i++)
       await page.getByRole("button", { name: /^Next: .* →$/ }).click();
-    await page.getByRole("button", { name: "Markdown View" }).click();
+    await page.getByRole("button", { name: "Markdown view" }).click();
 
     await expect(page.locator("#stop-9")).toBeInViewport();
     await expect(page.locator("#stop-0")).not.toBeInViewport();
