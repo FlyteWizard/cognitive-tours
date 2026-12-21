@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type {
   Waypoint,
   WaypointEdge,
@@ -1620,30 +1621,31 @@ export default function CognitiveToursApp() {
         </div>
         {!showingMarkdown &&
           (panelCollapsed ? (
-            <div className="w-8 border-l border-gray-200 bg-white shrink-0 flex flex-col items-center pt-3">
-              <button
-                onClick={() => setPanelCollapsed(false)}
-                title="Expand waypoint panel"
-                className="text-blue-700 hover:text-blue-900 text-sm font-semibold [writing-mode:vertical-rl]"
-              >
-                Waypoints «
-              </button>
-            </div>
+            <button
+              onClick={() => setPanelCollapsed(false)}
+              aria-label="Expand waypoint panel"
+              title="Expand waypoint panel"
+              className="flex w-10 shrink-0 flex-col items-center gap-2 border-l border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600"
+            >
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+              <span className="[writing-mode:vertical-rl]">Waypoints</span>
+            </button>
           ) : (
             <div
               data-testid="about-this-waypoint"
               className="w-96 max-w-[50%] border-l border-gray-200 bg-white overflow-hidden shrink-0 flex flex-col"
             >
-              <div className="p-4 border-b border-gray-200 flex items-center justify-between shrink-0">
+              <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
                 <h2 className="text-lg font-bold text-gray-900">
                   {selectedWaypoint ? "About this waypoint" : "Waypoint panel"}
                 </h2>
                 <button
                   onClick={() => setPanelCollapsed(true)}
+                  aria-label="Collapse waypoint panel"
                   title="Collapse waypoint panel"
-                  className="text-gray-400 hover:text-gray-700 text-xs px-1"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 >
-                  »
+                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
               <div
