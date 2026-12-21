@@ -7,6 +7,28 @@ keepPositions(test);
 // (app/components/StartHere.tsx; it was called "Start here" until Dec 7).
 
 test.describe("Start here walkthrough", () => {
+  for (const width of [320, 375, 1280]) {
+    test(`wraps the walkthrough text at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const card = page.getByRole("dialog", { name: "Intro", exact: true });
+      await expect(card).toBeVisible();
+      for (let step = 0; step < 4; step++) {
+        await expect
+          .poll(async () => {
+            const box = await card.boundingBox();
+            return !!box && box.x >= 0 && box.x + box.width <= width;
+          })
+          .toBe(true);
+        const body = card.locator("p").nth(1);
+        expect(
+          await body.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        if (step < 3) await card.getByRole("button", { name: "Next" }).click();
+      }
+    });
+  }
+
   test("opens on a first visit, steps through, and not again after Done", async ({
     page,
   }) => {

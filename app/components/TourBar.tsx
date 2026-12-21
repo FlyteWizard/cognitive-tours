@@ -834,7 +834,7 @@ export default function TourBar({
                                   : "Show description"}
                               </button>
                               {descShown && (
-                                <p className="text-xs text-gray-600 whitespace-pre-wrap">
+                                <p className="text-xs text-gray-600 whitespace-pre-wrap break-words">
                                   {wp.description}
                                 </p>
                               )}
@@ -842,7 +842,7 @@ export default function TourBar({
                           )}
                         </div>
                         <span
-                          className="text-xs font-bold text-gray-700 mt-1"
+                          className="text-xs font-bold text-gray-700 mt-1 break-words"
                           data-testid="tour-editor-bridge-heading"
                         >
                           {nextStop
@@ -873,7 +873,7 @@ export default function TourBar({
                   })}
                 </ul>
                 <select
-                  className="text-sm border border-gray-300 rounded px-2 py-1"
+                  className="min-w-0 w-full text-sm border border-gray-300 rounded px-2 py-1"
                   defaultValue=""
                   onChange={(e) => {
                     if (e.target.value) {
@@ -921,9 +921,12 @@ export default function TourBar({
                 <div
                   role="alertdialog"
                   aria-labelledby="tour-editor-confirm"
-                  className="bg-white border rounded-lg shadow-lg p-5 flex flex-col gap-4 max-w-sm"
+                  className="bg-white border rounded-lg shadow-lg p-5 flex flex-col gap-4 w-full min-w-0 max-w-sm"
                 >
-                  <p id="tour-editor-confirm" className="text-sm text-gray-800">
+                  <p
+                    id="tour-editor-confirm"
+                    className="text-sm text-gray-800 break-words"
+                  >
                     {confirming === "delete"
                       ? `Delete the tour “${editedTour?.name ?? editor.name}”${narrativeCount > 0 ? ` and its ${narrativeCount} stop narrative${narrativeCount === 1 ? "" : "s"}` : ""}? This can't be undone.`
                       : "Discard your changes?"}

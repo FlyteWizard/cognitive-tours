@@ -133,7 +133,7 @@ export function ClaudeCodeSkillsButton({
     <>
       <button
         onClick={() => setOpen(true)}
-        className="rounded-full border border-white/70 px-3 py-0.5 text-sm font-semibold text-white hover:bg-white/15"
+        className="whitespace-nowrap rounded-full border border-white/70 px-3 py-0.5 text-sm font-semibold text-white hover:bg-white/15"
       >
         Claude Code skills
       </button>
@@ -226,7 +226,7 @@ export function ClaudeCodeSkillsButton({
                     <p className="mt-1">
                       This map describes{" "}
                       <a
-                        className="underline"
+                        className="break-all underline"
                         href={SITE_REPO_URL!}
                         target="_blank"
                         rel="noopener noreferrer"

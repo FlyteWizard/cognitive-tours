@@ -185,28 +185,34 @@ export function StartHere({
   };
 
   const last = index >= steps.length - 1;
+  const cardWidth =
+    typeof window === "undefined"
+      ? CARD_WIDTH
+      : Math.min(CARD_WIDTH, Math.max(0, window.innerWidth - 32));
 
   let cardStyle: React.CSSProperties;
   if (rect && typeof window !== "undefined") {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const clampLeft = (left: number) =>
+      Math.max(16, Math.min(left, vw - cardWidth - 16));
     const big = rect.width * rect.height > vw * vh * 0.3;
     if (big) {
       cardStyle = {
-        left: rect.left + rect.width / 2 - CARD_WIDTH / 2,
+        left: clampLeft(rect.left + rect.width / 2 - cardWidth / 2),
         top: rect.top + Math.min(rect.height / 2 - 100, 120),
       };
     } else if (rect.height > vh * 0.5) {
       // Tall and narrow (a side panel): beside it, on whichever side has room.
-      const roomLeft = rect.left - GAP - CARD_WIDTH >= 16;
+      const roomLeft = rect.left - GAP - cardWidth >= 16;
       cardStyle = {
-        left: roomLeft
-          ? rect.left - GAP - CARD_WIDTH
-          : Math.min(rect.right + GAP, vw - CARD_WIDTH - 16),
+        left: clampLeft(
+          roomLeft ? rect.left - GAP - cardWidth : rect.right + GAP,
+        ),
         top: Math.max(16, rect.top + 40),
       };
     } else {
-      const left = Math.max(16, Math.min(rect.left, vw - CARD_WIDTH - 16));
+      const left = clampLeft(rect.left);
       const below = rect.bottom + GAP + 220 < vh;
       cardStyle = below
         ? { left, top: rect.bottom + GAP }
@@ -220,7 +226,7 @@ export function StartHere({
     <>
       <button
         onClick={replay}
-        className="rounded-full border border-white/70 px-3 py-0.5 text-sm font-semibold text-white hover:bg-white/15"
+        className="whitespace-nowrap rounded-full border border-white/70 px-3 py-0.5 text-sm font-semibold text-white hover:bg-white/15"
       >
         Intro
       </button>
@@ -245,7 +251,7 @@ export function StartHere({
             role="dialog"
             aria-label="Intro"
             className="fixed z-50 rounded-lg bg-white p-4 text-left text-sm text-gray-700 shadow-xl"
-            style={{ width: CARD_WIDTH, ...cardStyle }}
+            style={{ width: cardWidth, ...cardStyle }}
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
               Intro · {index + 1} of {steps.length}
