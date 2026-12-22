@@ -1202,6 +1202,7 @@ test.describe("responsive tour toolbar", () => {
     );
     await page.goto("/");
     const toolbar = page.getByTestId("tour-toolbar");
+    await expect(toolbar).toBeVisible();
     const selector = page.getByLabel("Tour:");
     const chevron = page.getByTestId("tour-selector-chevron");
     const filter = toolbar.getByRole("button", { name: /^Filter/ });
@@ -1239,14 +1240,19 @@ test.describe("responsive tour toolbar", () => {
     };
 
     const expectToolbarOrder = async (expected: string[]) => {
-      const labels = await toolbar
-        .locator("select, button")
-        .evaluateAll((els) =>
-          els.map((el) =>
-            el instanceof HTMLSelectElement ? "Tour:" : el.textContent?.trim(),
-          ),
-        );
-      expect(labels).toEqual(expected);
+      await expect
+        .poll(async () =>
+          toolbar
+            .locator("select, button")
+            .evaluateAll((els) =>
+              els.map((el) =>
+                el instanceof HTMLSelectElement
+                  ? "Tour:"
+                  : el.textContent?.trim(),
+              ),
+            ),
+        )
+        .toEqual(expected);
     };
 
     const expectReadableControl = async (
