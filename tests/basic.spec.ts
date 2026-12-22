@@ -393,7 +393,7 @@ test("tour navigation increments step counter", async ({ page }) => {
     .getByLabel("Tour:")
     .selectOption({ label: "New Developer Orientation" });
   await expect(page.getByText(/Stop 1 of/)).toBeVisible();
-  await page.getByRole("button", { name: /^Next: .* →$/ }).click();
+  await page.getByRole("button", { name: "Next →" }).click();
   await expect(page.getByText(/Stop 2 of/)).toBeVisible();
 });
 
@@ -966,7 +966,7 @@ test.describe("tour stop focus", () => {
     await modal.getByRole("button", { name: "Save" }).click();
 
     await page.getByLabel("Tour:").selectOption({ label: tourName });
-    await page.getByRole("button", { name: /^Next: .* →$/ }).click();
+    await page.getByRole("button", { name: "Next →" }).click();
 
     const pane = page.locator(".react-flow__pane");
     const current = page.locator('[data-current-stop="true"]');
@@ -1404,19 +1404,20 @@ test.describe("responsive tour toolbar", () => {
       await selector.selectOption("toolbar-tour");
       await expectToolbarOrder([
         "Tour:",
-        "Edit tour",
-        "+ New tour",
         "Filter",
         "Markdown view",
+        "Edit tour",
         "Exit tour",
         "Data",
       ]);
+      await expect(
+        toolbar.getByRole("button", { name: "+ New tour" }),
+      ).toHaveCount(0);
       await selector.focus();
       for (const name of [
-        "Edit tour",
-        "+ New tour",
         "Filter",
         "Markdown view",
+        "Edit tour",
         "Exit tour",
         "Data",
       ]) {
@@ -1438,13 +1439,7 @@ test.describe("responsive tour toolbar", () => {
           await expectReadableControl(control);
         }
       }
-      for (const name of [
-        "Edit tour",
-        "+ New tour",
-        "Markdown view",
-        "Exit tour",
-        "Data",
-      ]) {
+      for (const name of ["Edit tour", "Markdown view", "Exit tour", "Data"]) {
         await expectInsideViewport(
           toolbar.getByRole("button", { name, exact: true }),
         );
@@ -1452,7 +1447,6 @@ test.describe("responsive tour toolbar", () => {
       await expectMatchingControls([
         "Filter",
         "Edit tour",
-        "+ New tour",
         "Markdown view",
         "Exit tour",
         "Data",
@@ -1486,9 +1480,8 @@ test.describe("responsive tour toolbar", () => {
       await toolbar.getByRole("button", { name: "Markdown view" }).click();
       await expectToolbarOrder([
         "Tour:",
-        "Edit tour",
-        "+ New tour",
         "Graph view",
+        "Edit tour",
         "Exit tour",
         "Data",
       ]);
@@ -1928,7 +1921,7 @@ test.describe("markdown view opens at the current stop", () => {
 
     await page.getByLabel("Tour:").selectOption({ label: tourName });
     for (let i = 0; i < 9; i++)
-      await page.getByRole("button", { name: /^Next: .* →$/ }).click();
+      await page.getByRole("button", { name: "Next →" }).click();
     await page.getByRole("button", { name: "Markdown view" }).click();
 
     await expect(page.locator("#stop-9")).toBeInViewport();

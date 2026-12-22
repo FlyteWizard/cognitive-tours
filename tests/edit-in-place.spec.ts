@@ -127,7 +127,7 @@ test("leaving a stop with unsaved words asks; Keep editing stays, Escape never l
 
   await page
     .getByTestId("tour-bubble")
-    .getByRole("button", { name: /^Next: / })
+    .getByRole("button", { name: "Next →" })
     .click();
   const question = page.getByRole("alertdialog");
   await expect(question).toContainText("Save your changes?");
@@ -151,7 +151,7 @@ test("leaving a stop with unsaved words asks; Keep editing stays, Escape never l
     .fill("Finished words.");
   await page
     .getByTestId("tour-bubble")
-    .getByRole("button", { name: /^Next: / })
+    .getByRole("button", { name: "Next →" })
     .click();
   await question.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Stop 2 of 2")).toBeVisible();

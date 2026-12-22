@@ -28,7 +28,11 @@ test.afterEach(async ({ request }) => {
 });
 
 /** A three-stop tour: words on stop 1, none on stop 2, closing words on stop 3. */
-async function makeTour(request: APIRequestContext) {
+async function makeTour(
+  request: APIRequestContext,
+  nextLabel?: string,
+  narrative = "Words for the first stop.",
+) {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const waypoints = [
     { x: -3000, y: -3000 },
@@ -37,7 +41,10 @@ async function makeTour(request: APIRequestContext) {
     { x: -2760, y: -3000 },
   ].map((position, index) => ({
     id: `w-bubble-${suffix}-${index}`,
-    label: `Bubble waypoint ${suffix}-${index}`,
+    label:
+      index === 1 && nextLabel
+        ? nextLabel
+        : `Bubble waypoint ${suffix}-${index}`,
     type: "Feature",
     description: "A waypoint for the tour bubble tests.",
     position,
@@ -53,7 +60,7 @@ async function makeTour(request: APIRequestContext) {
       name: tourName,
       description: "",
       stops: [
-        { waypointId: a.id, narrative: "Words for the first stop." },
+        { waypointId: a.id, narrative },
         { waypointId: b.id },
         { waypointId: c.id, narrative: "Closing words." },
       ],
@@ -77,7 +84,24 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   await expect(bubble).toContainText("Words for the first stop.");
   await expect(bubble.getByRole("button", { name: "← Prev" })).toBeDisabled();
 
-  const next = bubble.getByRole("button", { name: `Next: ${b.label} →` });
+  const next = bubble.getByRole("button", { name: "Next →" });
+  const prev = bubble.getByRole("button", { name: "← Prev" });
+  await expect(bubble.getByRole("region", { name: "Next stop" })).toHaveText(
+    `Next stop: ${b.label}`,
+  );
+  const buttonStyle = (element: Element) => {
+    const style = getComputedStyle(element);
+    return [
+      style.color,
+      style.backgroundColor,
+      style.fontSize,
+      style.fontWeight,
+      style.borderColor,
+    ];
+  };
+  expect(await next.evaluate(buttonStyle)).toEqual(
+    await prev.evaluate(buttonStyle),
+  );
   const contrast = () =>
     next.evaluate((button) => {
       const style = getComputedStyle(button);
@@ -117,18 +141,22 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
     .toBe(true);
 
   // A stop with no words: a plain bubble pointing to the panel, still saying what's next.
-  await bubble.getByRole("button", { name: `Next: ${b.label} →` }).click();
+  await next.click();
   await expect(page.getByText("Stop 2 of 3")).toBeVisible();
   await expect(bubble).toHaveAttribute("data-spoken", "false");
   await expect(bubble).toContainText("More about this stop in the panel →");
-  await expect(
-    bubble.getByRole("button", { name: `Next: ${c.label} →` }),
-  ).toBeVisible();
+  await expect(bubble.getByRole("region", { name: "Next stop" })).toHaveText(
+    `Next stop: ${c.label}`,
+  );
+  await expect(next).toBeVisible();
 
   // The last stop: its words, and End tour where Next was.
-  await bubble.getByRole("button", { name: `Next: ${c.label} →` }).click();
+  await bubble.getByRole("button", { name: "Next →" }).click();
   await expect(bubble).toContainText("Closing words.");
   await expect(bubble.getByRole("button", { name: /^Next/ })).toHaveCount(0);
+  await expect(bubble.getByRole("region", { name: "Next stop" })).toHaveCount(
+    0,
+  );
   await expect(bubble.getByRole("button", { name: "End tour" })).toBeVisible();
 
   await bubble.getByRole("button", { name: "← Prev" }).click();
@@ -136,10 +164,73 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   // Only the last stop offers End tour on the bubble.
   await expect(bubble.getByRole("button", { name: "End tour" })).toHaveCount(0);
 
-  await bubble.getByRole("button", { name: `Next: ${c.label} →` }).click();
+  await bubble.getByRole("button", { name: "Next →" }).click();
   await bubble.getByRole("button", { name: "End tour" }).click();
   await expect(bubble).toHaveCount(0);
   await expect(page.getByLabel("Tour:")).toHaveValue("");
+});
+
+test("long next-stop names wrap and remain keyboard-scrollable on narrow screens", async ({
+  page,
+  request,
+}) => {
+  const longName = `A long upcoming waypoint ${"Unbroken".repeat(32)}`;
+  await makeTour(request, longName, "Long tour narration. ".repeat(45));
+  await page.goto("/");
+  await page.getByLabel("Tour:").selectOption({ label: tourName });
+  const bubble = page.getByTestId("tour-bubble");
+  const nextStop = bubble.getByRole("region", { name: "Next stop" });
+  await expect(nextStop).toHaveText(`Next stop: ${longName}`);
+  for (const width of [1440, 390, 320]) {
+    await page.getByLabel("Tour:").selectOption("");
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByLabel("Tour:").selectOption({ label: tourName });
+    await expect
+      .poll(async () =>
+        nextStop.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const pane = element.closest(".react-flow")?.getBoundingClientRect();
+          if (!pane) throw new Error("Map pane not found.");
+          return (
+            rect.left >= pane.left &&
+            rect.right <= pane.right &&
+            element.scrollWidth <= element.clientWidth
+          );
+        }),
+      )
+      .toBe(true);
+    const next = bubble.getByRole("button", { name: "Next →" });
+    await expect(next).toBeVisible();
+    await expect
+      .poll(() =>
+        next.evaluate((element) => {
+          const button = element.getBoundingClientRect();
+          const pane = element.closest(".react-flow")?.getBoundingClientRect();
+          if (!pane) throw new Error("Map pane not found.");
+          return (
+            button.left >= pane.left &&
+            button.right <= pane.right &&
+            button.top >= pane.top &&
+            button.bottom <= pane.bottom
+          );
+        }),
+      )
+      .toBe(true);
+    if (width === 320) {
+      const narration = bubble.getByRole("region", { name: "Tour narration" });
+      await narration.focus();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() => narration.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      await nextStop.focus();
+      await expect(nextStop).toBeFocused();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() => nextStop.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+    }
+  }
 });
 
 test("the bubble hides while the tour is suspended and comes back on Resume", async ({
@@ -164,6 +255,7 @@ test("the bubble hides while the tour is suspended and comes back on Resume", as
 
   // Suspended, the top bar offers Exit instead.
   await expect(page.getByTestId("topbar-exit-tour")).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ New tour" })).toHaveCount(0);
   await page.getByRole("button", { name: /Resume tour/ }).click();
   await expect(bubble).toBeVisible();
   await expect(bubble).toContainText("Words for the first stop.");
