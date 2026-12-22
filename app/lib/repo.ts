@@ -1,28 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { normalizeGitHubRepo } from "./github-repo.mjs";
+
+export { normalizeGitHubRepo } from "./github-repo.mjs";
 
 /**
- * The team's GitHub repo, used for "View on GitHub" links and the project
- * label. Two sources, browser first: a value someone saved in this browser
+ * The team's GitHub repo, used for "View on GitHub" links and the header.
+ * Two sources, browser first: a value someone saved in this browser
  * (localStorage is per site, so per team), then the site-wide
  * NEXT_PUBLIC_REPO_URL the instructor can set on the Vercel project.
  */
 const STORAGE_KEY = "cognitiveTours.repoUrl";
 // The storage event only fires in *other* tabs; this one syncs views in this tab.
 const CHANGE_EVENT = "cognitiveTours:repoUrl";
-
-/** Turns the forms people paste into https://github.com/org/repo, or null. */
-export function normalizeGitHubRepo(input: string): string | null {
-  const s = input.trim();
-  const ssh = s.match(/^git@github\.com:([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/);
-  if (ssh) return `https://github.com/${ssh[1]}/${ssh[2]}`;
-  const https = s.match(
-    /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/,
-  );
-  if (https) return `https://github.com/${https[1]}/${https[2]}`;
-  return null;
-}
 
 export const SITE_REPO_URL: string | null = normalizeGitHubRepo(
   process.env.NEXT_PUBLIC_REPO_URL ?? "",

@@ -8,7 +8,7 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Github } from "lucide-react";
 import type {
   Waypoint,
   WaypointEdge,
@@ -23,7 +23,6 @@ import TourBar from "./TourBar";
 import TourMarkdownView from "./TourMarkdownView";
 import WaypointForm from "./WaypointForm";
 import {
-  PROJECT_NAME,
   SITE_COLOR,
   SITE_NOTICE,
   START_HERE_TOUR,
@@ -31,7 +30,6 @@ import {
 } from "@/app/lib/project";
 import { ClaudeCodeSkillsButton } from "@/app/components/ClaudeCodePanel";
 import { StartHere } from "@/app/components/StartHere";
-import { ProjectLabel } from "@/app/components/ProjectLabel";
 import { EDIT_PASSCODE_HEADER } from "@/app/lib/edit-passcode";
 import { useRepoUrl } from "@/app/lib/repo";
 import { stopKey, useSeen } from "@/app/lib/seen";
@@ -1447,9 +1445,6 @@ export default function CognitiveToursApp() {
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h1 className="text-2xl font-bold text-white">Cognitive Tours</h1>
-              {PROJECT_NAME && (
-                <ProjectLabel name={PROJECT_NAME} repoUrl={repoUrl} />
-              )}
               <p className="w-full text-xs font-medium text-gray-300 lg:w-auto lg:text-sm lg:font-bold lg:text-gray-200">
                 Understanding as a Deliverable
               </p>
@@ -1466,9 +1461,21 @@ export default function CognitiveToursApp() {
           </div>
           <div
             data-testid="app-header-actions"
-            className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end"
+            className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end"
           >
             {/* No transform here: it would make the fixed-position walkthrough and skills panel inside it position relative to this box. */}
+            {repoUrl && (
+              <a
+                href={repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open repository on GitHub"
+                title="Open repository on GitHub"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-300 hover:bg-gray-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <Github size={20} aria-hidden="true" />
+              </a>
+            )}
             <span className="shrink-0">
               <StartHere
                 mapIsEmpty={waypoints.length === 0}

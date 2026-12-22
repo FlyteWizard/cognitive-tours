@@ -20,16 +20,19 @@ npm install
 **Local-only (simplest, good for trying it out):**
 
 - Use SQLite locally, no Turso account needed.
-- Run `npm run setup:local` and enter a project name when prompted. If `.env`
+- Run `npm run setup:local` and enter a project name and GitHub repository URL
+  when prompted. Both are optional. If `.env`
   does not exist, the command creates it from `.env.example` with a local
   SQLite URL. Otherwise it preserves existing settings, including
   `DATABASE_URL`; check that URL points to your local database before running
   migrations. Setup does not modify any database.
-- The project name appears in the header, browser title, and exports. To
-  change it, rerun `npm run setup:local` or edit its managed block in `.env`;
-  restart the development server afterward. Leave the prompt blank to keep
-  the current setting. Higher-priority environment files or shell variables
-  can override it, and setup will report those.
+- The project name appears in the browser title and exports. When a repository
+  is configured, a GitHub icon in the header links to it; a repository saved in
+  the browser takes precedence. To change either setting, rerun
+  `npm run setup:local` or edit its managed block in `.env`, then restart the
+  development server. Leave a prompt blank to keep its current setting.
+  Higher-priority environment files or shell variables can override these
+  settings, and setup will report those.
 - For browser tests, `npm run test:browser` creates a disposable database;
   no test environment file is required. For a separate local test server,
   copy `.env.test.example` to `.env.test`, then run
