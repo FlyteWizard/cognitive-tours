@@ -43,8 +43,8 @@ const FILTER_PRESETS: { label: string; types: WaypointType[] }[] = [
 ];
 
 const TOOLBAR_CONTROL =
-  "h-10 rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600";
-const TOOLBAR_BUTTON = `${TOOLBAR_CONTROL} border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50`;
+  "h-10 rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+const TOOLBAR_BUTTON = `${TOOLBAR_CONTROL} border-gray-500 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50`;
 
 interface TourBarProps {
   tours: Tour[];
@@ -379,8 +379,8 @@ export default function TourBar({
   // Green while a tour is live, so it's visible at a glance.
   const selectClass = `${TOOLBAR_CONTROL} ${
     activeTourId
-      ? "border-green-600 bg-green-50 text-green-800"
-      : "border-gray-300 bg-white text-gray-700"
+      ? "border-green-700 bg-green-50 text-green-800"
+      : "border-gray-500 bg-white text-gray-700"
   }`;
 
   // Shared by both selector variants (tour active / full map) so the
@@ -406,7 +406,7 @@ export default function TourBar({
     <>
       <div
         data-testid="tour-toolbar"
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 border-b-2 border-gray-200 bg-slate-50 shrink-0"
+        className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 border-b-2 border-gray-200 bg-slate-50 shrink-0"
       >
         <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto">
           <label
@@ -432,19 +432,31 @@ export default function TourBar({
               }`}
             />
           </div>
-
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
+          {activeTourId && (
+            <button onClick={openEdit} className={TOOLBAR_BUTTON}>
+              Edit tour
+            </button>
+          )}
+          <button onClick={openCreate} className={TOOLBAR_BUTTON}>
+            + New tour
+          </button>
           {!markdownViewOpen && (
-            <div className="relative shrink-0" ref={filterPanelRef}>
+            <div className="static shrink-0 lg:relative" ref={filterPanelRef}>
               <button
                 onClick={() => setFilterPanelOpen((o) => !o)}
+                aria-expanded={filterPanelOpen}
+                aria-controls="waypoint-filter-panel"
                 className={`${TOOLBAR_BUTTON} whitespace-nowrap`}
               >
                 {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
               </button>
               {filterPanelOpen && (
                 <div
+                  id="waypoint-filter-panel"
                   data-testid="filter-panel"
-                  className="absolute z-10 top-full right-0 lg:left-0 lg:right-auto mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5"
+                  className="absolute z-10 top-full left-4 right-4 lg:left-0 lg:right-auto mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5"
                 >
                   <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
                     <button
@@ -522,36 +534,22 @@ export default function TourBar({
               )}
             </div>
           )}
-        </div>
-
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
-          {activeTourId && (
-            <button onClick={openEdit} className={TOOLBAR_BUTTON}>
-              Edit tour
-            </button>
-          )}
           {activeTourId && (
             <>
-              <button
-                onClick={onToggleMarkdownView}
-                className={`${TOOLBAR_CONTROL} border-blue-400 bg-blue-50 text-blue-700 hover:bg-blue-100`}
-              >
+              <button onClick={onToggleMarkdownView} className={TOOLBAR_BUTTON}>
                 {markdownViewOpen ? "Graph view" : "Markdown view"}
               </button>
               {showExitTour && (
                 <button
                   onClick={onExitTour}
                   data-testid="topbar-exit-tour"
-                  className={`${TOOLBAR_CONTROL} border-red-600 bg-red-600 text-white hover:bg-red-700`}
+                  className={TOOLBAR_BUTTON}
                 >
                   Exit tour
                 </button>
               )}
             </>
           )}
-          <button onClick={openCreate} className={TOOLBAR_BUTTON}>
-            + New tour
-          </button>
           {!activeTourId && (
             <>
               {onArrangeLayout && (

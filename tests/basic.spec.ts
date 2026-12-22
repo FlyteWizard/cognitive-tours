@@ -1042,13 +1042,13 @@ test.describe("tour live indicators", () => {
 
     await expect(topbarExit).toHaveCount(0);
     await selector.selectOption({ label: tourName });
-    await expect(selector).toHaveClass(/border-green-600/);
+    await expect(selector).toHaveClass(/border-green-700/);
     await expect(bubble).toBeVisible();
     await expect(topbarExit).toBeVisible();
 
     await topbarExit.click();
     await expect(selector).toHaveValue("");
-    await expect(selector).not.toHaveClass(/border-green-600/);
+    await expect(selector).not.toHaveClass(/border-green-700/);
     await expect(topbarExit).toHaveCount(0);
 
     // Markdown view has no bubble; the top bar still offers Exit.
@@ -1151,6 +1151,29 @@ test.describe("brand header layout", () => {
 });
 
 test.describe("responsive tour toolbar", () => {
+  test("keeps navigation and filtering available on an empty map", async ({
+    page,
+  }) => {
+    await page.route("**/api/data", (route) =>
+      route.fulfill({ json: { waypoints: [], edges: [], tours: [] } }),
+    );
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/");
+    const toolbar = page.getByTestId("tour-toolbar");
+    await expect(toolbar.getByLabel("Tour:")).toBeVisible();
+    await expect(
+      toolbar.getByRole("button", { name: "+ New tour" }),
+    ).toBeVisible();
+    const filter = toolbar.getByRole("button", { name: "Filter" });
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("filter-panel")).toBeVisible();
+    await expect(
+      toolbar.getByRole("button", { name: "Arrange map" }),
+    ).toHaveCount(0);
+    await expect(toolbar.getByRole("button", { name: "Data" })).toBeVisible();
+  });
+
   test("keeps navigation and data actions reachable in map and tour modes", async ({
     page,
   }) => {
@@ -1215,8 +1238,67 @@ test.describe("responsive tour toolbar", () => {
       }
     };
 
+    const expectToolbarOrder = async (expected: string[]) => {
+      const labels = await toolbar
+        .locator("select, button")
+        .evaluateAll((els) =>
+          els.map((el) =>
+            el instanceof HTMLSelectElement ? "Tour:" : el.textContent?.trim(),
+          ),
+        );
+      expect(labels).toEqual(expected);
+    };
+
+    const expectReadableControl = async (
+      locator: import("@playwright/test").Locator,
+    ) => {
+      const ratios = await locator.evaluate((element) => {
+        const toolbar = element.closest('[data-testid="tour-toolbar"]');
+        if (!toolbar) throw new Error("Toolbar not found.");
+        const style = getComputedStyle(element);
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Cannot measure rendered colors.");
+        const luminance = (color: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const channels = [
+            ...context.getImageData(0, 0, 1, 1).data.slice(0, 3),
+          ].map((value) => {
+            const c = value / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return (
+            0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+          );
+        };
+        const ratio = (a: string, b: string) => {
+          const x = luminance(a);
+          const y = luminance(b);
+          return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+        };
+        return {
+          text: ratio(style.color, style.backgroundColor),
+          border: ratio(
+            style.borderColor,
+            getComputedStyle(toolbar).backgroundColor,
+          ),
+        };
+      });
+      expect(ratios.text).toBeGreaterThanOrEqual(4.5);
+      expect(ratios.border).toBeGreaterThanOrEqual(3);
+    };
+
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
+      await expectToolbarOrder([
+        "Tour:",
+        "+ New tour",
+        "Filter",
+        "Arrange map",
+        "Data",
+      ]);
       await expectInsideViewport(selector);
       const selectorBounds = await selector.boundingBox();
       const chevronBounds = await chevron.boundingBox();
@@ -1251,6 +1333,13 @@ test.describe("responsive tour toolbar", () => {
         "Arrange map",
         "Data",
       ]);
+      if (width === 1440) {
+        for (const control of [selector, filter, data]) {
+          await expectReadableControl(control);
+        }
+        await filter.hover();
+        await expectReadableControl(filter);
+      }
       await expect
         .poll(() => toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth))
         .toBe(true);
@@ -1288,7 +1377,9 @@ test.describe("responsive tour toolbar", () => {
       await expect(data).toBeFocused();
       await expect(data).toHaveAttribute("aria-expanded", "false");
 
-      await filter.click();
+      await filter.focus();
+      await page.keyboard.press("Enter");
+      await expect(filter).toHaveAttribute("aria-expanded", "true");
       await expectInsideViewport(page.getByTestId("filter-panel"));
       await expect(
         page.getByRole("button", { name: "Intent layer", exact: true }),
@@ -1304,12 +1395,49 @@ test.describe("responsive tour toolbar", () => {
         await page.getByRole("button", { name: "Select all" }).click();
       }
       await page.getByRole("heading", { name: "Cognitive Tours" }).click();
+      await expect(filter).toHaveAttribute("aria-expanded", "false");
       await expect(page.getByText("New to you only (0)")).toHaveCount(0);
       await data.click();
       await page.getByRole("heading", { name: "Cognitive Tours" }).click();
       await expect(data).toHaveAttribute("aria-expanded", "false");
 
       await selector.selectOption("toolbar-tour");
+      await expectToolbarOrder([
+        "Tour:",
+        "Edit tour",
+        "+ New tour",
+        "Filter",
+        "Markdown view",
+        "Exit tour",
+        "Data",
+      ]);
+      await selector.focus();
+      for (const name of [
+        "Edit tour",
+        "+ New tour",
+        "Filter",
+        "Markdown view",
+        "Exit tour",
+        "Data",
+      ]) {
+        await page.keyboard.press("Tab");
+        const button = toolbar.getByRole("button", { name, exact: true });
+        await expect(button).toBeFocused();
+        expect(
+          await button.evaluate((element) =>
+            parseFloat(getComputedStyle(element).outlineWidth),
+          ),
+        ).toBeGreaterThanOrEqual(2);
+      }
+      if (width === 1440) {
+        for (const control of [
+          selector,
+          toolbar.getByRole("button", { name: "Markdown view" }),
+          toolbar.getByRole("button", { name: "Exit tour" }),
+        ]) {
+          await expectReadableControl(control);
+        }
+      }
       for (const name of [
         "Edit tour",
         "+ New tour",
@@ -1356,6 +1484,14 @@ test.describe("responsive tour toolbar", () => {
       await expect(selector).toHaveValue("toolbar-tour");
       await expect(data).toBeFocused();
       await toolbar.getByRole("button", { name: "Markdown view" }).click();
+      await expectToolbarOrder([
+        "Tour:",
+        "Edit tour",
+        "+ New tour",
+        "Graph view",
+        "Exit tour",
+        "Data",
+      ]);
       await expect(
         toolbar.getByRole("button", { name: "Graph view" }),
       ).toBeVisible();
