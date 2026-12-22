@@ -77,6 +77,34 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   await expect(bubble).toContainText("Words for the first stop.");
   await expect(bubble.getByRole("button", { name: "← Prev" })).toBeDisabled();
 
+  const next = bubble.getByRole("button", { name: `Next: ${b.label} →` });
+  const contrast = () =>
+    next.evaluate((button) => {
+      const style = getComputedStyle(button);
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Cannot measure rendered colors.");
+      const luminance = (color: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const rgba = context.getImageData(0, 0, 1, 1).data;
+        const channels = [...rgba.slice(0, 3)].map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return (
+          0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+        );
+      };
+      const a = luminance(style.color);
+      const b = luminance(style.backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+  await next.hover();
+  expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+
   // The bubble sits just below the current stop.
   const stop = page.locator('[data-current-stop="true"]');
   await expect(stop).toContainText(a.label);

@@ -196,7 +196,7 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
               <button
                 onClick={bubble.onNext}
                 title={`Next: ${nextLabel}`}
-                className="min-w-0 flex-1 truncate px-3 py-1.5 text-base font-semibold text-white bg-green-600 rounded-md shadow-sm hover:bg-green-700 text-left"
+                className="min-w-0 flex-1 truncate px-3 py-1.5 text-base font-semibold text-white bg-green-700 rounded-md shadow-sm hover:bg-green-800 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 Next: {nextLabel} →
               </button>
