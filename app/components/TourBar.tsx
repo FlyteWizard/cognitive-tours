@@ -434,14 +434,11 @@ export default function TourBar({
           </div>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
-          {activeTourId && (
-            <button onClick={openEdit} className={TOOLBAR_BUTTON}>
-              Edit tour
+          {!activeTourId && (
+            <button onClick={openCreate} className={TOOLBAR_BUTTON}>
+              + New tour
             </button>
           )}
-          <button onClick={openCreate} className={TOOLBAR_BUTTON}>
-            + New tour
-          </button>
           {!markdownViewOpen && (
             <div className="static shrink-0 lg:relative" ref={filterPanelRef}>
               <button
@@ -538,6 +535,9 @@ export default function TourBar({
             <>
               <button onClick={onToggleMarkdownView} className={TOOLBAR_BUTTON}>
                 {markdownViewOpen ? "Graph view" : "Markdown view"}
+              </button>
+              <button onClick={openEdit} className={TOOLBAR_BUTTON}>
+                Edit tour
               </button>
               {showExitTour && (
                 <button

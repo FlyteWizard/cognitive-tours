@@ -157,9 +157,9 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
           className={`absolute left-1/2 -top-2.25 -translate-x-1/2 w-4 h-4 rotate-45 border-l-2 border-t-2 ${tone}`}
         />
         <div
-          className={`relative w-100 max-w-[80vw] rounded-xl border-2 shadow-lg px-4 py-3 ${tone}`}
+          className={`relative flex max-h-[35vh] w-100 max-w-[min(80vw,calc(100cqw-1rem))] flex-col rounded-xl border-2 shadow-lg px-4 py-3 ${tone}`}
         >
-          <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+          <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium tabular-nums opacity-80">
               Stop {bubble.stepNumber} of {bubble.stepCount}
             </span>
@@ -173,7 +173,10 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
           {spoken ? (
             <p
               data-testid="docent-narrative-bar"
-              className="text-base leading-relaxed whitespace-pre-wrap max-h-[35vh] overflow-y-auto"
+              role="region"
+              aria-label="Tour narration"
+              tabIndex={0}
+              className="min-h-8 overflow-y-auto whitespace-pre-wrap text-base leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               {narrative}
             </p>
@@ -184,21 +187,31 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
                 : "Last stop. More about it in the panel →"}
             </p>
           )}
-          <div className="mt-3 flex items-center gap-2">
+          {nextLabel && (
+            <div
+              role="region"
+              aria-label="Next stop"
+              tabIndex={0}
+              className="mt-3 min-h-10 max-h-[20vh] overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <span className="font-semibold">Next stop: </span>
+              {nextLabel}
+            </div>
+          )}
+          <div className="mt-3 flex shrink-0 items-center gap-2">
             <button
               onClick={bubble.onPrev}
               disabled={bubble.isFirst}
-              className="shrink-0 px-3 py-1.5 text-base font-medium border border-gray-300 bg-white rounded-md disabled:opacity-40 hover:bg-gray-100 text-gray-700"
+              className="min-w-0 flex-1 px-1.5 py-1.5 text-sm sm:text-base font-medium border border-gray-500 bg-white rounded-md disabled:opacity-40 hover:bg-gray-100 text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               ← Prev
             </button>
             {nextLabel ? (
               <button
                 onClick={bubble.onNext}
-                title={`Next: ${nextLabel}`}
-                className="min-w-0 flex-1 truncate px-3 py-1.5 text-base font-semibold text-white bg-green-700 rounded-md shadow-sm hover:bg-green-800 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                className="min-w-0 flex-1 px-1.5 py-1.5 text-sm sm:text-base font-medium border border-gray-500 bg-white rounded-md disabled:opacity-40 hover:bg-gray-100 text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
-                Next: {nextLabel} →
+                Next →
               </button>
             ) : (
               <button
@@ -1116,7 +1129,7 @@ function Graph({
       {tourHeader}
       <div
         // Waypoints slide aside while making room, and only then (drags stay instant).
-        className={`flex-1 min-h-0 relative ${roomAnimating ? "[&_.react-flow__node]:[transition:transform_300ms_ease]" : ""}`}
+        className={`flex-1 min-h-0 relative [container-type:inline-size] ${roomAnimating ? "[&_.react-flow__node]:[transition:transform_300ms_ease]" : ""}`}
         ref={paneRef}
         onMouseMove={onPaneMouseMove}
       >
