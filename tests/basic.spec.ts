@@ -1115,6 +1115,39 @@ test.describe("brand header layout", () => {
       page.getByRole("button", { name: "Claude Code skills" }),
     ).toBeVisible();
   });
+
+  test("keeps the configured repository link and header actions within the viewport", async ({
+    page,
+  }) => {
+    const repoUrl = "https://github.com/example/project";
+    await page.addInitScript((url) => {
+      localStorage.setItem("cognitiveTours.repoUrl", url);
+    }, repoUrl);
+    await page.goto("/");
+    const header = page.getByTestId("app-header");
+    const link = header.getByRole("link", {
+      name: "Open repository on GitHub",
+    });
+    await expect(link).toHaveAttribute("href", repoUrl);
+    await expect(link).toHaveAttribute("target", "_blank");
+    for (const width of [1440, 1024, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await link.boundingBox();
+      expect(bounds).not.toBeNull();
+      if (!bounds) throw new Error("Repository link is not measurable.");
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      expect(
+        await header.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+      await expect(page.getByRole("button", { name: "Intro" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Claude Code skills" }),
+      ).toBeVisible();
+    }
+  });
 });
 
 test.describe("responsive tour toolbar", () => {
@@ -1453,14 +1486,16 @@ test.describe("project name", () => {
     expect(parseSiteColor("#fce7f3")).toBe("#fce7f3");
   });
 
-  test("no project pill when NEXT_PUBLIC_PROJECT_NAME is unset", async ({
+  test("no repository link when no GitHub repository is configured", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Cognitive Tours" }),
     ).toBeVisible();
-    await expect(page.getByTestId("project-name")).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Open repository on GitHub" }),
+    ).toHaveCount(0);
     await expect(page).toHaveTitle("Cognitive Tours");
   });
 
@@ -1585,6 +1620,10 @@ test.describe("GitHub repo links", () => {
     page,
   }) => {
     await page.goto("/");
+    const headerLink = page.getByRole("link", {
+      name: "Open repository on GitHub",
+    });
+    await expect(headerLink).toHaveCount(0);
     await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(label);
@@ -1609,6 +1648,7 @@ test.describe("GitHub repo links", () => {
 
     await input.fill(`${acme}.git`);
     await page.getByRole("button", { name: "Save" }).click();
+    await expect(headerLink).toHaveAttribute("href", acme);
     const link = page.getByRole("link", { name: "View on GitHub" });
     await expect(link).toHaveAttribute(
       "href",
@@ -1616,6 +1656,7 @@ test.describe("GitHub repo links", () => {
     );
 
     await page.reload();
+    await expect(headerLink).toHaveAttribute("href", acme);
     await page.locator(".react-flow__node").getByText(label).click();
     await expect(
       page.getByRole("link", { name: "View on GitHub" }),
@@ -1624,6 +1665,7 @@ test.describe("GitHub repo links", () => {
     // Removing the personal setting falls back to the site's (none in tests).
     await page.getByRole("button", { name: "change repo" }).click();
     await page.getByRole("button", { name: "Remove my repo setting" }).click();
+    await expect(headerLink).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "View on GitHub" }),
     ).toHaveCount(0);
