@@ -87,7 +87,9 @@ test("Escape cancels an edit; Ctrl-Enter saves notes; an empty waypoint offers A
   await page.keyboard.press("Escape");
   await expect(panel.getByTestId("waypoint-description")).toHaveText("Kept.");
 
-  await panel.getByRole("button", { name: "+ Add notes" }).click();
+  const addNotes = panel.getByRole("button", { name: "Add notes" });
+  await expect(addNotes.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await addNotes.click();
   await panel.getByRole("textbox", { name: "Notes" }).fill("A note.");
   await page.keyboard.press("Control+Enter");
   await expect(panel.getByTestId("waypoint-notes")).toBeVisible();
@@ -97,6 +99,27 @@ test("Escape cancels an edit; Ctrl-Enter saves notes; an empty waypoint offers A
       return waypoints.find((w: { id: string }) => w.id === id)?.notes;
     })
     .toBe("A note.");
+});
+
+test("empty waypoint offers an accessible Add description action", async ({
+  page,
+  request,
+}) => {
+  const { label } = await addWaypoint(request, {});
+  await page.goto("/");
+  const panel = await show(page, label);
+  const addDescription = panel.getByRole("button", {
+    name: "Add a description",
+  });
+
+  await expect(addDescription.locator("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  await addDescription.click();
+  await expect(
+    panel.getByRole("textbox", { name: "Description" }),
+  ).toBeVisible();
 });
 
 test("leaving a stop with unsaved words asks; Keep editing stays, Escape never leaves the tour", async ({

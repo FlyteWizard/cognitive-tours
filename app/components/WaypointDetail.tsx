@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import type { Waypoint } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
@@ -260,9 +261,10 @@ export default function WaypointDetail({
           onSaveField && (
             <button
               onClick={() => startEditing("description")}
-              className="self-start text-sm font-medium text-blue-600 hover:underline"
+              className="self-start inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline"
             >
-              + Add a description
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Add a description
             </button>
           )
         )}
@@ -296,9 +298,10 @@ export default function WaypointDetail({
           onSaveField && (
             <button
               onClick={() => startEditing("notes")}
-              className="self-start text-sm font-medium text-blue-600 hover:underline"
+              className="self-start inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline"
             >
-              + Add notes
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Add notes
             </button>
           )
         )}

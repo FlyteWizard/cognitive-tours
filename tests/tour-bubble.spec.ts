@@ -255,7 +255,7 @@ test("the bubble hides while the tour is suspended and comes back on Resume", as
 
   // Suspended, the top bar offers Exit instead.
   await expect(page.getByTestId("topbar-exit-tour")).toBeVisible();
-  await expect(page.getByRole("button", { name: "+ New tour" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New tour" })).toHaveCount(0);
   await page.getByRole("button", { name: /Resume tour/ }).click();
   await expect(bubble).toBeVisible();
   await expect(bubble).toContainText("Words for the first stop.");
