@@ -4,7 +4,7 @@
 
 **[Try the demo](https://cognitive-tours-demo.vercel.app)** · [Install](#install) · [Quick start](#quick-start) · [Things to try](#things-to-try) · [The research](#the-research)
 
-[![A tour in Cognitive Tours: the map of waypoints on the left, the current stop and the bridge to the next one in Tour Controls on the right](docs/images/graph-view.png)](https://cognitive-tours-demo.vercel.app)
+[![Cognitive Tours full map with typed waypoints, relationship labels, and the waypoint guidance panel](docs/images/graph-view.png)](https://cognitive-tours-demo.vercel.app)
 
 ## Why
 
