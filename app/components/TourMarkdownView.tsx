@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { ExternalLink } from "lucide-react";
 import type { Tour, Waypoint } from "@/app/lib/types";
 import { tourByline } from "@/app/lib/tour-markdown";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
@@ -149,9 +150,13 @@ export default function TourMarkdownView({
                         href={githubFileLink(repoUrl, wp.filePath) ?? undefined}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-blue-700 hover:underline block mb-2"
+                        className="mb-2 inline-flex items-center gap-1 text-xs text-blue-700 hover:underline"
                       >
-                        {linkLabel(githubFileLink(repoUrl, wp.filePath)!)} ↗
+                        {linkLabel(githubFileLink(repoUrl, wp.filePath)!)}
+                        <ExternalLink
+                          aria-hidden="true"
+                          className="h-3 w-3 shrink-0"
+                        />
                       </a>
                     )}
                   {stop.narrative?.trim() && (

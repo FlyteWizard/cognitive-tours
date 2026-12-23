@@ -479,7 +479,7 @@ test("tour navigation increments step counter", async ({ page }) => {
     .getByLabel("Tour:")
     .selectOption({ label: "New Developer Orientation" });
   await expect(page.getByText(/Stop 1 of/)).toBeVisible();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText(/Stop 2 of/)).toBeVisible();
 });
 
@@ -1126,7 +1126,7 @@ test.describe("tour stop focus", () => {
     await modal.getByRole("button", { name: "Save" }).click();
 
     await page.getByLabel("Tour:").selectOption({ label: tourName });
-    await page.getByRole("button", { name: "Next →" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
 
     const pane = page.locator(".react-flow__pane");
     const current = page.locator('[data-current-stop="true"]');
@@ -2070,6 +2070,58 @@ test.describe("GitHub repo links", () => {
       page.getByRole("button", { name: "Set your team's GitHub repo" }),
     ).toBeVisible();
   });
+
+  test("tour markdown keeps the GitHub link name with a decorative icon", async ({
+    page,
+    request,
+  }) => {
+    const waypointId = `w-markdown-link-${Date.now()}`;
+    const tourId = `t-markdown-link-${Date.now()}`;
+    const tourName = `Markdown Link ${tourId}`;
+    const repoUrl = "https://github.com/acme-startup/acme";
+    const waypointResponse = await request.post("/api/waypoints", {
+      data: {
+        id: waypointId,
+        label: "Markdown linked waypoint",
+        type: "Code Component",
+        filePath: "app/page.tsx",
+        position: { x: 0, y: 0 },
+      },
+    });
+    expect(waypointResponse.ok()).toBeTruthy();
+
+    try {
+      const tourResponse = await request.post("/api/tours", {
+        data: {
+          id: tourId,
+          name: tourName,
+          description: "",
+          stops: [{ waypointId }],
+        },
+      });
+      expect(tourResponse.ok()).toBeTruthy();
+
+      await page.addInitScript((url) => {
+        localStorage.setItem("cognitiveTours.repoUrl", url);
+      }, repoUrl);
+      await page.goto("/");
+      await page.getByLabel("Tour:").selectOption({ label: tourName });
+      await page.getByRole("button", { name: "Markdown view" }).click();
+
+      const link = page
+        .getByTestId("tour-markdown")
+        .getByRole("link", { name: "View on GitHub" });
+      await expect(link).toHaveAttribute(
+        "href",
+        `${repoUrl}/blob/HEAD/app/page.tsx`,
+      );
+      await expect(link).toHaveAccessibleName("View on GitHub");
+      await expect(link.locator('svg[aria-hidden="true"]')).toBeVisible();
+    } finally {
+      await request.delete(`/api/tours/${tourId}`);
+      await request.delete(`/api/waypoints/${waypointId}`);
+    }
+  });
 });
 
 test.describe("full links as file paths", () => {
@@ -2190,15 +2242,15 @@ test.describe("markdown view navigation", () => {
 
     await page.getByLabel("Tour:").selectOption({ label: tourName });
     for (let i = 0; i < 9; i++)
-      await page.getByRole("button", { name: "Next →" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
     const { tours } = await (await request.get("/api/data")).json();
     const tour = tours.find((t: { name: string }) => t.name === tourName);
     expect(tour).toBeTruthy();
     await page.getByRole("button", { name: "Show whole tour" }).click();
     await page.getByTestId(`rf__node-${tour.stops[0].waypointId}`).click();
-    await expect(
-      page.getByRole("button", { name: /Resume tour/ }),
-    ).toBeVisible();
+    const resume = page.getByRole("button", { name: "Resume tour" });
+    await expect(resume).toBeVisible();
+    await expect(resume.locator('svg[aria-hidden="true"]')).toBeVisible();
     await page.getByRole("button", { name: "Markdown view" }).click();
 
     const markdown = page.getByTestId("tour-markdown");
@@ -2605,6 +2657,19 @@ test.describe("Claude Code skills panel", () => {
       }
     });
   }
+
+  test("closes with an accessible icon button", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Claude Code skills" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Claude Code skills for this map",
+    });
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close).toHaveAccessibleName("Close");
+    await expect(close.locator('svg[aria-hidden="true"]')).toBeVisible();
+    await close.click();
+    await expect(dialog).toHaveCount(0);
+  });
 
   test("lists every skill with this site filled in, copies a command, and closes on Escape", async ({
     page,

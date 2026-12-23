@@ -82,10 +82,12 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   await expect(bubble).toHaveCount(1);
   await expect(bubble).toHaveAttribute("data-spoken", "true");
   await expect(bubble).toContainText("Words for the first stop.");
-  await expect(bubble.getByRole("button", { name: "← Prev" })).toBeDisabled();
+  await expect(bubble.getByRole("button", { name: "Prev" })).toBeDisabled();
 
-  const next = bubble.getByRole("button", { name: "Next →" });
-  const prev = bubble.getByRole("button", { name: "← Prev" });
+  const next = bubble.getByRole("button", { name: "Next" });
+  const prev = bubble.getByRole("button", { name: "Prev" });
+  await expect(prev.locator('svg[aria-hidden="true"]')).toBeVisible();
+  await expect(next.locator('svg[aria-hidden="true"]')).toBeVisible();
   await expect(bubble.getByRole("region", { name: "Next stop" })).toHaveText(
     `Next stop: ${b.label}`,
   );
@@ -151,7 +153,7 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   await expect(next).toBeVisible();
 
   // The last stop: its words, and End tour where Next was.
-  await bubble.getByRole("button", { name: "Next →" }).click();
+  await bubble.getByRole("button", { name: "Next" }).click();
   await expect(bubble).toContainText("Closing words.");
   await expect(bubble.getByRole("button", { name: /^Next/ })).toHaveCount(0);
   await expect(bubble.getByRole("region", { name: "Next stop" })).toHaveCount(
@@ -159,12 +161,12 @@ test("the current stop speaks in a bubble on the map, with Prev and Next on it",
   );
   await expect(bubble.getByRole("button", { name: "End tour" })).toBeVisible();
 
-  await bubble.getByRole("button", { name: "← Prev" }).click();
+  await bubble.getByRole("button", { name: "Prev" }).click();
   await expect(page.getByText("Stop 2 of 3")).toBeVisible();
   // Only the last stop offers End tour on the bubble.
   await expect(bubble.getByRole("button", { name: "End tour" })).toHaveCount(0);
 
-  await bubble.getByRole("button", { name: "Next →" }).click();
+  await bubble.getByRole("button", { name: "Next" }).click();
   await bubble.getByRole("button", { name: "End tour" }).click();
   await expect(bubble).toHaveCount(0);
   await expect(page.getByLabel("Tour:")).toHaveValue("");
@@ -199,7 +201,7 @@ test("long next-stop names wrap and remain keyboard-scrollable on narrow screens
         }),
       )
       .toBe(true);
-    const next = bubble.getByRole("button", { name: "Next →" });
+    const next = bubble.getByRole("button", { name: "Next" });
     await expect(next).toBeVisible();
     await expect
       .poll(() =>

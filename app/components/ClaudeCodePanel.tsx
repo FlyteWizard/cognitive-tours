@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { X } from "lucide-react";
 import { SITE_REPO_URL } from "@/app/lib/repo";
 import { SITE_NOTICE } from "@/app/lib/project";
 import { useDialogFocus } from "@/app/lib/use-dialog-focus";
@@ -164,9 +165,9 @@ export function ClaudeCodeSkillsButton({
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="text-gray-400 hover:text-gray-700 text-lg leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-gray-400 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
-                ×
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
             <div className="flex flex-col gap-4 px-6 pb-6 overflow-y-auto text-sm text-gray-700">

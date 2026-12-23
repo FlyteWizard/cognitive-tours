@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Play, Plus } from "lucide-react";
 import type { Waypoint } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
@@ -177,9 +177,10 @@ export default function WaypointDetail({
     <div className="p-4 border-b border-gray-200 shrink-0">
       <button
         onClick={onResumeTour}
-        className="w-full px-3 py-1.5 text-sm font-semibold text-white bg-blue-600 rounded-md shadow-sm hover:bg-blue-700"
+        className="inline-flex w-full items-center gap-2 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
       >
-        ↩ Resume tour
+        <Play aria-hidden="true" className="h-4 w-4 shrink-0" />
+        Resume tour
       </button>
     </div>
   );
