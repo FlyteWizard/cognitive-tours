@@ -413,7 +413,12 @@ test.describe("docent mode", () => {
     await page.goto("/");
 
     // Create a tour with a narrative on the first stop
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    const newTourButton = page.getByRole("button", { name: "New tour" });
+    await expect(newTourButton.locator("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await newTourButton.click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Docent Test Tour");
     await modal
@@ -597,7 +602,7 @@ test.describe("tour editor bridges", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Bridge Test Tour");
     const picker = modal
@@ -823,7 +828,7 @@ test.describe("tour author and updated date", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Author Test Tour");
     await modal.getByLabel("Author").fill("Playwright Author");
@@ -869,7 +874,7 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
   }) => {
     await page.goto("/");
 
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     await modal
@@ -887,9 +892,14 @@ test.describe("add waypoint while a tour has collapsed the panel", () => {
     await expect(
       panel.getByRole("button", { name: "Edit", exact: true }),
     ).toBeVisible();
-    await expect(
-      panel.getByRole("button", { name: "+ Add waypoint" }),
-    ).toBeVisible();
+    const addWaypointButton = panel.getByRole("button", {
+      name: "Add waypoint",
+    });
+    await expect(addWaypointButton).toBeVisible();
+    await expect(addWaypointButton.locator("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     await expect(page.getByTestId("canvas-add-waypoint")).toHaveCount(0);
 
     await page.getByTitle("Collapse waypoint panel").click();
@@ -953,7 +963,7 @@ test.describe("tour stop focus", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     const picker = modal
@@ -1027,7 +1037,7 @@ test.describe("tour live indicators", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     await modal
@@ -1162,7 +1172,7 @@ test.describe("responsive tour toolbar", () => {
     const toolbar = page.getByTestId("tour-toolbar");
     await expect(toolbar.getByLabel("Tour:")).toBeVisible();
     await expect(
-      toolbar.getByRole("button", { name: "+ New tour" }),
+      toolbar.getByRole("button", { name: "New tour" }),
     ).toBeVisible();
     const filter = toolbar.getByRole("button", { name: "Filter" });
     await filter.click();
@@ -1300,7 +1310,7 @@ test.describe("responsive tour toolbar", () => {
       await page.setViewportSize({ width, height: 900 });
       await expectToolbarOrder([
         "Tour:",
-        "+ New tour",
+        "New tour",
         "Filter",
         "Arrange map",
         "Data",
@@ -1327,7 +1337,7 @@ test.describe("responsive tour toolbar", () => {
       ).toBeGreaterThanOrEqual(40);
       await expectInsideViewport(filter);
       await expectInsideViewport(
-        toolbar.getByRole("button", { name: "+ New tour" }),
+        toolbar.getByRole("button", { name: "New tour" }),
       );
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "Arrange map" }),
@@ -1335,7 +1345,7 @@ test.describe("responsive tour toolbar", () => {
       await expectInsideViewport(data);
       await expectMatchingControls([
         "Filter",
-        "+ New tour",
+        "New tour",
         "Arrange map",
         "Data",
       ]);
@@ -1433,7 +1443,7 @@ test.describe("responsive tour toolbar", () => {
         "Data",
       ]);
       await expect(
-        toolbar.getByRole("button", { name: "+ New tour" }),
+        toolbar.getByRole("button", { name: "New tour" }),
       ).toHaveCount(0);
       await selector.focus();
       for (const name of [
@@ -1633,7 +1643,7 @@ test("waypoint controls remain reachable at different widths", async ({
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const panel = page.getByTestId("about-this-waypoint");
-    const add = panel.getByRole("button", { name: "+ Add waypoint" });
+    const add = panel.getByRole("button", { name: "Add waypoint" });
     const search = panel.getByRole("textbox", { name: "Search waypoints" });
     const collapse = panel.getByRole("button", {
       name: "Collapse waypoint panel",
@@ -2018,7 +2028,7 @@ test.describe("markdown view navigation", () => {
     request,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "+ New tour" }).click();
+    await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill(tourName);
     const picker = modal

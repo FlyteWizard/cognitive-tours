@@ -28,6 +28,7 @@ import {
   type NodeTypes,
   type NodeProps,
 } from "@xyflow/react";
+import { Plus } from "lucide-react";
 import type { Waypoint, WaypointEdge, FilterState } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
@@ -1023,9 +1024,10 @@ function Graph({
         data-testid={
           panelCollapsed ? "canvas-add-waypoint" : "panel-add-waypoint"
         }
-        className="h-10 shrink-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       >
-        + Add waypoint
+        <Plus aria-hidden="true" className="h-4 w-4" />
+        Add waypoint
       </button>
       <input
         ref={searchInputRef}

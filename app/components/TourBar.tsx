@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import type {
   FilterState,
   Tour,
@@ -436,8 +436,12 @@ export default function TourBar({
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1">
           {!activeTourId && (
-            <button onClick={openCreate} className={TOOLBAR_BUTTON}>
-              + New tour
+            <button
+              onClick={openCreate}
+              className={`${TOOLBAR_BUTTON} inline-flex items-center gap-2`}
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              New tour
             </button>
           )}
           <div className="static shrink-0 lg:relative" ref={filterPanelRef}>
