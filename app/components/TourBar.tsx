@@ -606,7 +606,19 @@ export default function TourBar({
                     }}
                     className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                   >
-                    Import backup
+                    Import backup (JSON)
+                  </button>
+                )}
+                {!activeTourId && (
+                  <button
+                    onClick={() => {
+                      closeDataMenu();
+                      void handleDownloadBackup();
+                    }}
+                    title="Save a copy of your team's whole map (waypoints, edges and tours) to your computer"
+                    className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Download backup (JSON)
                   </button>
                 )}
                 <button
@@ -617,20 +629,10 @@ export default function TourBar({
                   }}
                   className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  {activeTourId ? "Export tour" : "Export full map"}
+                  {activeTourId
+                    ? "Export tour as Markdown"
+                    : "Export full map as Markdown"}
                 </button>
-                {!activeTourId && (
-                  <button
-                    onClick={() => {
-                      closeDataMenu();
-                      void handleDownloadBackup();
-                    }}
-                    title="Save a copy of your team's whole map (waypoints, edges and tours) to your computer"
-                    className="rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
-                  >
-                    Download backup
-                  </button>
-                )}
               </div>
             )}
           </div>
