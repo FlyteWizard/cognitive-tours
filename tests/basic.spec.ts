@@ -122,6 +122,13 @@ test.describe("create a waypoint", () => {
     const form = page.locator(".fixed.inset-0.z-50");
     const dialog = form.getByRole("dialog", { name: "Add waypoint" });
     const title = dialog.getByRole("textbox", { name: "Title" });
+    await expect(dialog.getByText("* Required")).toBeVisible();
+    await expect(dialog.locator('label[for="waypoint-title"]')).toContainText(
+      "*",
+    );
+    await expect(dialog.locator('label[for="waypoint-type"]')).toContainText(
+      "*",
+    );
     await expect(title).toBeFocused();
     await expect(title).toHaveAttribute("required", "");
     await title.fill(waypointLabel);
@@ -505,16 +512,18 @@ test.describe("docent mode", () => {
     await newTourButton.click();
     const modal = page.getByRole("dialog", { name: "New Tour" });
     const name = modal.getByRole("textbox", { name: "Name" });
+    await expect(modal.getByText("* Required")).toBeVisible();
+    await expect(modal.locator('label[for="tour-name"]')).toContainText("*");
     await expect(name).toHaveAttribute("required", "");
     await expect(
       modal.getByRole("textbox", { name: "Description" }),
     ).toBeVisible();
     await expect(name).toBeFocused();
+    await name.fill("Docent Test Tour");
     await page.keyboard.press("Shift+Tab");
     await expect(modal.getByRole("button", { name: "Save" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(name).toBeFocused();
-    await name.fill("Docent Test Tour");
     await modal
       .locator("select")
       .filter({ hasText: "Add a waypoint" })

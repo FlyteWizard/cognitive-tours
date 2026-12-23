@@ -111,9 +111,12 @@ export default function WaypointForm({
           </h2>
 
           <div className="flex flex-col gap-4 px-6 pb-4 overflow-y-auto">
+            <p className="text-xs text-gray-600">
+              <span aria-hidden="true">*</span> Required
+            </p>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="waypoint-title" className="text-sm font-medium">
-                Title
+                Title <span aria-hidden="true">*</span>
               </label>
               <input
                 id="waypoint-title"
@@ -127,7 +130,7 @@ export default function WaypointForm({
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="waypoint-type" className="text-sm font-medium">
-                Type
+                Type <span aria-hidden="true">*</span>
               </label>
               <div className="relative">
                 <select

@@ -777,9 +777,12 @@ export default function TourBar({
               {editor.mode === "create" ? "New Tour" : "Edit Tour"}
             </h2>
             <div className="flex flex-col gap-4 px-6 pb-4 overflow-y-auto">
+              <p className="text-xs text-gray-600">
+                <span aria-hidden="true">*</span> Required
+              </p>
               <div className="flex flex-col gap-2">
                 <label htmlFor="tour-name" className="text-sm font-medium">
-                  Name
+                  Name <span aria-hidden="true">*</span>
                 </label>
                 <input
                   id="tour-name"
