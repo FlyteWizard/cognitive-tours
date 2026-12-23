@@ -72,8 +72,12 @@ test.describe("Start here walkthrough", () => {
     await card.getByRole("button", { name: "Skip" }).click();
     await expect(card).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Intro", exact: true }).click();
+    const intro = page.getByRole("button", { name: "Intro", exact: true });
+    await intro.click();
     await expect(card).toContainText("1 of 4");
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(intro).toBeFocused();
   });
 
   test("Escape closes it without leaving an active tour", async ({ page }) => {

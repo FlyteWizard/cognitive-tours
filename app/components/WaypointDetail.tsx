@@ -392,7 +392,7 @@ export default function WaypointDetail({
                     if (e.key === "Escape") setEditingFolder(false);
                   }}
                   placeholder="e.g. /Users/you/code/your-repo"
-                  className="border border-gray-300 rounded px-2 py-1 text-xs font-mono"
+                  className="border border-gray-300 rounded px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   autoFocus
                 />
                 <p className="text-gray-400">
@@ -404,13 +404,13 @@ export default function WaypointDetail({
                       setCodeFolder(folderDraft);
                       setEditingFolder(false);
                     }}
-                    className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 font-medium"
+                    className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     Save
                   </button>
                   <button
                     onClick={() => setEditingFolder(false)}
-                    className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50"
+                    className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     Cancel
                   </button>
@@ -430,6 +430,8 @@ export default function WaypointDetail({
                 <input
                   type="text"
                   aria-label="Your team's GitHub repo"
+                  aria-invalid={repoError}
+                  aria-describedby={repoError ? "repo-link-error" : undefined}
                   value={repoDraft}
                   onChange={(e) => {
                     setRepoDraft(e.target.value);
@@ -440,11 +442,11 @@ export default function WaypointDetail({
                     if (e.key === "Escape") setEditingRepo(false);
                   }}
                   placeholder="https://github.com/your-org/your-repo"
-                  className="border border-gray-300 rounded px-2 py-1 text-xs font-mono"
+                  className="border border-gray-300 rounded px-2 py-1 text-xs font-mono focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   autoFocus
                 />
                 {repoError ? (
-                  <p className="text-red-600">
+                  <p id="repo-link-error" role="alert" className="text-red-600">
                     That doesn&apos;t look like a GitHub repo link.
                   </p>
                 ) : !isOwnSetting && SITE_REPO_URL ? (
@@ -461,20 +463,20 @@ export default function WaypointDetail({
                 <div className="flex gap-2">
                   <button
                     onClick={saveRepo}
-                    className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 font-medium"
+                    className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     Save
                   </button>
                   <button
                     onClick={() => setEditingRepo(false)}
-                    className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50"
+                    className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     Cancel
                   </button>
                   {isOwnSetting && (
                     <button
                       onClick={clearOwnRepo}
-                      className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50"
+                      className="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                     >
                       {SITE_REPO_URL
                         ? `Use team default (${SITE_REPO_URL.replace("https://github.com/", "")})`

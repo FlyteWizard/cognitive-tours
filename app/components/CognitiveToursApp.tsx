@@ -33,6 +33,7 @@ import { StartHere } from "@/app/components/StartHere";
 import { EDIT_PASSCODE_HEADER } from "@/app/lib/edit-passcode";
 import { useRepoUrl } from "@/app/lib/repo";
 import { stopKey, useSeen } from "@/app/lib/seen";
+import { useDialogFocus } from "@/app/lib/use-dialog-focus";
 import ImportMap from "./ImportMap";
 import {
   ImportPreviewChanged,
@@ -563,6 +564,20 @@ export default function CognitiveToursApp() {
   // changes?" (Save / Discard / Keep editing) because of it.
   const panelEditRef = useRef<PanelEditGuard | null>(null);
   const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null);
+  const leaveDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(!!leaveAction, leaveDialogRef);
+  useEffect(() => {
+    if (!leaveAction) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLeaveAction(null);
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [leaveAction]);
+
   const guardPanelEdit = useCallback((action: () => void) => {
     if (panelEditRef.current?.dirty) setLeaveAction(() => action);
     else action();
@@ -1081,6 +1096,8 @@ export default function CognitiveToursApp() {
       if (e.key !== "Escape") return;
       if (!activeTourId) return;
       if (tourEditorOpen || form.open) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
+        return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       guardPanelEdit(() => selectTour(null));
@@ -1104,7 +1121,7 @@ export default function CognitiveToursApp() {
         form.open ||
         tourEditorOpen ||
         isTyping() ||
-        document.querySelector('[role="dialog"]')
+        document.querySelector('[role="dialog"], [role="alertdialog"]')
       )
         return;
       if (undoStackRef.current.length === 0) return;
@@ -1676,8 +1693,11 @@ export default function CognitiveToursApp() {
       {leaveAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
           <div
+            ref={leaveDialogRef}
             role="alertdialog"
+            aria-modal="true"
             aria-labelledby="leave-edit-question"
+            tabIndex={-1}
             className="bg-white rounded-xl shadow-xl p-5 flex flex-col gap-4 max-w-sm"
           >
             <p id="leave-edit-question" className="text-sm text-gray-800">
@@ -1685,30 +1705,33 @@ export default function CognitiveToursApp() {
             </p>
             <div className="flex gap-2 justify-end">
               <button
+                type="button"
                 autoFocus
                 onClick={() => setLeaveAction(null)}
-                className="px-4 py-1.5 text-sm border rounded hover:bg-gray-50"
+                className="px-4 py-1.5 text-sm border rounded hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Keep editing
               </button>
               <button
+                type="button"
                 onClick={() => {
                   const go = leaveAction;
                   setLeaveAction(null);
                   go();
                 }}
-                className="px-4 py-1.5 text-sm border border-red-300 text-red-600 rounded hover:bg-red-50"
+                className="px-4 py-1.5 text-sm border border-red-300 text-red-600 rounded hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Discard
               </button>
               <button
+                type="button"
                 onClick={() => {
                   const go = leaveAction;
                   panelEditRef.current?.save();
                   setLeaveAction(null);
                   go();
                 }}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 Save
               </button>
