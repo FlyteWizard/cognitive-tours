@@ -147,6 +147,7 @@ export default function TourBar({
     null,
   );
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [filterHintDismissed, setFilterHintDismissed] = useState(false);
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [confirmLayout, setConfirmLayout] = useState(false);
   const arrangeButtonRef = useRef<HTMLButtonElement>(null);
@@ -439,101 +440,140 @@ export default function TourBar({
               + New tour
             </button>
           )}
-          {!markdownViewOpen && (
-            <div className="static shrink-0 lg:relative" ref={filterPanelRef}>
+          <div className="static shrink-0 lg:relative" ref={filterPanelRef}>
+            <div
+              className="group relative"
+              onPointerEnter={() => setFilterHintDismissed(false)}
+              onFocus={() => setFilterHintDismissed(false)}
+            >
               <button
-                onClick={() => setFilterPanelOpen((o) => !o)}
-                aria-expanded={filterPanelOpen}
+                onClick={() => {
+                  if (!markdownViewOpen) setFilterPanelOpen((o) => !o);
+                }}
+                onKeyDownCapture={(event) => {
+                  if (
+                    markdownViewOpen &&
+                    !filterHintDismissed &&
+                    event.key === "Escape"
+                  ) {
+                    event.stopPropagation();
+                    setFilterHintDismissed(true);
+                  }
+                }}
+                aria-disabled={markdownViewOpen || undefined}
+                aria-describedby={
+                  markdownViewOpen ? "filter-graph-only" : undefined
+                }
+                aria-expanded={!markdownViewOpen && filterPanelOpen}
                 aria-controls="waypoint-filter-panel"
-                className={`${TOOLBAR_BUTTON} whitespace-nowrap`}
+                className={`${TOOLBAR_BUTTON} whitespace-nowrap aria-disabled:opacity-50 aria-disabled:hover:bg-white`}
               >
                 {hiddenCount > 0 ? `Filter (${hiddenCount} hidden)` : "Filter"}
               </button>
-              {filterPanelOpen && (
-                <div
-                  id="waypoint-filter-panel"
-                  data-testid="filter-panel"
-                  className="absolute z-10 top-full left-4 right-4 lg:left-0 lg:right-auto mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5"
+              {markdownViewOpen && (
+                <span
+                  id="filter-graph-only"
+                  role="tooltip"
+                  className={`absolute left-0 top-full z-20 w-max max-w-[calc(100vw-2rem)] rounded bg-gray-800 px-3 py-2 text-sm text-white ${
+                    filterHintDismissed
+                      ? "invisible"
+                      : "invisible group-hover:visible group-focus-within:visible"
+                  }`}
                 >
-                  <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
+                  Filtering applies to the graph.
+                </span>
+              )}
+            </div>
+            {filterPanelOpen && !markdownViewOpen && (
+              <div
+                id="waypoint-filter-panel"
+                data-testid="filter-panel"
+                className="absolute z-10 top-full left-4 right-4 lg:left-0 lg:right-auto mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex flex-col gap-0.5 min-w-47.5"
+              >
+                <div className="flex gap-2 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
+                  <button
+                    onClick={() =>
+                      WAYPOINT_TYPES.forEach((type) =>
+                        onFilterChange(type, true),
+                      )
+                    }
+                    className="text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    Select all
+                  </button>
+                  <button
+                    onClick={() =>
+                      WAYPOINT_TYPES.forEach((type) =>
+                        onFilterChange(type, false),
+                      )
+                    }
+                    className="text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    Select none
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
+                  {FILTER_PRESETS.map((preset) => (
                     <button
+                      key={preset.label}
                       onClick={() =>
                         WAYPOINT_TYPES.forEach((type) =>
-                          onFilterChange(type, true),
+                          onFilterChange(type, preset.types.includes(type)),
                         )
                       }
-                      className="text-xs font-medium text-blue-600 hover:underline"
+                      className="text-xs font-medium text-gray-600 border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50"
                     >
-                      Select all
+                      {preset.label}
                     </button>
-                    <button
-                      onClick={() =>
-                        WAYPOINT_TYPES.forEach((type) =>
-                          onFilterChange(type, false),
-                        )
-                      }
-                      className="text-xs font-medium text-blue-600 hover:underline"
-                    >
-                      Select none
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 mb-0.5 border-b border-gray-100">
-                    {FILTER_PRESETS.map((preset) => (
-                      <button
-                        key={preset.label}
-                        onClick={() =>
-                          WAYPOINT_TYPES.forEach((type) =>
-                            onFilterChange(type, preset.types.includes(type)),
-                          )
-                        }
-                        className="text-xs font-medium text-gray-600 border border-gray-200 rounded px-1.5 py-0.5 hover:bg-gray-50"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                  {WAYPOINT_TYPES.map((type) => (
-                    <label
-                      key={type}
-                      className="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={filterState[type]}
-                        onChange={(e) => onFilterChange(type, e.target.checked)}
-                        className="rounded"
-                      />
-                      <span
-                        className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 ${WAYPOINT_COLORS[type]}`}
-                      />
-                      <WaypointTypeIcon type={type} />
-                      <span>{type}</span>
-                    </label>
                   ))}
+                </div>
+                {WAYPOINT_TYPES.map((type) => (
                   <label
-                    className={`flex items-center gap-2 text-sm px-2 pt-1.5 mt-0.5 border-t border-gray-100 ${
-                      newCount === 0
-                        ? "text-gray-400 cursor-default"
-                        : "cursor-pointer"
-                    }`}
+                    key={type}
+                    className="flex items-center gap-2 text-sm px-2 py-1 rounded hover:bg-gray-50 cursor-pointer"
                   >
                     <input
                       type="checkbox"
-                      checked={newOnly}
-                      disabled={newCount === 0}
-                      onChange={(e) => onNewOnlyChange(e.target.checked)}
+                      checked={filterState[type]}
+                      onChange={(e) => onFilterChange(type, e.target.checked)}
                       className="rounded"
                     />
-                    <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-red-500" />
-                    <span>New to you only ({newCount})</span>
+                    <span
+                      className={`inline-block w-2.5 h-2.5 rounded-full border-2 shrink-0 ${WAYPOINT_COLORS[type]}`}
+                    />
+                    <WaypointTypeIcon type={type} />
+                    <span>{type}</span>
                   </label>
-                </div>
-              )}
-            </div>
-          )}
+                ))}
+                <label
+                  className={`flex items-center gap-2 text-sm px-2 pt-1.5 mt-0.5 border-t border-gray-100 ${
+                    newCount === 0
+                      ? "text-gray-400 cursor-default"
+                      : "cursor-pointer"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={newOnly}
+                    disabled={newCount === 0}
+                    onChange={(e) => onNewOnlyChange(e.target.checked)}
+                    className="rounded"
+                  />
+                  <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-red-500" />
+                  <span>New to you only ({newCount})</span>
+                </label>
+              </div>
+            )}
+          </div>
           {activeTourId && (
             <>
-              <button onClick={onToggleMarkdownView} className={TOOLBAR_BUTTON}>
+              <button
+                onClick={() => {
+                  setFilterPanelOpen(false);
+                  onToggleMarkdownView();
+                }}
+                className={`${TOOLBAR_BUTTON} w-36 whitespace-nowrap`}
+              >
                 {markdownViewOpen ? "Graph view" : "Markdown view"}
               </button>
               <button onClick={openEdit} className={TOOLBAR_BUTTON}>
