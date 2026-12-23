@@ -1357,19 +1357,35 @@ test.describe("responsive tour toolbar", () => {
         page.getByRole("group", { name: "Data actions" }),
       );
       await expect(
-        page.getByRole("button", { name: "Import backup" }),
+        page.getByRole("button", { name: "Import backup (JSON)", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Export full map", exact: true }),
+        page.getByRole("button", {
+          name: "Export full map as Markdown",
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Download backup", exact: true }),
+        page.getByRole("button", {
+          name: "Download backup (JSON)",
+          exact: true,
+        }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("group", { name: "Data actions" }).getByRole("button"),
+      ).toHaveText([
+        "Import backup (JSON)",
+        "Download backup (JSON)",
+        "Export full map as Markdown",
+      ]);
       if (width === 1440) {
         const [download] = await Promise.all([
           page.waitForEvent("download"),
           page
-            .getByRole("button", { name: "Export full map", exact: true })
+            .getByRole("button", {
+              name: "Export full map as Markdown",
+              exact: true,
+            })
             .click(),
         ]);
         expect(download.suggestedFilename()).toMatch(/full-map-.*\.md$/);
@@ -1377,7 +1393,7 @@ test.describe("responsive tour toolbar", () => {
       }
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("button", { name: "Import backup" }),
+        page.getByRole("button", { name: "Import backup (JSON)", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(data).toBeFocused();
@@ -1465,16 +1481,25 @@ test.describe("responsive tour toolbar", () => {
         page.getByRole("group", { name: "Data actions" }),
       );
       await expect(
-        page.getByRole("button", { name: "Export tour", exact: true }),
+        page.getByRole("button", {
+          name: "Export tour as Markdown",
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Download backup", exact: true }),
+        page.getByRole("button", {
+          name: "Download backup (JSON)",
+          exact: true,
+        }),
       ).toHaveCount(0);
       if (width === 1440) {
         const [download] = await Promise.all([
           page.waitForEvent("download"),
           page
-            .getByRole("button", { name: "Export tour", exact: true })
+            .getByRole("button", {
+              name: "Export tour as Markdown",
+              exact: true,
+            })
             .click(),
         ]);
         expect(download.suggestedFilename()).toMatch(/\.md$/);
@@ -1494,6 +1519,14 @@ test.describe("responsive tour toolbar", () => {
       await expect(
         toolbar.getByRole("button", { name: "Graph view" }),
       ).toBeVisible();
+      await data.click();
+      await expect(
+        page.getByRole("button", {
+          name: "Export tour as Markdown",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await data.click();
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "Exit tour" }),
       );
@@ -1889,7 +1922,7 @@ test.describe("download backup", () => {
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page
-        .getByRole("button", { name: "Download backup", exact: true })
+        .getByRole("button", { name: "Download backup (JSON)", exact: true })
         .click(),
     ]);
     expect(download.suggestedFilename()).toMatch(
