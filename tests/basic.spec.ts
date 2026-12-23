@@ -71,6 +71,34 @@ async function mapSettled(page: import("@playwright/test").Page) {
   }
 }
 
+async function clickEmptyCanvas(page: import("@playwright/test").Page) {
+  const pane = page.locator(".react-flow__pane");
+  const box = await pane.boundingBox();
+  if (!box) throw new Error("graph pane not found");
+
+  const point = await page.evaluate(
+    ({ x, y, w, h }) => {
+      for (let fy = 0.1; fy < 0.9; fy += 0.1) {
+        for (let fx = 0.1; fx < 0.9; fx += 0.1) {
+          const px = x + w * fx;
+          const py = y + h * fy;
+          if (
+            document
+              .elementFromPoint(px, py)
+              ?.classList.contains("react-flow__pane")
+          ) {
+            return { px, py };
+          }
+        }
+      }
+      return null;
+    },
+    { x: box.x, y: box.y, w: box.width, h: box.height },
+  );
+  if (!point) throw new Error("no empty canvas point found");
+  await page.mouse.click(point.px, point.py);
+}
+
 /** The saved centre of a waypoint, by label (nodes are up to 180 x 60). */
 async function savedCentre(
   request: import("@playwright/test").APIRequestContext,
@@ -2418,9 +2446,7 @@ test.describe("search highlights instead of hiding", () => {
     // Clicking empty canvas ends the search too.
     await search.fill(word);
     await expect(page.locator("[data-current-match]")).toHaveCount(1);
-    await page
-      .locator(".react-flow__pane")
-      .click({ position: { x: 20, y: 20 } });
+    await clickEmptyCanvas(page);
     await expect(search).toHaveValue("");
     await expect(page.getByTestId("search-counter")).toHaveCount(0);
     await expect(page.locator("[data-current-match]")).toHaveCount(0);
