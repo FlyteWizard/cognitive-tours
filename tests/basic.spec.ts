@@ -2317,6 +2317,13 @@ test.describe("search highlights instead of hiding", () => {
     await expect(search).toBeFocused();
     await expect(nodes).toHaveCount(before);
     await expect(page.getByTestId("search-counter")).toHaveText(/1 of 2/);
+    await page.setViewportSize({ width: 594, height: 292 });
+    const searchCounter = page.getByTestId("search-counter");
+    for (const name of ["Previous match", "Next match", "Exit search"]) {
+      await expect(
+        searchCounter.getByRole("button", { name }).locator("svg"),
+      ).toBeVisible();
+    }
     await expect(page.locator("[data-current-match]")).toHaveText(
       new RegExp(labels[0]),
     );

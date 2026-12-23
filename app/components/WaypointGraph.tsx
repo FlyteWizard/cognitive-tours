@@ -28,7 +28,7 @@ import {
   type NodeTypes,
   type NodeProps,
 } from "@xyflow/react";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { Waypoint, WaypointEdge, FilterState } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
@@ -60,7 +60,7 @@ function WaypointNodeContent({ waypoint }: { waypoint: Waypoint }) {
         <WaypointTypeIcon type={waypoint.type} />
         <span className="opacity-60">{waypoint.type}</span>
       </div>
-      <div className="leading-tight break-words">{waypoint.label}</div>
+      <div className="leading-tight wrap-break-word">{waypoint.label}</div>
     </>
   );
 }
@@ -194,7 +194,7 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
               role="region"
               aria-label="Next stop"
               tabIndex={0}
-              className="mt-3 min-h-10 max-h-[20vh] overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="mt-3 min-h-10 max-h-[20vh] overflow-y-auto whitespace-pre-wrap wrap-anywhere text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <span className="font-semibold">Next stop: </span>
               {nextLabel}
@@ -320,7 +320,7 @@ function TourHeader({
       tabIndex={0}
       className="max-h-[40%] shrink-0 overflow-y-auto border-b border-gray-200 bg-white px-4 py-2 text-left"
     >
-      <h2 className="break-words text-lg leading-6 font-bold text-gray-900">
+      <h2 className="wrap-break-word text-lg leading-6 font-bold text-gray-900">
         {name}
       </h2>
       {description?.trim() && (
@@ -329,7 +329,7 @@ function TourHeader({
             ref={descriptionRef}
             id={descriptionId}
             tabIndex={expanded ? 0 : undefined}
-            className={`mt-1 break-words text-sm leading-5 text-gray-600 ${expanded ? "max-h-[20vh] overflow-y-auto" : "line-clamp-2"}`}
+            className={`mt-1 wrap-break-word text-sm leading-5 text-gray-600 ${expanded ? "max-h-[20vh] overflow-y-auto" : "line-clamp-2"}`}
           >
             {description}
           </p>
@@ -1067,9 +1067,9 @@ function Graph({
               <button
                 onClick={() => stepMatch(-1)}
                 aria-label="Previous match"
-                className="px-1 hover:text-blue-600"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded hover:text-blue-600"
               >
-                ‹
+                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
               </button>
               <span className="tabular-nums whitespace-nowrap">
                 {matchIndex + 1} of {matchIds.length}
@@ -1077,9 +1077,9 @@ function Graph({
               <button
                 onClick={() => stepMatch(1)}
                 aria-label="Next match"
-                className="px-1 hover:text-blue-600"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded hover:text-blue-600"
               >
-                ›
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </>
           ) : (
@@ -1089,9 +1089,9 @@ function Graph({
             onClick={() => onSearchChange("")}
             aria-label="Exit search"
             title="Exit search"
-            className="px-1 ml-1 text-gray-400 hover:text-gray-700"
+            className="ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700"
           >
-            ✕
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       )}
@@ -1146,7 +1146,7 @@ function Graph({
       {tourHeader}
       <div
         // Waypoints slide aside while making room, and only then (drags stay instant).
-        className={`flex-1 min-h-0 relative [container-type:inline-size] ${roomAnimating ? "[&_.react-flow__node]:[transition:transform_300ms_ease]" : ""}`}
+        className={`flex-1 min-h-0 relative @container ${roomAnimating ? "[&_.react-flow__node]:[transition:transform_300ms_ease]" : ""}`}
         ref={paneRef}
         onMouseMove={onPaneMouseMove}
       >
