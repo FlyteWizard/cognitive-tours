@@ -623,10 +623,37 @@ test.describe("tour editor bridges", () => {
     await expect(headings.nth(0)).toHaveText(`→ to stop 2: ${second}`);
     await expect(headings.nth(1)).toHaveText("Closing words (optional)");
 
+    const moveUp = stops.nth(0).getByRole("button", {
+      name: "Move stop up",
+    });
+    const moveDown = stops.nth(0).getByRole("button", {
+      name: "Move stop down",
+    });
+    await expect(moveUp).toBeDisabled();
+    await expect(moveDown.locator("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
     // Moving stop 1 down swaps them; the heading under the new stop 1
     // now leads to the old stop 1.
-    await stops.nth(0).getByRole("button", { name: "↓" }).click();
+    await moveDown.click();
     await expect(headings.nth(0)).toHaveText(`→ to stop 2: ${first}`);
+    await expect(
+      stops.nth(1).getByRole("button", { name: "Move stop down" }),
+    ).toBeDisabled();
+    await stops.nth(1).getByRole("button", { name: "Move stop up" }).click();
+    await expect(headings.nth(0)).toHaveText(`→ to stop 2: ${second}`);
+
+    const removeStop = stops.nth(1).getByRole("button", {
+      name: "Remove stop",
+    });
+    await expect(removeStop.locator("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await removeStop.click();
+    await expect(stops).toHaveCount(1);
 
     // Nothing is saved: the editor is cancelled, and the changes discarded.
     await modal.getByRole("button", { name: "Cancel" }).click();
