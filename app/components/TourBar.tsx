@@ -922,25 +922,33 @@ export default function TourBar({
                     );
                   })}
                 </ul>
-                <select
-                  className="min-w-0 w-full text-sm border border-gray-300 rounded px-2 py-1"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      addWaypointToTour(e.target.value);
-                      e.target.value = "";
-                    }
-                  }}
-                >
-                  <option value="">Add a waypoint…</option>
-                  {[...waypoints]
-                    .sort((a, b) => a.label.localeCompare(b.label))
-                    .map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.label}
-                      </option>
-                    ))}
-                </select>
+                <div className="relative min-w-0 w-full">
+                  <select
+                    aria-label="Add waypoint to tour"
+                    className="h-10 w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-10 text-sm font-medium text-gray-700 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    defaultValue=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        addWaypointToTour(e.target.value);
+                        e.target.value = "";
+                      }
+                    }}
+                  >
+                    <option value="">Add a waypoint…</option>
+                    {[...waypoints]
+                      .sort((a, b) => a.label.localeCompare(b.label))
+                      .map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.label}
+                        </option>
+                      ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    data-testid="tour-add-waypoint-chevron"
+                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-700"
+                  />
+                </div>
               </div>
             </div>
             <div className="flex gap-2 items-center border-t px-6 py-4 shrink-0">

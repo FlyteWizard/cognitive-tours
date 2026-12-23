@@ -98,7 +98,13 @@ test.describe("create a waypoint", () => {
     await page.getByTestId("panel-add-waypoint").click();
     const form = page.locator(".fixed.inset-0.z-50");
     await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
-    await form.locator("select").selectOption("Feature");
+    const typeSelect = form.getByRole("combobox", { name: "Type *" });
+    await expect(typeSelect).toHaveClass(/focus-visible:outline-2/);
+    await expect(form.getByTestId("waypoint-type-chevron")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await typeSelect.selectOption("Feature");
     await form.getByRole("button", { name: "Save" }).click();
     await expect(
       page.locator(".react-flow__node").getByText(waypointLabel),
@@ -605,9 +611,13 @@ test.describe("tour editor bridges", () => {
     await page.getByRole("button", { name: "New tour" }).click();
     const modal = page.locator(".fixed.inset-0.z-50");
     await modal.getByPlaceholder("Tour name").fill("Bridge Test Tour");
-    const picker = modal
-      .locator("select")
-      .filter({ hasText: "Add a waypoint" });
+    const picker = modal.getByRole("combobox", {
+      name: "Add waypoint to tour",
+    });
+    await expect(picker).toHaveClass(/focus-visible:outline-2/);
+    await expect(
+      modal.getByTestId("tour-add-waypoint-chevron"),
+    ).toHaveAttribute("aria-hidden", "true");
     await picker.selectOption({ index: 1 });
     await picker.selectOption({ index: 2 });
 

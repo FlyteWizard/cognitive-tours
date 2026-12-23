@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { Waypoint, WaypointType } from "@/app/lib/types";
 import { WAYPOINT_TYPES } from "@/app/lib/types";
 
@@ -74,19 +75,29 @@ export default function WaypointForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Type *</label>
-            <select
-              className="border border-gray-300 rounded px-3 py-1.5 text-sm bg-white"
-              value={type}
-              onChange={(e) => setType(e.target.value as WaypointType)}
-            >
-              <option value="">Select a type…</option>
-              {WAYPOINT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="waypoint-type" className="text-sm font-medium">
+              Type *
+            </label>
+            <div className="relative">
+              <select
+                id="waypoint-type"
+                className="h-10 w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-10 text-sm font-medium text-gray-700 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                value={type}
+                onChange={(e) => setType(e.target.value as WaypointType)}
+              >
+                <option value="">Select a type…</option>
+                {WAYPOINT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                data-testid="waypoint-type-chevron"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-700"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
