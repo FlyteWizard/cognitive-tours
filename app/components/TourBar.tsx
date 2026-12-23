@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react";
 import type {
   FilterState,
   Tour,
@@ -840,22 +840,28 @@ export default function TourBar({
                             <button
                               onClick={() => moveWaypoint(idx, -1)}
                               disabled={idx === 0}
+                              aria-label="Move stop up"
                               className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
                             >
-                              ↑
+                              <ArrowUp aria-hidden="true" className="h-4 w-4" />
                             </button>
                             <button
                               onClick={() => moveWaypoint(idx, 1)}
                               disabled={idx === editor.stops.length - 1}
+                              aria-label="Move stop down"
                               className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
                             >
-                              ↓
+                              <ArrowDown
+                                aria-hidden="true"
+                                className="h-4 w-4"
+                              />
                             </button>
                             <button
                               onClick={() => removeWaypointFromTour(idx)}
+                              aria-label="Remove stop"
                               className="text-red-400 hover:text-red-600"
                             >
-                              ✕
+                              <X aria-hidden="true" className="h-4 w-4" />
                             </button>
                           </div>
                           {wp?.description?.trim() && (
