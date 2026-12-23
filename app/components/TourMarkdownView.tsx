@@ -66,7 +66,8 @@ export default function TourMarkdownView({
             type="button"
             onClick={() => {
               const heading = activeStopRef.current;
-              if (!heading) throw new Error("Current tour stop is not rendered.");
+              if (!heading)
+                throw new Error("Current tour stop is not rendered.");
               heading.focus({ preventScroll: true });
               heading.scrollIntoView({ behavior: "auto", block: "start" });
             }}
