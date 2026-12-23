@@ -406,21 +406,6 @@ export default function CognitiveToursApp() {
     activeTour?.stops[activeTourStep]?.narrative?.trim() ?? "";
   const showingMarkdown = markdownViewOpen && !!activeTour;
 
-  // Markdown view opens at the selected waypoint's stop when it's in this tour
-  // (e.g. another stop clicked while suspended), otherwise at the current stop.
-  const selectedStopIndex =
-    activeTour?.stops.findIndex((s) => s.waypointId === selectedWaypointId) ??
-    -1;
-  const markdownJumpIndex =
-    selectedStopIndex >= 0 ? selectedStopIndex : activeTourStep;
-
-  useEffect(() => {
-    if (!showingMarkdown) return;
-    document
-      .getElementById(`stop-${markdownJumpIndex}`)
-      ?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [showingMarkdown, markdownJumpIndex]);
-
   // The map as last loaded from the server (its JSON), so a refresh that
   // finds nothing new changes nothing.
   const lastLoadedRef = useRef("");
@@ -1551,6 +1536,7 @@ export default function CognitiveToursApp() {
         <div data-start-here="map" className="flex-1 relative overflow-hidden">
           {showingMarkdown ? (
             <TourMarkdownView
+              key={activeTour.id}
               tour={activeTour}
               waypoints={waypoints}
               activeStepIndex={activeTourStep}

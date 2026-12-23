@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import type { Tour, Waypoint } from "@/app/lib/types";
 import { tourByline } from "@/app/lib/tour-markdown";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
@@ -25,10 +26,19 @@ export default function TourMarkdownView({
 }: TourMarkdownViewProps) {
   const [codeFolder] = useCodeFolder();
   const { repoUrl } = useRepoUrl();
+  const activeStopRef = useRef<HTMLHeadingElement>(null);
   const waypointMap = new Map(waypoints.map((w) => [w.id, w]));
+  const currentStop =
+    activeStepIndex !== undefined && Number.isInteger(activeStepIndex)
+      ? tour.stops[activeStepIndex]
+      : undefined;
+  const canJump = !!currentStop && waypointMap.has(currentStop.waypointId);
 
   return (
-    <div className="h-full overflow-y-auto p-6 bg-white">
+    <div
+      data-testid="tour-markdown"
+      className="h-full overflow-y-auto p-6 bg-white"
+    >
       <div className="max-w-2xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900 mb-2 break-words">
           {tour.name}
@@ -51,6 +61,21 @@ export default function TourMarkdownView({
           {tour.stops.length} stop{tour.stops.length === 1 ? "" : "s"}
         </p>
 
+        {canJump && (
+          <button
+            type="button"
+            onClick={() => {
+              const heading = activeStopRef.current;
+              if (!heading) throw new Error("Current tour stop is not rendered.");
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({ behavior: "auto", block: "start" });
+            }}
+            className="mb-6 rounded-md border border-gray-500 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          >
+            Jump to current stop
+          </button>
+        )}
+
         {tour.stops.length === 0 ? (
           <p className="text-sm text-gray-400 italic">
             This tour has no waypoints yet.
@@ -72,7 +97,9 @@ export default function TourMarkdownView({
                 >
                   <h2
                     id={`stop-${index}`}
-                    className="text-base font-semibold text-gray-800 mb-1"
+                    ref={isActive ? activeStopRef : undefined}
+                    tabIndex={isActive ? -1 : undefined}
+                    className="text-base font-semibold text-gray-800 mb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     <span className="text-gray-400 font-normal text-sm mr-2">
                       Step {index + 1}:
