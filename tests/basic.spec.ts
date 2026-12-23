@@ -1508,17 +1508,77 @@ test.describe("responsive tour toolbar", () => {
       await page.keyboard.press("Escape");
       await expect(selector).toHaveValue("toolbar-tour");
       await expect(data).toBeFocused();
-      await toolbar.getByRole("button", { name: "Markdown view" }).click();
+      await filter.click();
+      if (width !== 390) {
+        await page.getByRole("button", { name: "Select none" }).click();
+        await expect(filter).toHaveText("Filter (10 hidden)");
+      }
+      const filterLabel = width === 390 ? "Filter" : "Filter (10 hidden)";
+      const viewButton = toolbar.getByRole("button", { name: "Markdown view" });
+      const controls = [
+        filter,
+        viewButton,
+        toolbar.getByRole("button", { name: "Edit tour" }),
+        toolbar.getByRole("button", { name: "Exit tour" }),
+        data,
+      ];
+      const before = await Promise.all(
+        controls.map((control) => control.boundingBox()),
+      );
+      await viewButton.focus();
+      await page.keyboard.press("Enter");
       await expectToolbarOrder([
         "Tour:",
+        filterLabel,
         "Graph view",
         "Edit tour",
         "Exit tour",
         "Data",
       ]);
+      const graphButton = toolbar.getByRole("button", { name: "Graph view" });
+      const after = await Promise.all(
+        [filter, graphButton, ...controls.slice(2)].map((control) =>
+          control.boundingBox(),
+        ),
+      );
+      expect(after).toEqual(before);
+      await expect(filter).toHaveAttribute("aria-disabled", "true");
+      await expect(filter).toHaveAccessibleDescription(
+        "Filtering applies to the graph.",
+      );
+      await expect(page.getByTestId("filter-panel")).toHaveCount(0);
       await expect(
-        toolbar.getByRole("button", { name: "Graph view" }),
+        page.getByTestId("tour-markdown").getByRole("heading", {
+          name: /Toolbar waypoint/,
+        }),
       ).toBeVisible();
+      await selector.focus();
+      await page.keyboard.press("Tab");
+      await expect(filter).toBeFocused();
+      await expect(page.getByRole("tooltip")).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.getByTestId("filter-panel")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#filter-graph-only")).toBeHidden();
+      await expect(selector).toHaveValue("toolbar-tour");
+      await page.keyboard.press("Tab");
+      await expect(graphButton).toBeFocused();
+      await filter.hover();
+      const tooltip = page.getByRole("tooltip");
+      await expect(tooltip).toBeVisible();
+      const filterBounds = await filter.boundingBox();
+      const tooltipBounds = await tooltip.boundingBox();
+      if (!filterBounds || !tooltipBounds)
+        throw new Error("Filter tooltip is not measurable.");
+      await page.mouse.move(filterBounds.x + 10, filterBounds.y + 10);
+      await page.mouse.move(filterBounds.x + 10, tooltipBounds.y + 5);
+      await expect(tooltip).toBeVisible();
+      await tooltip.hover();
+      await expect(tooltip).toBeVisible();
+      await graphButton.focus();
+      for (const control of [filter, graphButton, ...controls.slice(2)]) {
+        await expectInsideViewport(control);
+      }
       await data.click();
       await expect(
         page.getByRole("button", {
@@ -1530,6 +1590,14 @@ test.describe("responsive tour toolbar", () => {
       await expectInsideViewport(
         toolbar.getByRole("button", { name: "Exit tour" }),
       );
+      await graphButton.focus();
+      await page.keyboard.press("Enter");
+      await expect(filter).not.toHaveAttribute("aria-disabled", "true");
+      await filter.click();
+      const goal = page.getByLabel("Goal", { exact: true });
+      if (width === 390) await expect(goal).toBeChecked();
+      else await expect(goal).not.toBeChecked();
+      await filter.click();
       await toolbar.getByRole("button", { name: "Exit tour" }).click();
       await expect(selector).toHaveValue("");
       await selector.focus();
@@ -2002,7 +2070,9 @@ test.describe("markdown view navigation", () => {
       markdown.getByRole("heading", { name: "New Developer Orientation" }),
     ).toBeInViewport();
     expect(await markdown.evaluate((element) => element.scrollTop)).toBe(0);
-    await expect(page.locator("#stop-0").locator("..")).toHaveClass(/active-stop/);
+    await expect(page.locator("#stop-0").locator("..")).toHaveClass(
+      /active-stop/,
+    );
   });
 
   test("hides the jump when a tour has no valid current stop", async ({
