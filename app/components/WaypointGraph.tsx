@@ -28,7 +28,14 @@ import {
   type NodeTypes,
   type NodeProps,
 } from "@xyflow/react";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  X,
+} from "lucide-react";
 import type { Waypoint, WaypointEdge, FilterState } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
@@ -204,16 +211,18 @@ function StopBubble({ bubble }: { bubble: TourBubble }) {
             <button
               onClick={bubble.onPrev}
               disabled={bubble.isFirst}
-              className="min-w-0 flex-1 px-1.5 py-1.5 text-sm sm:text-base font-medium border border-gray-500 bg-white rounded-md disabled:opacity-40 hover:bg-gray-100 text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-gray-500 bg-white px-1.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:text-base"
             >
-              ← Prev
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Prev
             </button>
             {nextLabel ? (
               <button
                 onClick={bubble.onNext}
-                className="min-w-0 flex-1 px-1.5 py-1.5 text-sm sm:text-base font-medium border border-gray-500 bg-white rounded-md disabled:opacity-40 hover:bg-gray-100 text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-gray-500 bg-white px-1.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:text-base"
               >
-                Next →
+                Next
+                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
               </button>
             ) : (
               <button
