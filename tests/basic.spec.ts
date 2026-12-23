@@ -1935,7 +1935,7 @@ test.describe("download backup", () => {
   });
 });
 
-test.describe("markdown view opens at the current stop", () => {
+test.describe("markdown view navigation", () => {
   const tourName = "Markdown Jump Tour";
 
   test.afterEach(async ({ request }) => {
@@ -1944,8 +1944,9 @@ test.describe("markdown view opens at the current stop", () => {
     if (tour) await request.delete(`/api/tours/${tour.id}`);
   });
 
-  test("switching to Markdown view jumps to the stop you are on", async ({
+  test("opens at the top and jumps to the current stop on request", async ({
     page,
+    request,
   }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "+ New tour" }).click();
@@ -1961,10 +1962,91 @@ test.describe("markdown view opens at the current stop", () => {
     await page.getByLabel("Tour:").selectOption({ label: tourName });
     for (let i = 0; i < 9; i++)
       await page.getByRole("button", { name: "Next →" }).click();
+    const { tours } = await (await request.get("/api/data")).json();
+    const tour = tours.find((t: { name: string }) => t.name === tourName);
+    expect(tour).toBeTruthy();
+    await page.getByRole("button", { name: "Show whole tour" }).click();
+    await page.getByTestId(`rf__node-${tour.stops[0].waypointId}`).click();
+    await expect(
+      page.getByRole("button", { name: /Resume tour/ }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Markdown view" }).click();
 
+    const markdown = page.getByTestId("tour-markdown");
+    const jump = markdown.getByRole("button", { name: "Jump to current stop" });
+    await expect(
+      markdown.getByRole("heading", { name: tourName }),
+    ).toBeInViewport();
+    expect(await markdown.evaluate((element) => element.scrollTop)).toBe(0);
+    await expect(page.locator("#stop-9").locator("..")).toHaveClass(
+      /active-stop/,
+    );
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#stop-9")).toBeFocused();
     await expect(page.locator("#stop-9")).toBeInViewport();
     await expect(page.locator("#stop-0")).not.toBeInViewport();
+
+    await page.getByRole("button", { name: "Graph view" }).click();
+    await page.getByRole("button", { name: "Markdown view" }).click();
+    await expect(
+      markdown.getByRole("heading", { name: tourName }),
+    ).toBeInViewport();
+    expect(await markdown.evaluate((element) => element.scrollTop)).toBe(0);
+    await jump.click();
+    await expect(page.locator("#stop-9")).toBeFocused();
+    await page
+      .getByLabel("Tour:")
+      .selectOption({ label: "New Developer Orientation" });
+    await expect(
+      markdown.getByRole("heading", { name: "New Developer Orientation" }),
+    ).toBeInViewport();
+    expect(await markdown.evaluate((element) => element.scrollTop)).toBe(0);
+    await expect(page.locator("#stop-0").locator("..")).toHaveClass(/active-stop/);
+  });
+
+  test("hides the jump when a tour has no valid current stop", async ({
+    page,
+  }) => {
+    await page.route("**/api/data", (route) =>
+      route.fulfill({
+        json: {
+          waypoints: [],
+          edges: [],
+          tours: [
+            {
+              id: "empty-tour",
+              name: "Empty tour",
+              description: "",
+              stops: [],
+            },
+            {
+              id: "missing-stop",
+              name: "Missing stop",
+              description: "",
+              stops: [{ waypointId: "missing" }],
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    await page.getByLabel("Tour:").selectOption("empty-tour");
+    await page.getByRole("button", { name: "Markdown view" }).click();
+    const markdown = page.getByTestId("tour-markdown");
+    await expect(
+      markdown.getByText("This tour has no waypoints yet."),
+    ).toBeVisible();
+    await expect(
+      markdown.getByRole("button", { name: "Jump to current stop" }),
+    ).toHaveCount(0);
+    await page.getByLabel("Tour:").selectOption("missing-stop");
+    await expect(
+      markdown.getByRole("heading", { name: "Missing stop" }),
+    ).toBeVisible();
+    await expect(
+      markdown.getByRole("button", { name: "Jump to current stop" }),
+    ).toHaveCount(0);
   });
 });
 
