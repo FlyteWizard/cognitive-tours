@@ -8,6 +8,7 @@ import {
   type ImportTourVersion,
   type MapData,
 } from "@/app/lib/import-map";
+import { useDialogFocus } from "@/app/lib/use-dialog-focus";
 
 function TourVersion({
   heading,
@@ -75,62 +76,19 @@ export default function ImportMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const isModal = !!onClose;
 
-  useEffect(() => {
-    if (!isModal) return;
-    const container = containerRef.current;
-    if (!container) return;
-    const previousFocus = document.activeElement;
-    const focusable = () =>
-      Array.from(
-        container.querySelectorAll<HTMLElement>(
-          'input:not(:disabled), button:not(:disabled), summary, a[href], select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.getClientRects().length > 0);
-    const focusFirst = () => (focusable()[0] ?? container).focus();
-    focusFirst();
-
-    const handleFocus = (event: FocusEvent) => {
-      if (event.target instanceof Node && !container.contains(event.target))
-        focusFirst();
-    };
-    const handleTab = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      const current = items.indexOf(document.activeElement as HTMLElement);
-      if (items.length === 0) {
-        event.preventDefault();
-        container.focus();
-      } else if (event.shiftKey && current <= 0) {
-        event.preventDefault();
-        items[items.length - 1].focus();
-      } else if (
-        !event.shiftKey &&
-        (current === -1 || current === items.length - 1)
-      ) {
-        event.preventDefault();
-        items[0].focus();
-      }
-    };
-    document.addEventListener("focusin", handleFocus);
-    document.addEventListener("keydown", handleTab, true);
-    return () => {
-      document.removeEventListener("focusin", handleFocus);
-      document.removeEventListener("keydown", handleTab, true);
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected)
-        previousFocus.focus();
-    };
-  }, [isModal]);
+  useDialogFocus(isModal, containerRef);
 
   useEffect(() => {
     if (!onClose) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !busy) {
+        event.preventDefault();
         event.stopPropagation();
         onClose();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [onClose, busy]);
 
   async function selectFile(file: File | undefined) {

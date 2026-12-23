@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SITE_REPO_URL } from "@/app/lib/repo";
 import { SITE_NOTICE } from "@/app/lib/project";
+import { useDialogFocus } from "@/app/lib/use-dialog-focus";
 
 // The Cognitive Tours plugin for Claude Code (plugins/cognitive-tours in the
 // repo). A web page can't run a skill (skills run in the user's terminal, in
@@ -115,6 +116,8 @@ export function ClaudeCodeSkillsButton({
 }) {
   const [open, setOpen] = useState(false);
   const origin = useSiteOrigin();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialogRef);
 
   // Escape closes the panel. Capture phase on window, so it runs before the
   // app's own Escape handler (which exits an active tour) and stops there.
@@ -146,6 +149,8 @@ export function ClaudeCodeSkillsButton({
             role="dialog"
             aria-modal="true"
             aria-labelledby="claude-code-skills-title"
+            ref={dialogRef}
+            tabIndex={-1}
             className="bg-white rounded-xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
@@ -159,7 +164,7 @@ export function ClaudeCodeSkillsButton({
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="text-gray-400 hover:text-gray-700 text-lg leading-none"
+                className="text-gray-400 hover:text-gray-700 text-lg leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
                 ×
               </button>

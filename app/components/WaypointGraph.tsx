@@ -35,6 +35,7 @@ import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
 import { makeRoom, type Box } from "@/app/lib/make-room";
 import type { WaypointSize } from "@/app/lib/elk-layout";
 import { CANVAS_COLOR } from "@/app/lib/project";
+import { useDialogFocus } from "@/app/lib/use-dialog-focus";
 import {
   CopyCommand,
   PLUGIN_INSTALL_URL,
@@ -797,6 +798,8 @@ function Graph({
     target: string;
   } | null>(null);
   const [pendingLabel, setPendingLabel] = useState("");
+  const connectionDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(!!pendingConnection, connectionDialogRef);
 
   // Make room (app/lib/make-room.ts): push waypoints that overlap the given
   // ones aside, like moving stickies; nothing else moves. Sizes come from
@@ -968,6 +971,18 @@ function Graph({
   const cancelConnect = useCallback(() => {
     setPendingConnection(null);
   }, []);
+
+  useEffect(() => {
+    if (!pendingConnection) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelConnect();
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [pendingConnection, cancelConnect]);
 
   // Clicking a waypoint or empty canvas also ends a search, so there's no
   // box to clear.
@@ -1164,35 +1179,56 @@ function Graph({
           {panelCollapsed && waypointControls}
           {pendingConnection && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20">
-              <div className="bg-white rounded-xl shadow-xl p-5 flex flex-col gap-3 w-72">
-                <p className="text-sm font-medium text-gray-800">
-                  Add a label to this connection
-                </p>
-                <input
-                  autoFocus
-                  className="border border-gray-300 rounded px-3 py-1.5 text-sm"
-                  value={pendingLabel}
-                  onChange={(e) => setPendingLabel(e.target.value)}
-                  placeholder="e.g. depends on, implements… (optional)"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") confirmConnect();
-                    if (e.key === "Escape") cancelConnect();
+              <div
+                ref={connectionDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="connection-label-title"
+                tabIndex={-1}
+                className="bg-white rounded-xl shadow-xl p-5 w-72"
+              >
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    confirmConnect();
                   }}
-                />
-                <div className="flex gap-2 justify-end">
-                  <button
-                    onClick={cancelConnect}
-                    className="px-3 py-1.5 text-sm border rounded hover:bg-gray-50"
+                  className="flex flex-col gap-3"
+                >
+                  <h2
+                    id="connection-label-title"
+                    className="text-sm font-medium text-gray-800"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={confirmConnect}
-                    className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                    Add a label to this connection
+                  </h2>
+                  <label
+                    htmlFor="connection-label"
+                    className="text-sm text-gray-700"
                   >
-                    Add Connection
-                  </button>
-                </div>
+                    Label <span className="text-gray-500">(optional)</span>
+                  </label>
+                  <input
+                    id="connection-label"
+                    className="border border-gray-300 rounded px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    value={pendingLabel}
+                    onChange={(e) => setPendingLabel(e.target.value)}
+                    placeholder="e.g. depends on, implements…"
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={cancelConnect}
+                      className="px-3 py-1.5 text-sm border rounded hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    >
+                      Add Connection
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}

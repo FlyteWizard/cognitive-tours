@@ -92,23 +92,96 @@ test.describe("create a waypoint", () => {
     if (wp) await request.delete(`/api/waypoints/${wp.id}`);
   });
 
+  test("connection label prompt is named, modal, and dismissible with Escape", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const nodes = page.locator(".react-flow__node");
+    await expect(nodes.nth(1)).toBeVisible();
+    await nodes
+      .nth(0)
+      .locator(".react-flow__handle.source")
+      .dragTo(nodes.nth(1).locator(".react-flow__handle.target"));
+
+    const dialog = page.getByRole("dialog", {
+      name: "Add a label to this connection",
+    });
+    const label = dialog.getByRole("textbox", { name: "Label (optional)" });
+    await expect(label).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("create a waypoint", async ({ page }) => {
     waypointLabel = `Playwright Test Waypoint ${Date.now()}`;
     await page.goto("/");
-    await page.getByTestId("panel-add-waypoint").click();
+    const addButton = page.getByTestId("panel-add-waypoint");
+    await addButton.click();
     const form = page.locator(".fixed.inset-0.z-50");
-    await form.getByPlaceholder("Short descriptive title").fill(waypointLabel);
-    const typeSelect = form.getByRole("combobox", { name: "Type *" });
+    const dialog = form.getByRole("dialog", { name: "Add waypoint" });
+    const title = dialog.getByRole("textbox", { name: "Title" });
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAttribute("required", "");
+    await title.fill(waypointLabel);
+    const typeSelect = dialog.getByRole("combobox", { name: "Type" });
+    await expect(typeSelect).toHaveAttribute("required", "");
     await expect(typeSelect).toHaveClass(/focus-visible:outline-2/);
     await expect(form.getByTestId("waypoint-type-chevron")).toHaveAttribute(
       "aria-hidden",
       "true",
     );
     await typeSelect.selectOption("Feature");
-    await form.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Save" }).click();
     await expect(
       page.locator(".react-flow__node").getByText(waypointLabel),
     ).toBeVisible();
+  });
+
+  test("submits on Enter and confirms discarding unsaved changes", async ({
+    page,
+  }) => {
+    waypointLabel = `Playwright Keyboard Waypoint ${Date.now()}`;
+    await page.goto("/");
+    const addButton = page.getByTestId("panel-add-waypoint");
+    await addButton.click();
+    let dialog = page.getByRole("dialog", { name: "Add waypoint" });
+    const title = dialog.getByRole("textbox", { name: "Title" });
+    await title.fill(waypointLabel);
+    await dialog
+      .getByRole("combobox", { name: "Type" })
+      .selectOption("Feature");
+    await title.press("Enter");
+    await expect(
+      page.locator(".react-flow__node").getByText(waypointLabel),
+    ).toBeVisible();
+
+    await addButton.click();
+    dialog = page.getByRole("dialog", { name: "Add waypoint" });
+    const draftTitle = dialog.getByRole("textbox", { name: "Title" });
+    await draftTitle.fill("Unsaved waypoint");
+    await page.keyboard.press("Escape");
+    const discardDialog = page.getByRole("alertdialog", {
+      name: "Discard your changes?",
+    });
+    await expect(
+      discardDialog.getByRole("button", { name: "Keep editing" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      discardDialog.getByRole("button", { name: "Discard" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      discardDialog.getByRole("button", { name: "Keep editing" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(draftTitle).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Discard" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(addButton).toBeFocused();
   });
 
   test("a new waypoint appears where the cursor was on the map", async ({
@@ -404,12 +477,17 @@ test("tour navigation increments step counter", async ({ page }) => {
 });
 
 test.describe("docent mode", () => {
+  let keyboardTourName: string | null = null;
+
   test.afterEach(async ({ request }) => {
     const { tours } = await (await request.get("/api/data")).json();
-    const tour = tours.find(
-      (t: { name: string }) => t.name === "Docent Test Tour",
-    );
-    if (tour) await request.delete(`/api/tours/${tour.id}`);
+    for (const name of ["Docent Test Tour", keyboardTourName].filter(
+      (value): value is string => value !== null,
+    )) {
+      const tour = tours.find((t: { name: string }) => t.name === name);
+      if (tour) await request.delete(`/api/tours/${tour.id}`);
+    }
+    keyboardTourName = null;
   });
 
   test("docent mode shows amber narrative bar for stops with narrative", async ({
@@ -425,8 +503,18 @@ test.describe("docent mode", () => {
       "true",
     );
     await newTourButton.click();
-    const modal = page.locator(".fixed.inset-0.z-50");
-    await modal.getByPlaceholder("Tour name").fill("Docent Test Tour");
+    const modal = page.getByRole("dialog", { name: "New Tour" });
+    const name = modal.getByRole("textbox", { name: "Name" });
+    await expect(name).toHaveAttribute("required", "");
+    await expect(
+      modal.getByRole("textbox", { name: "Description" }),
+    ).toBeVisible();
+    await expect(name).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(modal.getByRole("button", { name: "Save" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(name).toBeFocused();
+    await name.fill("Docent Test Tour");
     await modal
       .locator("select")
       .filter({ hasText: "Add a waypoint" })
@@ -443,6 +531,22 @@ test.describe("docent mode", () => {
     const bar = page.getByTestId("docent-narrative-bar");
     await expect(bar).toBeVisible();
     await expect(bar).toContainText(narrative);
+  });
+
+  test("tour name is labeled, required, and submits on Enter", async ({
+    page,
+  }) => {
+    keyboardTourName = `Keyboard Submit Tour ${Date.now()}`;
+    await page.goto("/");
+    await page.getByRole("button", { name: "New tour" }).click();
+    const dialog = page.getByRole("dialog", { name: "New Tour" });
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await expect(name).toHaveAttribute("required", "");
+    await name.fill(keyboardTourName);
+    await name.press("Enter");
+    await expect(
+      page.getByLabel("Tour:").locator("option", { hasText: keyboardTourName }),
+    ).toHaveCount(1);
   });
 });
 

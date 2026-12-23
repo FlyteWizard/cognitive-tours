@@ -104,6 +104,7 @@ export function StartHere({
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const steps = useMemo(
     () => stepsFor(mapIsEmpty, hasTours),
@@ -115,7 +116,13 @@ export function StartHere({
   // the state change out of the effect body and lets the map lay out first.
   useEffect(() => {
     if (readSeen()) return;
-    const t = setTimeout(() => setOpen(true), 300);
+    const t = setTimeout(() => {
+      returnFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      setOpen(true);
+    }, 300);
     return () => clearTimeout(t);
   }, []);
 
@@ -124,6 +131,7 @@ export function StartHere({
     setOpen(false);
     setIndex(0);
     setRect(null);
+    requestAnimationFrame(() => returnFocusRef.current?.focus());
   }, []);
 
   // Escape closes the walkthrough only. Capture phase on window, so the app's
@@ -180,6 +188,10 @@ export function StartHere({
   }, [open, index]);
 
   const replay = () => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setIndex(0);
     setOpen(true);
   };
