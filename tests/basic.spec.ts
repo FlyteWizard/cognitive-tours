@@ -1563,6 +1563,7 @@ test.describe("responsive tour toolbar", () => {
       await expect(selector).toHaveValue("toolbar-tour");
       await page.keyboard.press("Tab");
       await expect(graphButton).toBeFocused();
+      await page.mouse.move(0, 0);
       await filter.hover();
       const tooltip = page.getByRole("tooltip");
       await expect(tooltip).toBeVisible();
