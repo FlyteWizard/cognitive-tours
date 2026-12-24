@@ -125,8 +125,8 @@ The restore script itself refuses a backup that looks broken (for
 example, a tour stop pointing at a waypoint that isn't in the backup) and
 lists what's wrong. If that happens, pick a different backup.
 
-The current restore script requires the import-origin and layout-recovery
-migrations on the target database. Backups with source identities retain them after restore;
+The current restore script requires the import-origin, layout-recovery and
+waypoint-metadata migrations on the target database. Backups with source identities retain them after restore;
 older backups receive new identities and cannot identify copies imported
 before source tracking existed.
 
@@ -183,6 +183,31 @@ the waypoints and edges used for the calculation and an array of
 instead of saving; the next attempt must recalculate from current data.
 Edits from another browser made **after** the transaction can still change
 positions; undo then refuses rather than overwriting them.
+
+### Waypoint metadata migration and rollback
+
+Back up every site and pause edits as described under
+[Before migrating](#before-migrating). Before deploying this code or using
+the current restore script, apply
+`prisma/migrations/20261223000000_add_waypoint_metadata/migration.sql` to
+**every** site's database:
+
+```sh
+turso db shell <database-name> < prisma/migrations/20261223000000_add_waypoint_metadata/migration.sql
+```
+
+Stop on an error and check `PRAGMA table_info("Waypoint");` on each database.
+The nullable columns preserve existing waypoints without inventing an author
+or update date. New waypoint creations and content edits record an update
+date; position-only changes do not. JSON backups retain known metadata; older
+backups retain unknown values.
+
+For local SQLite, back up the intended database first, then run
+`NODE_ENV=development npx prisma migrate deploy` with `DATABASE_URL` pointing
+to that database and run `npx prisma generate`. To roll back the application,
+leave the additive columns in place; older code does not retain metadata when
+it deletes and restores records. Follow [Rollback or restore](#rollback-or-restore)
+before restoring an older database backup.
 
 ### Layout-recovery migration and rollback
 
@@ -369,6 +394,8 @@ For a fictional example, import [`import-initial.json`](../examples/import-initi
 first, then preview [`import-modified.json`](../examples/import-modified.json)
 in a disposable map. The second preview shows 1 waypoint, 1 link and 1 tour
 under **Add**, and 4 waypoints, 3 links and 1 tour under **Already present**.
+Some waypoints include fictional authors and content-update dates; others
+illustrate backups without optional metadata.
 Expand **Review tour: Importing a map safely** to compare the changed tour;
 replacing it is optional and discards its local edits. These examples add
 records, so don't use a map you want to keep clean.

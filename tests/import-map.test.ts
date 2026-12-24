@@ -35,6 +35,8 @@ const backup: MapData = {
       description: "",
       notes: "Notes",
       filePath: "a.ts",
+      author: "Waypoint author",
+      updatedAt: "2025-01-02T03:04:05.000Z",
     },
     { id: "w2", label: "Two", type: "Goal", position: { x: 23, y: 42 } },
   ],
@@ -97,6 +99,37 @@ test("the origin migration preserves existing records and assigns distinct ident
   }
 });
 
+test("the waypoint metadata migration leaves existing metadata unknown", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "cognitive-tours-metadata-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const db = new DatabaseSync(join(dir, "old.db"));
+  try {
+    db.exec(`
+      CREATE TABLE "Waypoint" ("id" TEXT PRIMARY KEY, "label" TEXT NOT NULL);
+      INSERT INTO "Waypoint" VALUES ('old', 'Existing waypoint');
+    `);
+    db.exec(
+      readFileSync(
+        "prisma/migrations/20261223000000_add_waypoint_metadata/migration.sql",
+        "utf8",
+      ),
+    );
+    assert.deepEqual(
+      db.prepare('SELECT id, label, author, updatedAt FROM "Waypoint"').all(),
+      [
+        Object.assign(Object.create(null), {
+          id: "old",
+          label: "Existing waypoint",
+          author: null,
+          updatedAt: null,
+        }),
+      ],
+    );
+  } finally {
+    db.close();
+  }
+});
+
 test("source-aware import preserves data and skips existing records atomically", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "cognitive-tours-import-test-"));
   const database = `file:${join(dir, "test.db")}`;
@@ -145,6 +178,8 @@ test("source-aware import preserves data and skips existing records atomically",
   const { GET: getData } = await import("../app/api/data/route");
   const { applyReset } = await import("../app/api/reset-nightly/reset");
   const { POST: createWaypoint } = await import("../app/api/waypoints/route");
+  const { PUT: updateWaypoint } =
+    await import("../app/api/waypoints/[id]/route");
   const { POST: createEdge } = await import("../app/api/edges/route");
   const { POST: saveLayout, DELETE: undoLayout } =
     await import("../app/api/layout/route");
@@ -187,6 +222,11 @@ test("source-aware import preserves data and skips existing records atomically",
     async () => {
       await clear();
       process.env.SEED_ON_EMPTY = "true";
+      const firstSeed = INITIAL_WAYPOINTS[0];
+      const originalAuthor = firstSeed.author;
+      const originalUpdatedAt = firstSeed.updatedAt;
+      firstSeed.author = "Seed contributor";
+      firstSeed.updatedAt = "2026-01-02T03:04:05.000Z";
       try {
         await prisma.waypoint.create({
           data: {
@@ -220,8 +260,16 @@ test("source-aware import preserves data and skips existing records atomically",
           assert.equal(waypoint.filePath, expected.filePath);
           assert.equal(waypoint.description, expected.description);
           assert.equal(waypoint.notes, expected.notes);
+          assert.equal(waypoint.author, expected.author);
+          assert.equal(waypoint.updatedAt, expected.updatedAt);
           if (waypoint.filePath) assert.ok(existsSync(waypoint.filePath));
         }
+        assert.ok(
+          seeded.waypoints.some(
+            (waypoint) =>
+              waypoint.author === undefined && waypoint.updatedAt === undefined,
+          ),
+        );
         const byId = (a: { id: string }, b: { id: string }) =>
           a.id.localeCompare(b.id);
         assert.deepEqual(
@@ -298,6 +346,10 @@ test("source-aware import preserves data and skips existing records atomically",
           INITIAL_TOURS[0].stops,
         );
       } finally {
+        if (originalAuthor === undefined) delete firstSeed.author;
+        else firstSeed.author = originalAuthor;
+        if (originalUpdatedAt === undefined) delete firstSeed.updatedAt;
+        else firstSeed.updatedAt = originalUpdatedAt;
         process.env.SEED_ON_EMPTY = "false";
         await clear();
       }
@@ -322,7 +374,84 @@ test("source-aware import preserves data and skips existing records atomically",
     );
   });
 
+  await t.test(
+    "waypoint dates change only with content and support unknown dates",
+    async () => {
+      const waypoint = {
+        id: "metadata-test",
+        label: "Metadata",
+        type: "Feature",
+        author: "Author",
+        updatedAt: "2020-01-01T00:00:00.000Z",
+        position: { x: 0, y: 0 },
+      };
+      const created = await post(createWaypoint, waypoint);
+      assert.equal(created.status, 200);
+      assert.equal((await created.json()).updatedAt, waypoint.updatedAt);
+      const update = (data: object) =>
+        updateWaypoint(
+          new Request("http://localhost/api/waypoints/metadata-test", {
+            method: "PUT",
+            headers: {
+              "content-type": "application/json",
+              "x-edit-passcode": "test-passcode",
+            },
+            body: JSON.stringify(data),
+          }),
+          { params: Promise.resolve({ id: waypoint.id }) },
+        );
+      assert.equal((await update({ author: 42 })).status, 400);
+      assert.equal(
+        (await post(createWaypoint, { ...waypoint, id: "invalid", author: 42 }))
+          .status,
+        400,
+      );
+      const moved = await update({ position: { x: 25, y: 30 } });
+      assert.equal((await moved.json()).updatedAt, waypoint.updatedAt);
+      const unchanged = await update({
+        label: waypoint.label,
+        author: "Author",
+      });
+      assert.equal((await unchanged.json()).updatedAt, waypoint.updatedAt);
+      const edited = await update({ author: "" });
+      const saved = await edited.json();
+      assert.equal(saved.author, undefined);
+      assert.ok(Date.parse(saved.updatedAt) > Date.parse(waypoint.updatedAt));
+      await clear();
+
+      const legacy = await post(createWaypoint, {
+        ...waypoint,
+        updatedAt: null,
+      });
+      assert.equal(legacy.status, 200);
+      assert.equal((await legacy.json()).updatedAt, undefined);
+      const noChange = await update({ position: { x: 5, y: 5 } });
+      assert.equal((await noChange.json()).updatedAt, undefined);
+      const firstEdit = await update({ notes: "New content" });
+      assert.ok((await firstEdit.json()).updatedAt);
+      await clear();
+
+      const fresh = await post(createWaypoint, {
+        ...waypoint,
+        updatedAt: undefined,
+      });
+      assert.ok((await fresh.json()).updatedAt);
+      await clear();
+    },
+  );
+
   await t.test("rejects invalid input and requires the passcode", async () => {
+    assert.throws(
+      () =>
+        parseMapData({
+          ...backup,
+          waypoints: [
+            { ...backup.waypoints[0], updatedAt: "not-a-date" },
+            backup.waypoints[1],
+          ],
+        }),
+      /Waypoint 1 updatedAt must be a valid date/,
+    );
     assert.throws(
       () =>
         parseMapData({
@@ -363,6 +492,12 @@ test("source-aware import preserves data and skips existing records atomically",
       assert.ok(
         imported.waypoints.every((w) => w.origin?.startsWith("legacy:")),
       );
+      assert.equal(imported.waypoints[0].author, "Waypoint author");
+      assert.equal(
+        imported.waypoints[0].updatedAt,
+        backup.waypoints[0].updatedAt,
+      );
+      assert.equal(imported.waypoints[1].updatedAt, undefined);
       await prisma.waypoint.update({
         where: { id: "w1" },
         data: { label: "Edited locally" },
@@ -465,6 +600,12 @@ test("source-aware import preserves data and skips existing records atomically",
       });
       await applyReset(prisma, saved);
       assert.equal(await prisma.layoutRecovery.count(), 0);
+      assert.equal(
+        (
+          await prisma.waypoint.findUniqueOrThrow({ where: { id: "w1" } })
+        ).updatedAt?.toISOString(),
+        backup.waypoints[0].updatedAt,
+      );
       assert.deepEqual((await preview(expanded)).waypoints, {
         add: 0,
         skip: 3,
@@ -479,6 +620,19 @@ test("source-aware import preserves data and skips existing records atomically",
         db.close();
       }
       assert.equal(await prisma.layoutRecovery.count(), 0);
+      const restoredWaypoint = await prisma.waypoint.findUniqueOrThrow({
+        where: { id: "w1" },
+      });
+      assert.equal(restoredWaypoint.author, "Waypoint author");
+      assert.equal(
+        restoredWaypoint.updatedAt?.toISOString(),
+        backup.waypoints[0].updatedAt,
+      );
+      assert.equal(
+        (await prisma.waypoint.findUniqueOrThrow({ where: { id: "w2" } }))
+          .updatedAt,
+        null,
+      );
       assert.deepEqual((await preview(expanded)).waypoints, {
         add: 0,
         skip: 3,
@@ -735,7 +889,20 @@ test("source-aware import preserves data and skips existing records atomically",
         JSON.parse(readFileSync("examples/import-modified.json", "utf8")),
       );
       const first = await preview(initial);
-      assert.equal((await runImport(initial, first.token)).status, 200);
+      const importedInitial = await runImport(initial, first.token);
+      assert.equal(importedInitial.status, 200);
+      const initialData = (await (await getData()).json()) as MapData;
+      const importedNeed = initialData.waypoints.find(
+        (waypoint) => waypoint.id === "example-import-need",
+      );
+      assert.equal(importedNeed?.author, "Example contributor");
+      assert.equal(importedNeed?.updatedAt, "2026-12-01T10:00:00.000Z");
+      assert.equal(
+        initialData.waypoints.find(
+          (waypoint) => waypoint.id === "example-import-risk",
+        )?.updatedAt,
+        undefined,
+      );
       const next = await preview(modified);
       assert.deepEqual(next.waypoints, { add: 1, skip: 4 });
       assert.deepEqual(next.edges, { add: 1, skip: 3 });
@@ -746,6 +913,14 @@ test("source-aware import preserves data and skips existing records atomically",
         next.tourChanges[0].current.description,
         next.tourChanges[0].backup.description,
       );
+      const importedModified = await runImport(modified, next.token);
+      assert.equal(importedModified.status, 200);
+      const modifiedData = (await (await getData()).json()) as MapData;
+      const importedReview = modifiedData.waypoints.find(
+        (waypoint) => waypoint.origin === "example-import-origin-tour-review",
+      );
+      assert.equal(importedReview?.author, "Example contributor");
+      assert.equal(importedReview?.updatedAt, "2026-12-03T10:00:00.000Z");
       await clear();
     },
   );

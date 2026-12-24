@@ -110,6 +110,8 @@ export function parseMapData(value: unknown): MapData {
         description: optional(w.description, `${where} description`),
         notes: optional(w.notes, `${where} notes`),
         filePath: optional(w.filePath, `${where} file path`),
+        author: optional(w.author, `${where} author`),
+        updatedAt: timestamp(w.updatedAt, `${where} updatedAt`),
       };
     },
   );

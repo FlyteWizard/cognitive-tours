@@ -106,6 +106,8 @@ async function main() {
       description: w.description ?? null,
       notes: w.notes ?? null,
       filePath: w.filePath ?? null,
+      author: w.author ?? null,
+      updatedAt: w.updatedAt ? new Date(w.updatedAt) : null,
       posX: w.position.x,
       posY: w.position.y,
     })),

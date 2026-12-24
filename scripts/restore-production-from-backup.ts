@@ -173,9 +173,9 @@ export function restoreSql(
   ];
   for (const w of backup.waypoints) {
     lines.push(
-      `INSERT INTO "Waypoint" ("id", "origin", "label", "type", "description", "notes", "filePath", "posX", "posY") VALUES (` +
+      `INSERT INTO "Waypoint" ("id", "origin", "label", "type", "description", "notes", "filePath", "author", "updatedAt", "posX", "posY") VALUES (` +
         `${text(w.id)}, ${w.origin ? text(w.origin) : "lower(hex(randomblob(16)))"}, ${text(w.label)}, ${text(w.type)}, ${text(w.description)}, ${text(w.notes)}, ` +
-        `${text(w.filePath)}, ${w.position.x}, ${w.position.y});`,
+        `${text(w.filePath)}, ${text(w.author)}, ${w.updatedAt ? date(w.updatedAt) : "NULL"}, ${w.position.x}, ${w.position.y});`,
     );
   }
   for (const e of backup.edges) {
