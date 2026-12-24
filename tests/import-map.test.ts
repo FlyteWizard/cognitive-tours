@@ -227,6 +227,15 @@ test("source-aware import preserves data and skips existing records atomically",
       const originalUpdatedAt = firstSeed.updatedAt;
       firstSeed.author = "Seed contributor";
       firstSeed.updatedAt = "2026-01-02T03:04:05.000Z";
+      const firstTour = INITIAL_TOURS[0];
+      const originalTourMetadata = {
+        author: firstTour.author,
+        createdAt: firstTour.createdAt,
+        updatedAt: firstTour.updatedAt,
+      };
+      firstTour.author = "Tour contributor";
+      firstTour.createdAt = "2025-01-02T03:04:05.000Z";
+      firstTour.updatedAt = "2026-01-02T03:04:05.000Z";
       try {
         await prisma.waypoint.create({
           data: {
@@ -247,7 +256,9 @@ test("source-aware import preserves data and skips existing records atomically",
         assert.deepEqual(local.tours, []);
         await clear();
 
+        const seedStarted = Math.floor(Date.now() / 1000) * 1000;
         const response = await getData();
+        const seedFinished = Date.now();
         assert.equal(response.status, 200);
         const seeded = (await response.json()) as MapData;
         const ids = new Set(seeded.waypoints.map((waypoint) => waypoint.id));
@@ -304,6 +315,33 @@ test("source-aware import preserves data and skips existing records atomically",
             ),
           );
         }
+        const metadataTour = seeded.tours.find(
+          (tour) => tour.id === firstTour.id,
+        );
+        assert.equal(metadataTour?.author, firstTour.author);
+        assert.equal(metadataTour?.createdAt, firstTour.createdAt);
+        assert.equal(metadataTour?.updatedAt, firstTour.updatedAt);
+        const noMetadataSeed = INITIAL_TOURS.find(
+          (tour) =>
+            tour.id !== firstTour.id &&
+            tour.author === undefined &&
+            tour.createdAt === undefined &&
+            tour.updatedAt === undefined,
+        );
+        assert.ok(noMetadataSeed);
+        const defaultTour = seeded.tours.find(
+          (tour) => tour.id === noMetadataSeed.id,
+        );
+        assert.ok(defaultTour);
+        assert.equal(defaultTour.author, undefined);
+        for (const timestamp of [
+          defaultTour.createdAt,
+          defaultTour.updatedAt,
+        ]) {
+          assert.ok(timestamp);
+          const time = Date.parse(timestamp);
+          assert.ok(time >= seedStarted && time <= seedFinished);
+        }
         const walkthrough = seeded.tours.find(
           ({ name }) => name === "Repository Walkthrough",
         );
@@ -350,6 +388,14 @@ test("source-aware import preserves data and skips existing records atomically",
         else firstSeed.author = originalAuthor;
         if (originalUpdatedAt === undefined) delete firstSeed.updatedAt;
         else firstSeed.updatedAt = originalUpdatedAt;
+        if (originalTourMetadata.author === undefined) delete firstTour.author;
+        else firstTour.author = originalTourMetadata.author;
+        if (originalTourMetadata.createdAt === undefined)
+          delete firstTour.createdAt;
+        else firstTour.createdAt = originalTourMetadata.createdAt;
+        if (originalTourMetadata.updatedAt === undefined)
+          delete firstTour.updatedAt;
+        else firstTour.updatedAt = originalTourMetadata.updatedAt;
         process.env.SEED_ON_EMPTY = "false";
         await clear();
       }
