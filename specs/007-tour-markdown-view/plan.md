@@ -30,7 +30,7 @@ When a tour is active, the user can toggle the left panel from the React Flow gr
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
 - [x] **I. Simplicity**: No new dependencies, no new API routes. Two new files (utility + component), two modified files.
 - [x] **II. Incremental Growth**: Two independently deliverable slices — (1) toggle + markdown view, (2) export button. Each leaves the app fully runnable.
@@ -109,17 +109,17 @@ No new API routes. No schema changes. No new packages.
 
 No schema changes. All required data is already in memory:
 
-| Source | Used for |
-|--------|----------|
-| `Tour.name` | H1 heading in view and export filename slug |
-| `Tour.description` | Subtitle/intro paragraph |
-| `Tour.stops[]` | Ordered waypoint sequence |
-| `TourStop.waypointId` | Lookup key into `waypoints` array |
-| `TourStop.narrative` | Docent transition text (already in `TourStop` type) |
-| `Waypoint.label` | Section heading per stop |
-| `Waypoint.description` | Body text per stop |
-| `Waypoint.notes` | Optional supplementary text per stop |
-| `Waypoint.filePath` | Optional code reference per stop |
+| Source                 | Used for                                            |
+| ---------------------- | --------------------------------------------------- |
+| `Tour.name`            | H1 heading in view and export filename slug         |
+| `Tour.description`     | Subtitle/intro paragraph                            |
+| `Tour.stops[]`         | Ordered waypoint sequence                           |
+| `TourStop.waypointId`  | Lookup key into `waypoints` array                   |
+| `TourStop.narrative`   | Docent transition text (already in `TourStop` type) |
+| `Waypoint.label`       | Section heading per stop                            |
+| `Waypoint.description` | Body text per stop                                  |
+| `Waypoint.notes`       | Optional supplementary text per stop                |
+| `Waypoint.filePath`    | Optional code reference per stop                    |
 
 See `data-model.md` for full entity details.
 

@@ -10,14 +10,14 @@
  * assertSafeToRun() below.
  */
 
-import { PrismaClient } from '../app/generated/prisma/client';
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import * as path from 'path';
-import * as fs from 'fs';
-import type { Waypoint, WaypointEdge, Tour } from '../app/lib/types';
+import { PrismaClient } from "../app/generated/prisma/client";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import * as path from "path";
+import * as fs from "fs";
+import type { Waypoint, WaypointEdge, Tour } from "../app/lib/types";
 
-const PROJECT_ROOT = path.resolve(__dirname, '..');
-const DEV_DB_PATH = path.resolve(PROJECT_ROOT, 'prisma/dev.db');
+const PROJECT_ROOT = path.resolve(__dirname, "..");
+const DEV_DB_PATH = path.resolve(PROJECT_ROOT, "prisma/dev.db");
 
 interface Backup {
   waypoints: Waypoint[];
@@ -32,17 +32,23 @@ interface Backup {
 // that's a sign this was invoked in the wrong context, so refuse rather than
 // silently overwrite dev.db while the caller thinks they're targeting something else.
 function assertSafeToRun() {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('Refusing to run: NODE_ENV is "production". This script only ever targets the local dev.db and must never run in production.');
+  if (process.env.NODE_ENV === "production") {
+    console.error(
+      'Refusing to run: NODE_ENV is "production". This script only ever targets the local dev.db and must never run in production.',
+    );
     process.exit(1);
   }
 
   const rawUrl = process.env.DATABASE_URL;
   if (rawUrl) {
-    const resolved = path.resolve(PROJECT_ROOT, rawUrl.replace(/^file:/, ''));
+    const resolved = path.resolve(PROJECT_ROOT, rawUrl.replace(/^file:/, ""));
     if (resolved !== DEV_DB_PATH) {
-      console.error(`Refusing to run: DATABASE_URL resolves to "${resolved}", but this script only ever targets "${DEV_DB_PATH}" (dev.db).`);
-      console.error('This usually means it was invoked with the wrong environment loaded (e.g. .env.test). Re-run without that environment.');
+      console.error(
+        `Refusing to run: DATABASE_URL resolves to "${resolved}", but this script only ever targets "${DEV_DB_PATH}" (dev.db).`,
+      );
+      console.error(
+        "This usually means it was invoked with the wrong environment loaded (e.g. .env.test). Re-run without that environment.",
+      );
       process.exit(1);
     }
   }
@@ -54,9 +60,15 @@ function loadBackup(filePath: string): Backup {
     console.error(`Backup file not found: ${resolved}`);
     process.exit(1);
   }
-  const parsed = JSON.parse(fs.readFileSync(resolved, 'utf-8'));
-  if (!Array.isArray(parsed.waypoints) || !Array.isArray(parsed.edges) || !Array.isArray(parsed.tours)) {
-    console.error('Backup file does not match the expected shape ({ waypoints: [], edges: [], tours: [] }).');
+  const parsed = JSON.parse(fs.readFileSync(resolved, "utf-8"));
+  if (
+    !Array.isArray(parsed.waypoints) ||
+    !Array.isArray(parsed.edges) ||
+    !Array.isArray(parsed.tours)
+  ) {
+    console.error(
+      "Backup file does not match the expected shape ({ waypoints: [], edges: [], tours: [] }).",
+    );
     process.exit(1);
   }
   return parsed as Backup;
@@ -65,7 +77,9 @@ function loadBackup(filePath: string): Backup {
 async function main() {
   const backupArg = process.argv[2];
   if (!backupArg) {
-    console.error('Usage: npx tsx scripts/seed-from-backup.ts <path-to-backup.json>');
+    console.error(
+      "Usage: npx tsx scripts/seed-from-backup.ts <path-to-backup.json>",
+    );
     process.exit(1);
   }
 
@@ -81,24 +95,28 @@ async function main() {
   await prisma.tour.deleteMany();
   await prisma.edge.deleteMany();
   await prisma.waypoint.deleteMany();
-  console.log('✓ Cleared existing waypoints, edges, and tours');
+  console.log("✓ Cleared existing waypoints, edges, and tours");
 
   await prisma.waypoint.createMany({
-    data: backup.waypoints.map(w => ({
+    data: backup.waypoints.map((w) => ({
       id: w.id,
+      origin: w.origin,
       label: w.label,
       type: w.type,
       description: w.description ?? null,
       notes: w.notes ?? null,
       filePath: w.filePath ?? null,
+      author: w.author ?? null,
+      updatedAt: w.updatedAt ? new Date(w.updatedAt) : null,
       posX: w.position.x,
       posY: w.position.y,
     })),
   });
 
   await prisma.edge.createMany({
-    data: backup.edges.map(e => ({
+    data: backup.edges.map((e) => ({
       id: e.id,
+      origin: e.origin,
       source: e.source,
       target: e.target,
       label: e.label ?? null,
@@ -109,8 +127,9 @@ async function main() {
     await prisma.tour.create({
       data: {
         id: t.id,
+        origin: t.origin,
         name: t.name,
-        description: t.description ?? '',
+        description: t.description ?? "",
         author: t.author?.trim() || null,
         // Older backups predate these fields; the database defaults to now().
         ...(t.createdAt ? { createdAt: new Date(t.createdAt) } : {}),
@@ -126,11 +145,13 @@ async function main() {
     });
   }
 
-  console.log(`Imported ${backup.waypoints.length} waypoints, ${backup.edges.length} edges, ${backup.tours.length} tours`);
+  console.log(
+    `Imported ${backup.waypoints.length} waypoints, ${backup.edges.length} edges, ${backup.tours.length} tours`,
+  );
   await prisma.$disconnect();
 }
 
-main().catch(err => {
-  console.error('Failed to seed from backup:', err);
+main().catch((err) => {
+  console.error("Failed to seed from backup:", err);
   process.exit(1);
 });

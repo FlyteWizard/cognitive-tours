@@ -44,6 +44,7 @@ among the others, so it stays intact and reachable (spec FR-025).
 ## Consequences
 
 **Positive:**
+
 - The instructor overview is a single query across teams (SC-007).
 - One schema change, one backup (`/api/data`), one seed path
   (`scripts/seed-from-backup.ts`), one set of Turso credentials.
@@ -51,6 +52,7 @@ among the others, so it stays intact and reachable (spec FR-025).
   Complexity).
 
 **Negative:**
+
 - **The main risk: a query that forgets its team filter.** In one shared
   database, a single unscoped query could show or change another team's
   data, breaking FR-007. Isolation depends on code discipline, not on
@@ -60,6 +62,7 @@ among the others, so it stays intact and reachable (spec FR-025).
   one team means restoring selectively from a full backup.
 
 **Mitigations:**
+
 - **All reads and writes go through one team-scoped data-access layer**
   that takes the team space as a required argument, rather than each API
   route adding its own filter.

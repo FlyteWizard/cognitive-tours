@@ -12,25 +12,25 @@
  * are never overwritten: a second run the same day adds b, c, ...
  */
 
-import 'dotenv/config'; // MY_SITE_URL and SITE_NAMES (see app/lib/sites.ts)
-import * as path from 'path';
-import * as fs from 'fs';
-import { getSites, siteUrl, isSiteBackup } from '../app/lib/sites';
+import "dotenv/config"; // MY_SITE_URL and SITE_NAMES (see app/lib/sites.ts)
+import * as path from "path";
+import * as fs from "fs";
+import { getSites, siteUrl, isSiteBackup } from "../app/lib/sites";
 
-const PROJECT_ROOT = path.resolve(__dirname, '..');
-const BACKUPS_DIR = path.resolve(PROJECT_ROOT, 'backups');
-const TEAMS_DIR = path.resolve(BACKUPS_DIR, 'teams');
+const PROJECT_ROOT = path.resolve(__dirname, "..");
+const BACKUPS_DIR = path.resolve(PROJECT_ROOT, "backups");
+const TEAMS_DIR = path.resolve(BACKUPS_DIR, "teams");
 
 // Local date, so an evening backup isn't filed under tomorrow's UTC date.
 function today(): string {
   const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // backup-2026-10-20.json, then backup-2026-10-20b.json, c, ...
 function freePath(dir: string, base: string): string {
-  const suffixes = ['', ...'bcdefghijklmnopqrstuvwxyz'];
+  const suffixes = ["", ..."bcdefghijklmnopqrstuvwxyz"];
   for (const s of suffixes) {
     const candidate = path.join(dir, `${base}${s}.json`);
     if (!fs.existsSync(candidate)) return candidate;
@@ -39,20 +39,21 @@ function freePath(dir: string, base: string): string {
 }
 
 async function backupSite(name: string | null, date: string): Promise<void> {
-  const label = (name ?? 'mine').padEnd(11);
+  const label = (name ?? "mine").padEnd(11);
   const res = await fetch(`${siteUrl(name)}/api/data`);
   if (!res.ok) throw new Error(`${label} HTTP ${res.status}`);
 
   const data: unknown = await res.json();
-  if (!isSiteBackup(data)) throw new Error(`${label} response is not { waypoints, edges, tours }`);
+  if (!isSiteBackup(data))
+    throw new Error(`${label} response is not { waypoints, edges, tours }`);
 
   const dir = name ? TEAMS_DIR : BACKUPS_DIR;
   fs.mkdirSync(dir, { recursive: true });
   const file = freePath(dir, name ? `${name}-${date}` : `backup-${date}`);
-  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
 
   console.log(
-    `${label} ${data.waypoints.length} waypoints  ${data.edges.length} edges  ${data.tours.length} tours  → ${path.relative(PROJECT_ROOT, file)}`
+    `${label} ${data.waypoints.length} waypoints  ${data.edges.length} edges  ${data.tours.length} tours  → ${path.relative(PROJECT_ROOT, file)}`,
   );
 }
 
@@ -65,7 +66,9 @@ async function main() {
       await backupSite(name, date);
     } catch (err) {
       failed++;
-      console.error(`FAILED ${err instanceof Error ? err.message : String(err)}`);
+      console.error(
+        `FAILED ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
   if (failed > 0) {

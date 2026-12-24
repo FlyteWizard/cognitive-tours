@@ -8,7 +8,7 @@
 
 **Input**: User description: "Add a filter control to the graph that lets users show or hide waypoints by type. A "Filter" button in the top left of the graph canvas (near the existing "+ Add Waypoint" button) expands to show toggles for each waypoint type. Toggling a type hides all nodes of that type and their connected edges. Default is all types visible. State lives in ShrimpApp and is passed to WaypointGraph. No new API routes needed — purely UI state."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 — Focus on a Single Waypoint Type (Priority: P1)
 
@@ -63,7 +63,7 @@ After filtering, the user wants to return to the complete graph. They can restor
 - What if the currently selected waypoint's type is toggled off? (The detail panel clears as if nothing is selected — the waypoint is no longer interactive while hidden)
 - What if the active tour step points to a waypoint whose type is currently hidden? (Tour navigation continues to work; the graph does not highlight the hidden node, but the detail panel still shows the step content)
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -83,7 +83,7 @@ After filtering, the user wants to return to the complete graph. They can restor
 
 - **FilterState**: A record mapping each waypoint type to a boolean (visible/hidden). Contains one entry per type. All entries default to `true`.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

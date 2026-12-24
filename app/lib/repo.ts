@@ -1,28 +1,23 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
+import { normalizeGitHubRepo } from "./github-repo.mjs";
+
+export { normalizeGitHubRepo } from "./github-repo.mjs";
 
 /**
- * The team's GitHub repo, used for "View on GitHub" links and the project
- * label. Two sources, browser first: a value someone saved in this browser
+ * The team's GitHub repo, used for "View on GitHub" links and the header.
+ * Two sources, browser first: a value someone saved in this browser
  * (localStorage is per site, so per team), then the site-wide
  * NEXT_PUBLIC_REPO_URL the instructor can set on the Vercel project.
  */
-const STORAGE_KEY = 'cognitiveTours.repoUrl';
+const STORAGE_KEY = "cognitiveTours.repoUrl";
 // The storage event only fires in *other* tabs; this one syncs views in this tab.
-const CHANGE_EVENT = 'cognitiveTours:repoUrl';
+const CHANGE_EVENT = "cognitiveTours:repoUrl";
 
-/** Turns the forms people paste into https://github.com/org/repo, or null. */
-export function normalizeGitHubRepo(input: string): string | null {
-  const s = input.trim();
-  const ssh = s.match(/^git@github\.com:([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/);
-  if (ssh) return `https://github.com/${ssh[1]}/${ssh[2]}`;
-  const https = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/);
-  if (https) return `https://github.com/${https[1]}/${https[2]}`;
-  return null;
-}
-
-export const SITE_REPO_URL: string | null = normalizeGitHubRepo(process.env.NEXT_PUBLIC_REPO_URL ?? '');
+export const SITE_REPO_URL: string | null = normalizeGitHubRepo(
+  process.env.NEXT_PUBLIC_REPO_URL ?? "",
+);
 
 function readOwn(): string | null {
   try {
@@ -43,10 +38,10 @@ export function useRepoUrl(): {
   useEffect(() => {
     const sync = () => setOwn(readOwn());
     sync();
-    window.addEventListener('storage', sync);
+    window.addEventListener("storage", sync);
     window.addEventListener(CHANGE_EVENT, sync);
     return () => {
-      window.removeEventListener('storage', sync);
+      window.removeEventListener("storage", sync);
       window.removeEventListener(CHANGE_EVENT, sync);
     };
   }, []);
@@ -62,7 +57,11 @@ export function useRepoUrl(): {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
-  return { repoUrl: own ?? SITE_REPO_URL, setRepoUrl, isOwnSetting: own !== null };
+  return {
+    repoUrl: own ?? SITE_REPO_URL,
+    setRepoUrl,
+    isOwnSetting: own !== null,
+  };
 }
 
 /**
@@ -75,16 +74,21 @@ export function isLinkPath(filePath: string): boolean {
 
 /** "View on GitHub" for github.com links, "Open link" for anything else. */
 export function linkLabel(url: string): string {
-  return /^https?:\/\/(www\.)?github\.com\//i.test(url) ? 'View on GitHub' : 'Open link';
+  return /^https?:\/\/(www\.)?github\.com\//i.test(url)
+    ? "View on GitHub"
+    : "Open link";
 }
 
 /**
  * Link to a repo-relative file on the default branch (HEAD); a link path is
  * returned as-is, even with no repo set. Null when there is nothing to link to.
  */
-export function githubFileLink(repoUrl: string | null, filePath: string): string | null {
+export function githubFileLink(
+  repoUrl: string | null,
+  filePath: string,
+): string | null {
   if (isLinkPath(filePath)) return filePath.trim();
   if (!repoUrl) return null;
-  const rel = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const rel = filePath.replace(/\\/g, "/").replace(/^\/+/, "");
   return `${repoUrl}/blob/HEAD/${rel}`;
 }

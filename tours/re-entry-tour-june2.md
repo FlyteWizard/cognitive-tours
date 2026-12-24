@@ -1,8 +1,11 @@
 # Cognitive Tour: Re-entry — June 2, 2026
+
 # deprecated right now but keep it as an idea for future tour template idea
+
 # note : I played around with saving tours as markdown - will come back to this
 
 ## Purpose
+
 Help Margaret-Anne pick up where she left off and answer the question:
 **what should I work on today?**
 
@@ -11,6 +14,7 @@ state as of June 2, 2026, designed to rebuild working context quickly after
 time away.
 
 ## Audience
+
 Margaret-Anne returning to Cognitive Tours after a break.
 
 ---
@@ -18,6 +22,7 @@ Margaret-Anne returning to Cognitive Tours after a break.
 ## Waypoints
 
 ### Waypoint 1: Orient — What Was Just Shipped
+
 **Artifact:** `CLAUDE.md` → "What is built and working" section
 **Why it matters:** The filter feature (005-waypoint-type-filter) was just
 completed and merged as PR #7. The "What is built" section reflects this.
@@ -27,6 +32,7 @@ it needs to be removed. Start here to get your bearings.
 list needs a small cleanup before you trust it.
 
 ### Waypoint 2: The Last Thing You Built
+
 **Artifact:** `specs/005-waypoint-type-filter/` → `plan.md` and `tasks.md`
 1in tasks.md were executed. If anything feels unfamiliar, skim the spec to
 remind yourself what was decided and why.
@@ -34,6 +40,7 @@ remind yourself what was decided and why.
 stop thinking about it.
 
 ### Waypoint 3: The Immediate Next Task — Repair the Waypoints
+
 **Artifact:** `CLAUDE.md` → "Known issues" + "What to work on next" item 1
 **Why it matters:** The app still has a rogue waypoint ("tiago forte second
 brain", id: w-1779834401416) and all waypoint labels say "Shrimp" instead
@@ -43,6 +50,7 @@ work done inside the running app — not a code change.
 requires no spec or planning, just open the browser and do it.
 
 ### Waypoint 4: Second Task — Refine the New Developer Orientation Tour
+
 **Artifact:** `app/lib/mock-data.ts` lines 113–126 (INITIAL_TOURS, tour t01)
 **Why it matters:** The current orientation tour ends on "How should
 waypoints be exported/shared?" — an open question that deflates a newcomer.
@@ -51,6 +59,7 @@ edit to mock-data.ts (or done directly in the running app).
 **Understanding gained:** What needs to change and where the data lives.
 
 ### Waypoint 5: The Missing Decision Record
+
 **Artifact:** `docs/adr/` — only ADR 001 (React Flow) and ADR 002 (local
 state, superseded) exist
 **Why it matters:** The SQLite + Prisma + better-sqlite3 decision has no
@@ -64,6 +73,7 @@ context is gone.
 ---
 
 ## Questions This Tour Answers
+
 1. What did I just ship and is it fully done?
 2. What is the single most immediate task I can start right now?
 3. What is the second task after that?
@@ -73,6 +83,7 @@ context is gone.
 ---
 
 ## Cognitive Debt Risks
+
 - The priority list in CLAUDE.md is stale: item 2 (filter) is done but not
   removed. A returning developer who trusts the list without checking will
   start the wrong thing.
@@ -86,6 +97,7 @@ context is gone.
 ---
 
 ## Freshness Check
+
 **Stale by design after June 2, 2026.**
 This tour is a point-in-time snapshot. Once the waypoints are repaired and
 the orientation tour is refined, this file should be archived or replaced
@@ -94,6 +106,7 @@ with a new re-entry tour reflecting the updated state.
 ---
 
 ## Maintenance Rules
+
 1. Do not update this file — it is a dated snapshot. Write a new one instead.
 2. Archive this file (e.g., `tours/archive/`) once its tasks are complete.
 3. The naming convention is `re-entry-tour-<date>.md` — follow it for future

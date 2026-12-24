@@ -1,5 +1,5 @@
-import { put } from '@vercel/blob';
-import { getSites, siteUrl, isSiteBackup } from '@/app/lib/sites';
+import { put } from "@vercel/blob";
+import { getSites, siteUrl, isSiteBackup } from "@/app/lib/sites";
 
 /**
  * Nightly backup of every site, triggered by the cron in vercel.json.
@@ -13,16 +13,21 @@ import { getSites, siteUrl, isSiteBackup } from '@/app/lib/sites';
  * nightly/YYYY-MM-DD/<name>.json ("mine" for the user's own site).
  */
 export async function GET(request: Request) {
-  if (process.env.BACKUP_ALL_SITES !== 'true') {
+  if (process.env.BACKUP_ALL_SITES !== "true") {
     return new Response(null, { status: 204 });
   }
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const date = new Date().toISOString().slice(0, 10);
-  const saved: { site: string; waypoints: number; edges: number; tours: number }[] = [];
+  const saved: {
+    site: string;
+    waypoints: number;
+    edges: number;
+    tours: number;
+  }[] = [];
   const failed: { site: string; error: string }[] = [];
 
   // SITE_NAMES (and MY_SITE_URL) are set on the cognitive-tours project only.
@@ -37,26 +42,40 @@ export async function GET(request: Request) {
 
   // One failing site doesn't stop the rest.
   for (const name of SITES) {
-    const site = name ?? 'mine';
+    const site = name ?? "mine";
     try {
-      const res = await fetch(`${siteUrl(name)}/api/data`, { cache: 'no-store' });
+      const res = await fetch(`${siteUrl(name)}/api/data`, {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: unknown = await res.json();
-      if (!isSiteBackup(data)) throw new Error('response is not { waypoints, edges, tours }');
+      if (!isSiteBackup(data))
+        throw new Error("response is not { waypoints, edges, tours }");
 
       await put(`nightly/${date}/${site}.json`, JSON.stringify(data), {
-        access: 'private',
-        contentType: 'application/json',
+        access: "private",
+        contentType: "application/json",
         // A manual re-run the same day replaces that day's copy.
         allowOverwrite: true,
       });
-      saved.push({ site, waypoints: data.waypoints.length, edges: data.edges.length, tours: data.tours.length });
+      saved.push({
+        site,
+        waypoints: data.waypoints.length,
+        edges: data.edges.length,
+        tours: data.tours.length,
+      });
     } catch (err) {
-      failed.push({ site, error: err instanceof Error ? err.message : String(err) });
+      failed.push({
+        site,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
   // Shows in the Vercel logs for the cron run.
   console.log(JSON.stringify({ nightlyBackup: date, saved, failed }));
-  return Response.json({ date, saved, failed }, { status: failed.length > 0 ? 500 : 200 });
+  return Response.json(
+    { date, saved, failed },
+    { status: failed.length > 0 ? 500 : 200 },
+  );
 }

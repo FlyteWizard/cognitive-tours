@@ -1,0 +1,2 @@
+ALTER TABLE "Waypoint" ADD COLUMN "author" TEXT;
+ALTER TABLE "Waypoint" ADD COLUMN "updatedAt" DATETIME;

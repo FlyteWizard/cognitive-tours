@@ -3,11 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "setup:local": "node scripts/setup-local.mjs",
     "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test:unit && npm run test:browser && npm run test:import-e2e",
+    "test:unit": "node --import tsx --test tests/import-map.test.ts tests/layout-libsql.test.ts tests/playwright-setup.test.ts tests/local-setup.test.ts",
+    "test:browser": "playwright test",
+    "test:import-e2e": "tsx tests/run-import-e2e.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -19,6 +29,7 @@
     "@vercel/blob": "^2.8.2",
     "@xyflow/react": "^12.10.2",
     "better-sqlite3": "^12.10.0",
+    "elkjs": "0.12.2",
     "lucide-react": "0.460.0",
     "next": "16.2.6",
     "prisma": "^7.8.0",
@@ -26,17 +37,19 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
-    "@tailwindcss/postcss": "^4",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv-cli": "^11.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
-    "playwright": "^1.60.0",
-    "tailwindcss": "^4",
+    "eslint-config-prettier": "^10.2.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.22.3",
     "typescript": "^5"
   }

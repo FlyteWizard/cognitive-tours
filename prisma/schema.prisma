@@ -9,17 +9,27 @@ datasource db {
 
 model Waypoint {
   id          String  @id
+  origin      String? @unique @default(uuid())
   label       String
   type        String
   description String?
   notes       String?
   filePath    String?
+  author      String?
+  updatedAt   DateTime?
   posX        Float
   posY        Float
 }
 
+model LayoutRecovery {
+  id       String @id
+  before   String
+  applied  String
+}
+
 model Edge {
   id     String  @id
+  origin String? @unique @default(uuid())
   source String
   target String
   label  String?
@@ -27,6 +37,7 @@ model Edge {
 
 model Tour {
   id          String         @id
+  origin      String?        @unique @default(uuid())
   name        String
   description String
   author      String?

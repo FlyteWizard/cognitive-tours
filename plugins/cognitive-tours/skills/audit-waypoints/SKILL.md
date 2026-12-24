@@ -36,6 +36,7 @@ Usage: `/audit-waypoints`, optionally `site <url>`.
    write the address anywhere else (a tracked file, a commit, an
    issue): a site has no login, so its address is the key to editing
    its map.
+
 2. **Read the map.** Fetch `<site>/api/data` with a plain GET
    (`curl -sS <site>/api/data`) into a scratch file and work from it
    with `jq`. Its `waypoints` each have `id`, `label`, `type`,
@@ -50,7 +51,7 @@ file's contents (what the code does, what a decision names, what a test
 checks). Goal, User Need, Risk, Open Question and AI Instruction
 usually describe intent, which has nothing in a file to be checked
 against, and a Feature has no one canonical file (see below). Every
-type's file *path* is still checked, in the next section.
+type's file _path_ is still checked, in the next section.
 
 1. From that JSON, take all waypoints of type "Code Component", "ADR",
    or "Test" that have a non-empty filePath.
@@ -96,6 +97,7 @@ type's file *path* is still checked, in the next section.
    ```
 
    Then stop and wait — do not print the next flagged waypoint yet.
+
 7. When the user comes back (e.g. "next", "ok done, what's next",
    "back to do wNN"), present the next flagged waypoint in the same
    format. Repeat until all flagged waypoints have been presented, then
@@ -140,6 +142,7 @@ independently of the numbered, one-at-a-time drift findings above.
 
    Waypoints with no filePath aren't listed: many types have none, on
    purpose.
+
 5. As with the rest of this skill: report only. Never write to the
    waypoint data, and never offer to create the missing file or edit
    the waypoint. The fix (a new path, or clearing it) is the user's, in

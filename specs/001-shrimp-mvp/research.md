@@ -11,6 +11,7 @@ React state) integrates naturally with the `AppState` model. Custom node types a
 rendering without hacking node styles externally.
 
 **Key APIs**:
+
 - `<ReactFlow nodes={} edges={} onConnect={} onNodesChange={} onEdgesChange={} nodeTypes={} />`
 - `useNodesState` / `useEdgesState` — convenience hooks that wrap `useState` + `applyNodeChanges`
 - `onConnect: (connection: Connection) => void` — fired when user drags handle to handle
@@ -19,6 +20,7 @@ rendering without hacking node styles externally.
 - `import '@xyflow/react/dist/style.css'` — required for default styling
 
 **Alternatives considered**:
+
 - D3.js — rejected; too low-level, significant custom rendering work for no benefit over React Flow
 - Cytoscape.js — rejected; heavier, less idiomatic in React, no TypeScript-first API
 
@@ -34,15 +36,16 @@ unavailable in Server Components. The entire interactive surface of the app is c
 Keeping `page.tsx` as a Server Component is a formality here; it costs nothing.
 
 **Pattern**:
+
 ```tsx
 // app/page.tsx — Server Component
-import ShrimpApp from './components/ShrimpApp'
+import ShrimpApp from "./components/ShrimpApp";
 export default function Page() {
-  return <ShrimpApp />
+  return <ShrimpApp />;
 }
 
 // app/components/ShrimpApp.tsx
-'use client'
+("use client");
 // ... all state and handlers here
 ```
 
@@ -85,16 +88,16 @@ reused in both graph nodes and the detail panel's type badge.
 
 **Color mapping** (Tailwind bg classes):
 
-| Type            | Color class         | Hex approx |
-|-----------------|---------------------|------------|
-| User Need       | `bg-blue-100`       | light blue |
-| Feature         | `bg-green-100`      | light green |
-| ADR             | `bg-yellow-100`     | light yellow |
-| Code Component  | `bg-purple-100`     | light purple |
-| Test            | `bg-teal-100`       | light teal |
-| Risk            | `bg-red-100`        | light red |
-| AI Instruction  | `bg-orange-100`     | light orange |
-| Open Question   | `bg-gray-100`       | light gray |
+| Type           | Color class     | Hex approx   |
+| -------------- | --------------- | ------------ |
+| User Need      | `bg-blue-100`   | light blue   |
+| Feature        | `bg-green-100`  | light green  |
+| ADR            | `bg-yellow-100` | light yellow |
+| Code Component | `bg-purple-100` | light purple |
+| Test           | `bg-teal-100`   | light teal   |
+| Risk           | `bg-red-100`    | light red    |
+| AI Instruction | `bg-orange-100` | light orange |
+| Open Question  | `bg-gray-100`   | light gray   |
 
 ---
 
@@ -107,11 +110,11 @@ the tool's communicative value on first load and avoids inventing a fictional pr
 
 **Tour 1 — "New Developer Orientation"** (P1 priority: read/explore experience):
 Steps: User Need → Feature: Waypoints → Feature: Tours → Code Component: ShrimpApp →
-       ADR: Local State Only → Open Question: Export
+ADR: Local State Only → Open Question: Export
 
 **Tour 2 — "Why Waypoints and Tours Exist"** (rationale/philosophy tour):
 Steps: User Need → Risk: Graph Too Dense → ADR: React Flow → Feature: Waypoints →
-       Feature: Tours → AI Instruction
+Feature: Tours → AI Instruction
 
 See `data-model.md` for the full mock data definitions.
 
@@ -125,14 +128,17 @@ See `data-model.md` for the full mock data definitions.
 tour step lists) is 3–5 lines of `Array.filter`. No need for a separate utility layer.
 
 **Pattern**:
+
 ```ts
 function deleteWaypoint(id: string) {
-  setWaypoints(prev => prev.filter(w => w.id !== id))
-  setEdges(prev => prev.filter(e => e.source !== id && e.target !== id))
-  setTours(prev => prev.map(t => ({
-    ...t,
-    waypointIds: t.waypointIds.filter(wid => wid !== id)
-  })))
-  if (selectedWaypointId === id) setSelectedWaypointId(null)
+  setWaypoints((prev) => prev.filter((w) => w.id !== id));
+  setEdges((prev) => prev.filter((e) => e.source !== id && e.target !== id));
+  setTours((prev) =>
+    prev.map((t) => ({
+      ...t,
+      waypointIds: t.waypointIds.filter((wid) => wid !== id),
+    })),
+  );
+  if (selectedWaypointId === id) setSelectedWaypointId(null);
 }
 ```

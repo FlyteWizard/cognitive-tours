@@ -25,6 +25,7 @@ Add a Filter button to the graph canvas (top-left, next to "+ Add Waypoint") tha
 **Performance Goals**: Filter toggle updates the graph in <16ms (next animation frame); no perceptible lag
 
 **Constraints**:
+
 - No new API routes
 - No changes to database schema or existing API contracts
 - No changes to the three-panel layout
@@ -35,7 +36,7 @@ Add a Filter button to the graph canvas (top-left, next to "+ Add Waypoint") tha
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design._
 
 - [x] **I. Simplicity**: Filter state is a `Record<WaypointType, boolean>` — the simplest possible representation. No new abstraction layer, no new component beyond what the feature requires. Filtering is computed in existing memos inside `WaypointGraph`, not a new service.
 - [x] **II. Incremental Growth**: Feature is one self-contained slice: add state → add UI → apply filter in memos. Can be merged as a single PR that leaves the app fully runnable with or without filter active.

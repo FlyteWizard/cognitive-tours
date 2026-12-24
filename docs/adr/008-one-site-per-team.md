@@ -49,6 +49,7 @@ be given a site (or use the demo).
 ## Consequences
 
 **Positive:**
+
 - **ADR 007's main risk can't happen.** No query can forget a team filter,
   because no tables are shared.
 - **One site can be restored without touching the others**
@@ -59,6 +60,7 @@ be given a site (or use the demo).
   because each name gives a site's address and the sites have no login.)
 
 **Negative** (the costs ADR 007 predicted when it rejected this option):
+
 - **Schema changes multiply.** Every migration has to run on every database
   (the loop in `CLAUDE.md`, "Applying a schema migration to production"),
   before the push.
