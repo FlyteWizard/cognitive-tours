@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Play, Plus } from "lucide-react";
-import type { Waypoint } from "@/app/lib/types";
+import { useEffect, useRef, useState } from "react";
+import { Play, Plus, Trash2 } from "lucide-react";
+import type { Waypoint, WaypointEdge } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
 import { useCodeFolder, vscodeLink } from "@/app/lib/code-folder";
@@ -14,6 +14,7 @@ import {
   SITE_REPO_URL,
   useRepoUrl,
 } from "@/app/lib/repo";
+import { useDialogFocus } from "@/app/lib/use-dialog-focus";
 
 interface WaypointDetailProps {
   waypoint: Waypoint | null;
@@ -43,6 +44,106 @@ export interface PanelEditGuard {
 }
 
 type EditableField = "description" | "notes";
+
+interface EdgeDetailProps {
+  edge: WaypointEdge;
+  source: Waypoint | null;
+  target: Waypoint | null;
+  onDelete: (id: string) => void;
+}
+
+export function EdgeDetail({
+  edge,
+  source,
+  target,
+  onDelete,
+}: EdgeDetailProps) {
+  const [confirming, setConfirming] = useState(false);
+  const confirmationRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(confirming, confirmationRef);
+
+  useEffect(() => {
+    if (!confirming) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setConfirming(false);
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [confirming]);
+
+  return (
+    <div data-testid="edge-detail" className="flex flex-1 min-h-0 flex-col p-4">
+      <div className="flex-1 overflow-y-auto">
+        <dl className="space-y-4 text-base">
+          <div>
+            <dt className="font-medium text-gray-600">Source</dt>
+            <dd className="mt-1 text-gray-900">
+              {source?.label ?? edge.source}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-gray-600">Target</dt>
+            <dd className="mt-1 text-gray-900">
+              {target?.label ?? edge.target}
+            </dd>
+          </div>
+          {edge.label && (
+            <div>
+              <dt className="font-medium text-gray-600">Relationship</dt>
+              <dd className="mt-1 text-gray-900">{edge.label}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {confirming ? (
+        <div
+          ref={confirmationRef}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-edge-title"
+          className="mt-4 rounded-md border border-red-200 bg-red-50 p-3"
+        >
+          <p id="delete-edge-title" className="font-medium text-red-900">
+            Delete this edge?
+          </p>
+          <p className="mt-1 text-sm text-red-800">
+            You can undo it immediately afterward.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Keep edge
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(edge.id)}
+              className="inline-flex items-center gap-2 rounded-md border border-red-700 bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              Delete edge
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="mt-4 inline-flex items-center justify-center gap-2 rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+        >
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+          Delete edge
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function WaypointDetail({
   waypoint,

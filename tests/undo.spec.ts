@@ -173,7 +173,7 @@ test.describe("undo deletes", () => {
     await expect(page.getByTestId(`rf__edge-${edgeId}`)).toHaveCount(1);
   });
 
-  test("Ctrl/Cmd-Z puts back a link deleted by double-click", async ({
+  test("edge panel confirms deletion and Ctrl/Cmd-Z restores the link", async ({
     page,
     request,
   }) => {
@@ -187,9 +187,30 @@ test.describe("undo deletes", () => {
     await page.goto("/");
     const edge = page.getByTestId(`rf__edge-${edgeId}`);
     await expect(edge).toHaveCount(1);
-    // Double-click the link itself, as React Flow's onEdgeDoubleClick receives it
-    // (the label's SVG text isn't a reliable click target).
-    await edge.locator("path").first().dispatchEvent("dblclick");
+    await edge.locator("path").first().dispatchEvent("click");
+
+    const panel = page.getByTestId("about-this-waypoint");
+    await expect(
+      panel.getByRole("heading", { name: "About this edge" }),
+    ).toBeVisible();
+    await expect(panel.getByTestId("edge-detail")).toContainText(`Undo Link A`);
+    await expect(panel.getByTestId("edge-detail")).toContainText(`Undo Link B`);
+    await expect(panel.getByTestId("edge-detail")).toContainText(edgeLabel);
+
+    await panel
+      .getByRole("button", { name: "Delete edge", exact: true })
+      .click();
+    await expect(panel.getByRole("alertdialog")).toBeVisible();
+    await panel.getByRole("button", { name: "Keep edge", exact: true }).click();
+    await expect(edge).toHaveCount(1);
+
+    await panel
+      .getByRole("button", { name: "Delete edge", exact: true })
+      .click();
+    await panel
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete edge", exact: true })
+      .click();
     await expect(edge).toHaveCount(0);
     await expect(page.getByTestId("undo-toast")).toContainText("Deleted link");
     await expect

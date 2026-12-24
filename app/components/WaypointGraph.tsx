@@ -243,6 +243,8 @@ interface WaypointGraphProps {
   waypoints: Waypoint[];
   edges: WaypointEdge[];
   selectedWaypointId: string | null;
+  selectedEdgeId: string | null;
+  onSelectEdge: (id: string | null) => void;
   activeTourWaypointIds: string[];
   onSelectWaypoint: (id: string | null) => void;
   /** Double-clicking a node opens its edit form. */
@@ -363,6 +365,8 @@ function Graph({
   waypoints,
   edges,
   selectedWaypointId,
+  selectedEdgeId,
+  onSelectEdge,
   activeTourWaypointIds,
   onSelectWaypoint,
   onEditWaypoint,
@@ -391,7 +395,6 @@ function Graph({
   focusRequest,
   tourBubble,
 }: WaypointGraphProps) {
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const {
     getNodesBounds,
     setViewport,
@@ -948,10 +951,10 @@ function Graph({
       changes.forEach((change) => {
         if (change.type === "remove") onDeleteEdge(change.id);
         if (change.type === "select")
-          setSelectedEdgeId(change.selected ? change.id : null);
+          onSelectEdge(change.selected ? change.id : null);
       });
     },
-    [onDeleteEdge],
+    [onDeleteEdge, onSelectEdge],
   );
 
   const handleConnect = useCallback((connection: Connection) => {
@@ -1005,9 +1008,16 @@ function Graph({
         y: node.position.y + h + NEW_NODE_HEIGHT,
       };
       onSelectWaypoint(node.id);
+      onSelectEdge(null);
       if (searchQuery) onSearchChange("");
     },
-    [onSelectWaypoint, searchQuery, onSearchChange, getInternalNode],
+    [
+      onSelectWaypoint,
+      onSelectEdge,
+      searchQuery,
+      onSearchChange,
+      getInternalNode,
+    ],
   );
 
   const onNodeDoubleClick = useCallback(
@@ -1022,16 +1032,23 @@ function Graph({
         y: e.clientY,
       });
       onSelectWaypoint(null);
+      onSelectEdge(null);
       if (searchQuery) onSearchChange("");
     },
-    [onSelectWaypoint, searchQuery, onSearchChange, screenToFlowPosition],
+    [
+      onSelectWaypoint,
+      onSelectEdge,
+      searchQuery,
+      onSearchChange,
+      screenToFlowPosition,
+    ],
   );
 
-  const onEdgeDoubleClick = useCallback(
+  const onEdgeClick = useCallback(
     (_: React.MouseEvent, edge: Edge) => {
-      onDeleteEdge(edge.id);
+      onSelectEdge(edge.id);
     },
-    [onDeleteEdge],
+    [onSelectEdge],
   );
 
   const tourHeader = tourName && (
@@ -1173,7 +1190,7 @@ function Graph({
           onNodeDragStop={onNodeDragStop}
           nodesDraggable={!positionsLocked}
           onPaneClick={onPaneClick}
-          onEdgeDoubleClick={onEdgeDoubleClick}
+          onEdgeClick={onEdgeClick}
           fitView
           fitViewOptions={{ padding: 0.2 }}
           // React Flow's default minimum is 0.5, too close to show a large map

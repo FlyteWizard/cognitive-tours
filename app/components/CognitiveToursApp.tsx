@@ -18,7 +18,10 @@ import type {
 } from "@/app/lib/types";
 import { WAYPOINT_TYPES } from "@/app/lib/types";
 import WaypointGraph, { type TourBubble } from "./WaypointGraph";
-import WaypointDetail, { type PanelEditGuard } from "./WaypointDetail";
+import WaypointDetail, {
+  EdgeDetail,
+  type PanelEditGuard,
+} from "./WaypointDetail";
 import TourBar from "./TourBar";
 import TourMarkdownView from "./TourMarkdownView";
 import WaypointForm from "./WaypointForm";
@@ -217,6 +220,7 @@ export default function CognitiveToursApp() {
   const [selectedWaypointId, setSelectedWaypointId] = useState<string | null>(
     null,
   );
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [activeTourId, setActiveTourId] = useState<string | null>(null);
   const [activeTourStep, setActiveTourStepRaw] = useState<number>(0);
   const [form, setForm] = useState<FormState>({ open: false });
@@ -399,6 +403,7 @@ export default function CognitiveToursApp() {
 
   const selectedWaypoint =
     waypoints.find((w) => w.id === selectedWaypointId) ?? null;
+  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const activeTour = tours.find((t) => t.id === activeTourId) ?? null;
   const activeTourLength = activeTour?.stops.length ?? 0;
   const currentStopWaypointId =
@@ -501,6 +506,7 @@ export default function CognitiveToursApp() {
         setSelectedWaypointId((prev) =>
           prev && !waypointIds.has(prev) ? null : prev,
         );
+        setSelectedEdgeId((prev) => (prev && !edgeIds.has(prev) ? null : prev));
         setActiveTourId((prev) =>
           prev && !data.tours.some((t) => t.id === prev) ? null : prev,
         );
@@ -543,6 +549,7 @@ export default function CognitiveToursApp() {
   const selectWaypoint = useCallback(
     (id: string | null) => {
       setSelectedWaypointId(id);
+      setSelectedEdgeId(null);
       // Clicking a waypoint always shows it in the panel, even if the panel
       // was collapsed.
       if (id !== null) setPanelCollapsed(false);
@@ -559,6 +566,14 @@ export default function CognitiveToursApp() {
     },
     [activeTour, currentStopWaypointId],
   );
+
+  const selectEdge = useCallback((id: string | null) => {
+    setSelectedEdgeId(id);
+    if (id !== null) {
+      setSelectedWaypointId(null);
+      setPanelCollapsed(false);
+    }
+  }, []);
 
   // An in-place edit open in the panel, and a move waiting on "Save your
   // changes?" (Save / Discard / Keep editing) because of it.
@@ -683,6 +698,9 @@ export default function CognitiveToursApp() {
       setEdges((prev) =>
         prev.filter((e) => e.source !== id && e.target !== id),
       );
+      setSelectedEdgeId((prev) =>
+        prev && removedEdges.some((edge) => edge.id === prev) ? null : prev,
+      );
       setTours((prev) =>
         prev.map((t) =>
           t.stops.some((s) => s.waypointId === id)
@@ -777,6 +795,7 @@ export default function CognitiveToursApp() {
       const snapshot = edges.find((e) => e.id === id);
       const undoKey = ++undoKeyRef.current;
       setEdges((prev) => prev.filter((e) => e.id !== id));
+      setSelectedEdgeId((prev) => (prev === id ? null : prev));
       const saved = (async () => {
         try {
           await apiFetch(`/api/edges/${id}`, { method: "DELETE" });
@@ -1563,6 +1582,8 @@ export default function CognitiveToursApp() {
               waypoints={waypoints}
               edges={edges}
               selectedWaypointId={selectedWaypointId}
+              selectedEdgeId={selectedEdgeId}
+              onSelectEdge={(id) => guardPanelEdit(() => selectEdge(id))}
               activeTourWaypointIds={
                 activeTour?.stops.map((s) => s.waypointId) ?? []
               }
@@ -1624,7 +1645,11 @@ export default function CognitiveToursApp() {
             >
               <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
                 <h2 className="text-lg font-bold text-gray-900">
-                  {selectedWaypoint ? "About this waypoint" : "Waypoint panel"}
+                  {selectedEdge
+                    ? "About this edge"
+                    : selectedWaypoint
+                      ? "About this waypoint"
+                      : "Waypoint panel"}
                 </h2>
                 <button
                   onClick={() => setPanelCollapsed(true)}
@@ -1639,22 +1664,36 @@ export default function CognitiveToursApp() {
                 ref={setWaypointControlsTarget}
                 className="p-4 border-b border-gray-200 shrink-0"
               />
-              <WaypointDetail
-                // A fresh panel per waypoint, so an in-place edit never carries over.
-                key={selectedWaypoint?.id ?? "none"}
-                waypoint={selectedWaypoint}
-                onSaveField={updateWaypoint}
-                onDescriptionFocus={(id) => {
-                  markWaypointsSeen([id]);
-                  clearJustCreated(id);
-                }}
-                editGuardRef={panelEditRef}
-                onEdit={openEditForm}
-                onDelete={deleteWaypoint}
-                hasActiveTour={!!activeTour}
-                tourSuspended={tourSuspended}
-                onResumeTour={resumeTour}
-              />
+              {selectedEdge ? (
+                <EdgeDetail
+                  key={selectedEdge.id}
+                  edge={selectedEdge}
+                  source={
+                    waypoints.find((w) => w.id === selectedEdge.source) ?? null
+                  }
+                  target={
+                    waypoints.find((w) => w.id === selectedEdge.target) ?? null
+                  }
+                  onDelete={deleteEdge}
+                />
+              ) : (
+                <WaypointDetail
+                  // A fresh panel per waypoint, so an in-place edit never carries over.
+                  key={selectedWaypoint?.id ?? "none"}
+                  waypoint={selectedWaypoint}
+                  onSaveField={updateWaypoint}
+                  onDescriptionFocus={(id) => {
+                    markWaypointsSeen([id]);
+                    clearJustCreated(id);
+                  }}
+                  editGuardRef={panelEditRef}
+                  onEdit={openEditForm}
+                  onDelete={deleteWaypoint}
+                  hasActiveTour={!!activeTour}
+                  tourSuspended={tourSuspended}
+                  onResumeTour={resumeTour}
+                />
+              )}
             </div>
           ))}
       </div>
