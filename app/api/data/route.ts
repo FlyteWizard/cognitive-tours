@@ -45,6 +45,11 @@ export async function GET() {
             id: t.id,
             name: t.name,
             description: t.description,
+            author: t.author ?? null,
+            createdAt:
+              t.createdAt !== undefined ? new Date(t.createdAt) : undefined,
+            updatedAt:
+              t.updatedAt !== undefined ? new Date(t.updatedAt) : undefined,
             waypoints: {
               create: t.stops.map((s, order) => ({
                 waypointId: s.waypointId,
