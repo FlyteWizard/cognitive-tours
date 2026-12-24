@@ -40,15 +40,17 @@ function pushWaypointBody(
 }
 
 /**
- * One-line byline for a tour, e.g. "By Margaret-Anne · Updated 24 Sep 2026".
+ * One-line byline, e.g. "By Margaret-Anne · Updated 24 Sep 2026".
  * "By …" is omitted when the tour has no author; returns '' if there is
  * nothing to show.
  */
-export function tourByline(tour: Tour): string {
+export function metadataByline(
+  item: Pick<Tour, "author" | "updatedAt">,
+): string {
   const parts: string[] = [];
-  if (tour.author) parts.push(`By ${tour.author}`);
-  if (tour.updatedAt) {
-    const date = new Date(tour.updatedAt).toLocaleDateString("en-GB", {
+  if (item.author) parts.push(`By ${item.author}`);
+  if (item.updatedAt) {
+    const date = new Date(item.updatedAt).toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -57,6 +59,8 @@ export function tourByline(tour: Tour): string {
   }
   return parts.join(" · ");
 }
+
+export const tourByline = metadataByline;
 
 export function generateTourMarkdown(
   tour: Tour,

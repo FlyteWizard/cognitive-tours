@@ -115,6 +115,17 @@ type ImportResponse = BulkDataResponse & { updatedTours: Tour[] };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
+function withSavedWaypointTime(waypoint: Waypoint, saved: Waypoint): Waypoint {
+  if (
+    !saved.updatedAt ||
+    (waypoint.updatedAt &&
+      new Date(waypoint.updatedAt).getTime() >
+        new Date(saved.updatedAt).getTime())
+  )
+    return waypoint;
+  return { ...waypoint, updatedAt: saved.updatedAt };
+}
+
 // A new id for a waypoint, edge or tour, made in the browser. The timestamp
 // alone could repeat when two saves land in the same millisecond (two people
 // on one site, or parallel test runs), and the server then refuses the
@@ -636,11 +647,17 @@ export default function CognitiveToursApp() {
       setCreatedFocus({ ids: [id], key: Date.now() });
       void (async () => {
         try {
-          await apiFetch("/api/waypoints", {
+          const response = await apiFetch("/api/waypoints", {
             method: "POST",
             headers: JSON_HEADERS,
             body: JSON.stringify(newWaypoint),
           });
+          const saved = (await response.json()) as Waypoint;
+          setWaypoints((prev) =>
+            prev.map((w) =>
+              w.id === id ? withSavedWaypointTime(w, saved) : w,
+            ),
+          );
         } catch {
           setWaypoints((prev) => prev.filter((w) => w.id !== id));
           setErrorMessage("Failed to save waypoint.");
@@ -661,11 +678,17 @@ export default function CognitiveToursApp() {
       );
       void (async () => {
         try {
-          await apiFetch(`/api/waypoints/${id}`, {
+          const response = await apiFetch(`/api/waypoints/${id}`, {
             method: "PUT",
             headers: JSON_HEADERS,
             body: JSON.stringify(data),
           });
+          const saved = (await response.json()) as Waypoint;
+          setWaypoints((prev) =>
+            prev.map((w) =>
+              w.id === id ? withSavedWaypointTime(w, saved) : w,
+            ),
+          );
         } catch {
           setWaypoints((prev) => prev.map((w) => (w.id === id ? original : w)));
           setErrorMessage("Failed to update waypoint.");
@@ -888,7 +911,10 @@ export default function CognitiveToursApp() {
           await apiFetch("/api/waypoints", {
             method: "POST",
             headers: JSON_HEADERS,
-            body: JSON.stringify(waypoint),
+            body: JSON.stringify({
+              ...waypoint,
+              updatedAt: waypoint.updatedAt ?? null,
+            }),
           });
         } catch {
           setWaypoints((prev) => prev.filter((w) => w.id !== waypoint.id));

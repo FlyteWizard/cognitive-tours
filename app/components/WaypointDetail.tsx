@@ -5,6 +5,7 @@ import { Play, Plus, Trash2 } from "lucide-react";
 import type { Waypoint, WaypointEdge } from "@/app/lib/types";
 import { WAYPOINT_COLORS } from "@/app/lib/waypoint-colors";
 import { WaypointTypeIcon } from "@/app/lib/waypoint-icons";
+import { metadataByline } from "@/app/lib/tour-markdown";
 import { useCodeFolder, vscodeLink } from "@/app/lib/code-folder";
 import {
   githubFileLink,
@@ -323,6 +324,7 @@ export default function WaypointDetail({
   }
 
   const colorClass = WAYPOINT_COLORS[waypoint.type];
+  const byline = metadataByline(waypoint);
   // A full https:// file path links straight to that page; no setup needed.
   const isLink = !!waypoint.filePath && isLinkPath(waypoint.filePath);
   const webLink = waypoint.filePath
@@ -342,6 +344,11 @@ export default function WaypointDetail({
         <h2 className="text-lg font-semibold text-gray-900 leading-snug">
           {waypoint.label}
         </h2>
+        {byline && (
+          <p className="text-sm text-gray-600" data-testid="waypoint-byline">
+            {byline}
+          </p>
+        )}
         {editing === "description" ? (
           editor("description", "Description")
         ) : waypoint.description ? (

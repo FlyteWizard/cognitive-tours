@@ -51,6 +51,9 @@ npm install
 npx prisma migrate deploy
 
 This creates the schema (waypoints, tours, TourWaypoint join table with narrative/Bridge field, etc.) in your own database.
+Back up an existing database before migrating it. For deployed sites, apply
+the waypoint-metadata migration to every database before deploying this version;
+see [migration and rollback](docs/RESTORE.md#waypoint-metadata-migration-and-rollback).
 
 ## 4. Clear or replace the seed data
 

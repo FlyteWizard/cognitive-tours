@@ -67,9 +67,14 @@ test.describe("layout recovery", () => {
     expect(
       (await request.post("/api/layout", { data: layout })).ok(),
     ).toBeTruthy();
-    expect(positions(await mapData(request))).toEqual(
+    const afterLayout = await mapData(request);
+    expect(positions(afterLayout)).toEqual(
       [...layout.positions].sort((a, b) => a.id.localeCompare(b.id)),
     );
+    for (const id of made)
+      expect(afterLayout.waypoints.find((w) => w.id === id)?.updatedAt).toBe(
+        before.waypoints.find((w) => w.id === id)?.updatedAt,
+      );
 
     await page.goto("/");
     await expect(
@@ -83,6 +88,11 @@ test.describe("layout recovery", () => {
     await expect
       .poll(async () => positions(await mapData(request)))
       .toEqual(positions(before));
+    const afterUndo = await mapData(request);
+    for (const id of made)
+      expect(afterUndo.waypoints.find((w) => w.id === id)?.updatedAt).toBe(
+        before.waypoints.find((w) => w.id === id)?.updatedAt,
+      );
     expect((await (await request.get("/api/layout")).json()).available).toBe(
       false,
     );

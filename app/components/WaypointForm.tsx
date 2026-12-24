@@ -37,6 +37,7 @@ export default function WaypointForm({
   );
   const [notes, setNotes] = useState(initialValues?.notes ?? "");
   const [filePath, setFilePath] = useState(initialValues?.filePath ?? "");
+  const [author, setAuthor] = useState(initialValues?.author ?? "");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const confirmationReturnFocus = useRef<HTMLElement | null>(null);
@@ -48,7 +49,8 @@ export default function WaypointForm({
     type !== (initialValues?.type ?? "") ||
     description !== (initialValues?.description ?? "") ||
     notes !== (initialValues?.notes ?? "") ||
-    filePath !== (initialValues?.filePath ?? "");
+    filePath !== (initialValues?.filePath ?? "") ||
+    author !== (initialValues?.author ?? "");
 
   const requestClose = useCallback(() => {
     if (isDirty) {
@@ -89,6 +91,7 @@ export default function WaypointForm({
       description: description.trim() || undefined,
       notes: notes.trim() || undefined,
       filePath: filePath.trim() || undefined,
+      author: author.trim(),
     });
   };
 
@@ -186,6 +189,20 @@ export default function WaypointForm({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Supplementary notes"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="waypoint-author" className="text-sm font-medium">
+                Author{" "}
+                <span className="text-gray-400 font-normal">(optional)</span>
+              </label>
+              <input
+                id="waypoint-author"
+                className="border border-gray-300 rounded px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                placeholder="Your name"
               />
             </div>
 

@@ -80,4 +80,26 @@ test("layout transactions work with the production libSQL adapter", async (t) =>
     ).status,
     200,
   );
+
+  const { PUT: updateWaypoint } =
+    await import("../app/api/waypoints/[id]/route");
+  const update = (data: object) =>
+    updateWaypoint(
+      new Request("http://localhost/api/waypoints/one", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(data),
+      }),
+      { params: Promise.resolve({ id: "one" }) },
+    );
+  const edited = await update({ author: "Author" });
+  assert.equal(edited.status, 200);
+  const metadata = await edited.json();
+  assert.equal(metadata.author, "Author");
+  assert.ok(metadata.updatedAt);
+  const unchanged = await update({ author: "Author" });
+  assert.equal(unchanged.status, 200);
+  assert.equal((await unchanged.json()).updatedAt, metadata.updatedAt);
+  const moved = await update({ position: { x: 8, y: 9 } });
+  assert.equal((await moved.json()).updatedAt, metadata.updatedAt);
 });

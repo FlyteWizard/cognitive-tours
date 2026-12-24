@@ -20,6 +20,8 @@ type Data = {
   waypoints: {
     id: string;
     label: string;
+    author?: string;
+    updatedAt?: string;
     position: { x: number; y: number };
   }[];
   edges: { id: string; source: string; target: string; label?: string }[];
@@ -49,7 +51,11 @@ test.describe("undo deletes", () => {
 
   // Waypoints go in a column below the rest of the map, so nothing covers
   // them or the link between them.
-  async function addWaypoints(request: APIRequestContext, labels: string[]) {
+  async function addWaypoints(
+    request: APIRequestContext,
+    labels: string[],
+    updatedAt: string | null = "2020-01-02T03:04:05.000Z",
+  ) {
     const { waypoints } = await getData(request);
     const x =
       waypoints.length > 0
@@ -70,6 +76,8 @@ test.describe("undo deletes", () => {
           description: `About ${label}.`,
           notes: "Some notes.",
           filePath: null,
+          author: "Undo author",
+          updatedAt,
           position: { x, y: y + i * 250 },
         },
       });
@@ -165,12 +173,41 @@ test.describe("undo deletes", () => {
       )
       .toBe(true);
 
+    const restored = (await getData(request)).waypoints.find(
+      (w) => w.id === deleted,
+    );
+    expect(restored?.author).toBe("Undo author");
+    expect(restored?.updatedAt).toBe("2020-01-02T03:04:05.000Z");
+
     await page.reload();
     const node = page.locator(".react-flow__node", { hasText: label });
     await expect(node).toBeVisible();
     // Restored, not new: no red halo.
     await expect(node.locator("[data-new]")).toHaveCount(0);
     await expect(page.getByTestId(`rf__edge-${edgeId}`)).toHaveCount(1);
+  });
+
+  test("undo keeps an unknown waypoint update date unknown", async ({
+    page,
+    request,
+  }) => {
+    const label = `Undo Legacy ${rand()}`;
+    const [id] = await addWaypoints(request, [label], null);
+    await page.goto("/");
+    await page.locator(".react-flow__node", { hasText: label }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page
+      .getByTestId("undo-toast")
+      .getByRole("button", { name: "Undo" })
+      .click();
+    await expect
+      .poll(async () =>
+        (await getData(request)).waypoints.find((w) => w.id === id),
+      )
+      .toMatchObject({ id, author: "Undo author" });
+    expect(
+      (await getData(request)).waypoints.find((w) => w.id === id)?.updatedAt,
+    ).toBeUndefined();
   });
 
   test("edge panel confirms deletion and Ctrl/Cmd-Z restores the link", async ({

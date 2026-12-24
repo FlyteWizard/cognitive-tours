@@ -6,6 +6,8 @@
       "label": "Carry a map backup into another site",
       "type": "User Need",
       "description": "Move a map between sites without losing work already on the destination map.",
+      "author": "Example contributor",
+      "updatedAt": "2026-12-01T10:00:00.000Z",
       "position": { "x": 0, "y": 0 }
     },
     {
@@ -14,6 +16,8 @@
       "label": "Import a JSON map backup",
       "type": "Feature",
       "description": "Read a backup, preview what will be added or matched, and merge it into the current map.",
+      "author": "Example contributor",
+      "updatedAt": "2026-12-02T10:00:00.000Z",
       "position": { "x": 320, "y": 0 }
     },
     {
@@ -38,6 +42,8 @@
       "label": "Review changed tours before replacing",
       "type": "Test",
       "description": "Checks that a changed tour is shown for comparison and is replaced only when selected.",
+      "author": "Example contributor",
+      "updatedAt": "2026-12-03T10:00:00.000Z",
       "position": { "x": 640, "y": 0 }
     }
   ],

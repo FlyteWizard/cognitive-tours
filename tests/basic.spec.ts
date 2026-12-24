@@ -168,10 +168,23 @@ test.describe("create a waypoint", () => {
       "true",
     );
     await typeSelect.selectOption("Feature");
+    await dialog.getByRole("textbox", { name: "Author" }).fill("Test author");
     await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(
-      page.locator(".react-flow__node").getByText(waypointLabel),
-    ).toBeVisible();
+    const node = page.locator(".react-flow__node").getByText(waypointLabel);
+    await expect(node).toBeVisible();
+    await node.click();
+    const panel = page.getByTestId("about-this-waypoint");
+    await expect(panel.getByTestId("waypoint-byline")).toContainText(
+      "By Test author",
+    );
+    await expect(panel.getByTestId("waypoint-byline")).toContainText("Updated");
+    await panel.getByRole("button", { name: "Edit", exact: true }).click();
+    const edit = page.getByRole("dialog", { name: "Edit waypoint" });
+    await edit.getByRole("textbox", { name: "Author" }).fill("");
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(panel.getByTestId("waypoint-byline")).not.toContainText(
+      "By Test author",
+    );
   });
 
   test("submits on Enter and confirms discarding unsaved changes", async ({

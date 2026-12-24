@@ -33,6 +33,8 @@ export interface Waypoint {
   description?: string;
   notes?: string;
   filePath?: string;
+  author?: string;
+  updatedAt?: string;
   position: { x: number; y: number };
 }
 

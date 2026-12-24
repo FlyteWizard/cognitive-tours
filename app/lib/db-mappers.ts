@@ -22,6 +22,8 @@ export function toWaypoint(row: DbWaypoint): Waypoint {
     description: row.description ?? undefined,
     notes: row.notes ?? undefined,
     filePath: row.filePath ?? undefined,
+    author: row.author ?? undefined,
+    updatedAt: row.updatedAt?.toISOString(),
     position: { x: row.posX, y: row.posY },
   };
 }
