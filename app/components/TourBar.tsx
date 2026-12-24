@@ -385,7 +385,12 @@ export default function TourBar({
     const res = await fetch("/api/data");
     if (!res.ok) return;
     const json = JSON.stringify(await res.json(), null, 2);
-    const filename = `${filePrefix}backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const timestamp = new Date()
+      .toISOString()
+      .replace("T", "-")
+      .replace(/:/g, "")
+      .replace(".", "-");
+    const filename = `${filePrefix}backup-${timestamp}.json`;
     downloadFile(json, filename, "application/json");
   };
 

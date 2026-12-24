@@ -39,6 +39,8 @@ repo); it's used as it is.
 Use **Data → Download backup (JSON)** to save a restorable copy and
 **Data → Import backup (JSON)** to import it. For a readable version, use
 **Data → Export tour as Markdown** or **Data → Export full map as Markdown**.
+Backup downloads include a UTC timestamp in the filename so multiple saves
+on the same day are distinguishable.
 
 ## 2. Use it on your own project
 

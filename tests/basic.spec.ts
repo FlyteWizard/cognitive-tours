@@ -2235,7 +2235,7 @@ test.describe("download backup", () => {
         .click(),
     ]);
     expect(download.suggestedFilename()).toMatch(
-      /backup-\d{4}-\d{2}-\d{2}\.json$/,
+      /backup-\d{4}-\d{2}-\d{2}-\d{6}-\d{3}Z\.json$/,
     );
     const backup = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
     expect(Array.isArray(backup.waypoints)).toBe(true);
